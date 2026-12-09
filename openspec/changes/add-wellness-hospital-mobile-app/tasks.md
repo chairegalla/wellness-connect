@@ -2,7 +2,7 @@
 
 ## 1. Monorepo and tooling setup
 
-- [ ] 1.1 Create an npm workspaces monorepo with `mobile/`, `backend/` and `packages/contracts/`, sharing TypeScript, ESLint and Prettier configs; verify that `npm run lint` and `npm run typecheck` pass at the root
+- [x] 1.1 Create an npm workspaces monorepo with `mobile/`, `backend/` and `packages/contracts/`, sharing TypeScript, ESLint and Prettier configs; verify that `npm run lint` and `npm run typecheck` pass at the root
 - [ ] 1.2 Scaffold the Expo (TypeScript, Expo Router) app in `mobile/` with the tab layout Home, Appointments, Records, Pharmacy and Profile; verify that it starts with `npx expo start` on an Android emulator and an iOS simulator
 - [ ] 1.3 Scaffold the NestJS app in `backend/` with a health endpoint, plus a `docker-compose.yml` for PostgreSQL and Redis; verify that `docker compose up` and `GET /health` return 200
 - [ ] 1.4 Add TanStack Query, Zustand, React Hook Form, Zod and i18n (English strings file) to `mobile/`; verify that the app builds and that a sample query hook test passes
@@ -12,7 +12,7 @@
 
 - [ ] 2.1 Define the port interfaces (HIS patient, scheduling, records, billing, pharmacy, insurance, payment gateway, video, OTP, push) and the config-based adapter selection; verify with a unit test that the mock adapters are chosen by default
 - [ ] 2.2 Build the mock adapters with seeded fixtures: 3 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
-- [ ] 2.3 Add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger and the audit log; verify that the migrations run up and down cleanly
+- [ ] 2.3 Add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
 - [ ] 2.4 Add the BullMQ job infrastructure and the append-only audit-log service, with PHI redaction in structured logs; verify with tests that audit entries are written and that redacted fields never appear in log output
 - [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`; verify that the document lists the endpoint mapping for each port
 
@@ -24,11 +24,15 @@
 - [ ] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
 - [ ] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check
 - [ ] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
+- [ ] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job
+- [ ] 3.8 Backend and mobile: consents screen with withdrawal (withdrawing a required consent leads to deletion), and the data export request, 72-hour export job, OTP check before download and 7-day signed link; verify with integration tests and a screen test of the consents list
 
 ## 4. Family profiles (spec: family-profiles)
 
 - [ ] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; verify with tests, including a cross-account access attempt that returns 403
 - [ ] 4.2 Mobile: family management screens, a profile switcher in the header and the active-profile banner, with every query keyed by active profile; verify with tests that switching profiles refetches data and shows the banner
+- [ ] 4.3 Backend: family members shared between accounts (notify the existing holder), member-side "who can see my data" and revoke, and the turning-18 job (notify, 90-day OTP consent window, remove the link and invite by SMS, or keep it when the member has no mobile); verify with tests for each case, including that one holder's removal leaves the other link intact
+- [ ] 4.4 Mobile: shared-member indicator, the "Who can see my data" screen with revoke, and the turning-18 consent prompt; verify with screen tests
 
 ## 5. Doctor directory (spec: doctor-directory)
 
@@ -41,27 +45,36 @@
 - [ ] 6.2 Backend: reschedule and cancel with the 2-hour cutoff, starting a refund for prepaid bookings, and reminder jobs at 24 hours and 2 hours; verify with tests on cutoff boundaries and reminder scheduling
 - [ ] 6.3 Mobile: slot picker, booking confirmation, appointments list, and reschedule and cancel flows; verify with screen tests and a Maestro booking flow
 - [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify on a physical device with a test push
+- [ ] 6.5 Backend: booking limits (5 upcoming per profile, 1 per doctor per day, configurable), the "Pay now" or "Pay at branch" choice for in-person bookings, check-in status and queue token sync from the HIS, and patient no-show marking (in-person from the HIS, video when the join window closes) with no refund; verify with tests on each limit, payment choice and no-show path
+- [ ] 6.6 Backend: hospital-initiated cancel and move from the HIS, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
+- [ ] 6.7 Mobile: limit messages, payment choice at booking, check-in and queue token display, no-show "Book again" action and the accept-or-cancel screen for a moved appointment; verify with screen tests
 
 ## 7. Bill payments (spec: bill-payments)
 
-- [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per bill, signed webhook handling, a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
+- [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling, a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
 - [ ] 7.2 Mobile: bills screens, gateway checkout, the "Payment processing" state, receipt download and refund status; verify with screen tests and a sandbox payment on a device
 - [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout; verify end to end that an unpaid hold is released and a paid hold is confirmed
+- [ ] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup
+- [ ] 7.5 Mobile: amount entry for partial payment, the deposit request screen and invoice download; verify with screen tests and a sandbox partial payment
 
 ## 8. Medical records (spec: medical-records)
 
 - [ ] 8.1 Backend: lab reports with status and out-of-range flags, prescriptions, visit history and discharge summaries, PDF download endpoints, audit logging on every view and download, and a report-final notification job with no result values in the payload; verify with integration tests and an assertion on the push payload
 - [ ] 8.2 Mobile: records screens, a PDF viewer, the share sheet and the "Order from pharmacy" and "Add to my medicines" actions; record screens use FLAG_SECURE on Android and are blurred in the iOS app switcher. Verify with screen tests and a manual screenshot check
+- [ ] 8.3 Backend and mobile: sensitive report categories (configurable) held as "Awaiting doctor review" with no result values until the release flag is set, with the notification sent on release, or the fallback from design decision 13 if task 2.5 finds no release flag; verify with integration tests that no result values are returned before release
 
 ## 9. Telehealth consultations (spec: telehealth-consultations)
 
 - [ ] 9.1 Backend: video room creation through `VideoProvider` with recording off, participant tokens valid only in the join window (10 minutes before to 30 minutes after), a doctor no-show job at 15 minutes that offers a reschedule or refund, and saving the consultation outcome (e-prescription and notes); verify with tests for the join window, unauthorized tokens and no-show handling
 - [ ] 9.2 Mobile: Expo development build with the video SDK config plugin, device check screen, waiting room, in-call UI and 60-second auto-reconnect; verify with a manual call between a device and the doctor web link, including a network drop test
+- [ ] 9.3 Backend and mobile: the not-for-emergencies notice at booking and before joining, telemedicine consent recorded per consultation (by the account holder for a family member, with the relationship), a decline path offering cancellation or an in-person visit, and the patient details and identity confirmation for the doctor, which must be done before an e-prescription is accepted; verify with tests that joining is blocked without consent and that an e-prescription is rejected without identity confirmation
 
 ## 10. Pharmacy orders (spec: pharmacy-orders)
 
 - [ ] 10.1 Backend: catalog search, cart and order creation, a prescription-required check, prescription image upload, pharmacist verify and reject callbacks with a refund for rejected items, delivery-area check, status updates with notifications, and cancellation before packing; verify with integration tests for each status transition and rejection
 - [ ] 10.2 Mobile: catalog search, cart (including pre-filling it from a prescription), prescription upload, choosing pickup or delivery, checkout and order tracking; verify with screen tests and a Maestro refill flow
+- [ ] 10.3 Backend: delivery fee, free-delivery threshold and minimum order value per branch, pickup-only restricted medicines with the option to split an order, and pharmacist substitution proposals with patient approval, a 24-hour timeout and price-difference charge or refund; verify with integration tests for each rule
+- [ ] 10.4 Mobile: delivery charges in the cart, the restricted-item message and split option, and the substitute approval screen; verify with screen tests
 
 ## 11. Medication management (spec: medication-management)
 
@@ -73,13 +86,25 @@
 
 - [ ] 12.1 Backend: add policies with encrypted policy numbers and card image upload, verification status from `InsurancePort`, expiry handling, the coverage summary, claims and pre-authorization listing, query notifications and document upload; verify with integration tests, including the insurer-not-empanelled case
 - [ ] 12.2 Mobile: policy add and list screens, the coverage view, the claims timeline and document upload, and the insurance split shown on bills; verify with screen tests
+- [ ] 12.3 Backend and mobile: the cashless or reimbursement label on claims, and the single-PDF reimbursement claim pack (final bill, receipts, discharge summary, reports, prescriptions) with an audit entry on download; verify with an integration test of the pack contents and a screen test
 
-## 13. Hardening and release readiness
+## 13. App platform (spec: app-platform)
 
-- [ ] 13.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and run a dependency vulnerability scan; verify with a security checklist in `docs/security.md` with every item checked
-- [ ] 13.2 Add feature flags for each capability served by the backend, plus a branch allow-list for the pilot; verify that turning off telehealth hides it in the app without a new build
-- [ ] 13.3 Run the full Maestro suite end to end against the backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
-- [ ] 13.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review; verify that internal distribution builds install on test devices
+- [ ] 13.1 Backend: the `GET /v1/app-config` endpoint (minimum and recommended versions, maintenance window, feature flags per capability, pilot branch list, emergency number) and branch filtering for the pilot in search and booking; verify with tests that turning off telehealth hides it without a new build and that a non-pilot branch's doctors are not returned
+- [ ] 13.2 Mobile: app-config check at launch and on foreground with a cached copy, the forced-update and maintenance screens, the dismissible update suggestion, and the emergency call action on the sign-in and home screens using the bundled number; verify with screen tests and a manual offline check that the emergency action opens the dialer
+- [ ] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
+- [ ] 13.4 Mobile: the notification inbox with unread count and deep links that switch to the right profile, and the notification preferences screen; verify with screen tests
+- [ ] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
+- [ ] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter
+- [ ] 13.7 Mobile and backend: the help section with FAQs, branch phone numbers, the grievance officer's contact, and a problem report that records the app version and device model with no health data; verify with screen tests and a test that the report payload has no PHI
+- [ ] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English
+- [ ] 13.9 Mobile: an accessibility pass (screen-reader labels, 200% font scale, 4.5:1 contrast, 44-point touch targets) on every screen; verify with automated accessibility lint and a manual VoiceOver and TalkBack run of the booking and payment flows
+
+## 14. Hardening and release readiness
+
+- [ ] 14.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and run a dependency vulnerability scan; verify with a security checklist in `docs/security.md` with every item checked
+- [ ] 14.2 Run the full Maestro suite end to end against the backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
+- [ ] 14.3 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
 
 ## Workflow follow-up
 

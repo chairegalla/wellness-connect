@@ -46,7 +46,7 @@ Each external dependency sits behind an interface: `HisPatientPort`, `Scheduling
 - Every request names the active profile in an `X-Profile-Id` header. The backend checks that the profile belongs to the account on every request, in a guard. Profile checks never rely on the client.
 
 ### 6. Payments
-Hosted checkout with a gateway that supports UPI, cards, net banking and wallets. Razorpay is the default choice for an Indian hospital group; it sits behind `PaymentGateway`, so it can be swapped. The flow is: the server creates the order, the app opens the gateway SDK, the gateway sends a signed webhook to the backend, and only then is the payment marked paid. Idempotency keys for each bill prevent duplicate payment. The app never sees card data, which keeps it out of PCI DSS scope.
+Hosted checkout with a gateway that supports UPI, cards, net banking and wallets. Razorpay is the default choice for an Indian hospital group; it sits behind `PaymentGateway`, so it can be swapped. The flow is: the server creates the order, the app opens the gateway SDK, the gateway sends a signed webhook to the backend, and only then is the payment marked paid. Idempotency keys prevent duplicate payment (see decision 15). The app never sees card data, which keeps it out of PCI DSS scope.
 
 ### 7. Video consultations
 A managed WebRTC provider SDK behind `VideoProvider`. The candidates are Daily, Twilio Video, Vonage and Agora; Daily is the default for its HIPAA BAA and its Expo-compatible React Native SDK. The backend mints room tokens for a single room, valid only inside the join window. Recording is turned off at the room level.
@@ -64,7 +64,22 @@ The backend runs a job queue (BullMQ on Redis) for reminders, releasing held slo
 - The append-only audit log covers record views, downloads, profile links and consents.
 - Logs are structured, and PHI is redacted before they are written.
 
-### 11. Testing approach
+### 11. Notification inbox and preferences
+Every notification is written to a server-side `notifications` table first and then pushed, so the inbox does not depend on push delivery. Entries carry the target profile and a deep link, never PHI beyond what the push payload allows. Entries older than 90 days are deleted by a nightly job. Per-category preferences are stored per account and checked before a push is sent; inbox writes always happen. Account security messages bypass preferences.
+
+### 12. App configuration endpoint
+A public `GET /v1/app-config` endpoint returns the minimum supported and recommended app versions, the maintenance window, feature flags per capability and the pilot branch list. The app calls it at launch and on return to the foreground, and caches the last response so a launch without network still applies the version gate. The emergency number is bundled in the app as well as served here, so the emergency action works with no network.
+
+### 13. Sensitive results and record release
+Each report from `RecordsPort` carries a category. Categories on the configured sensitive list are returned without result values and with status "Awaiting doctor review" until the HIS reports a release flag set by the ordering doctor. If the HIS cannot provide a release flag (to confirm in task 2.5), the fallback is to keep sensitive reports out of the app entirely and show "Collect from your doctor".
+
+### 14. Data rights jobs
+Data export and account deletion run as BullMQ jobs. Export builds a ZIP of JSON and PDF files in private object storage and serves it through a signed URL that expires after 7 days. Deletion disables the account at once, cancels upcoming bookings and open orders with refunds, removes family links, and a job 30 days later erases app-only data. Audit and payment ledger rows are kept for their legal retention period with the account reference pseudonymized.
+
+### 15. Payments with partial amounts
+Because bills can be paid in part, the idempotency key is per payment attempt, not per bill, and the backend allows only one payment attempt in progress per bill at a time. This keeps the "no duplicate payment" rule from the bill-payments spec while allowing several partial payments.
+
+### 16. Testing approach
 - **Mobile:** Jest with React Native Testing Library for screens and hooks, and Maestro for end-to-end flows against the mock backend.
 - **Backend:** Jest unit tests, plus integration tests against PostgreSQL and Redis in Docker (Testcontainers) with mock adapters.
 - **Contracts:** shared Zod schemas, plus contract tests for each adapter port.
@@ -73,7 +88,9 @@ The backend runs a job queue (BullMQ on Redis) for reminders, releasing held slo
 
 - [HIS interface unknown or limited] → Ports and adapters with mocks unblock development. The HIS integration spike is scheduled early in the tasks.
 - [Double booking because HIS slot data is stale] → Slots are always reserved through the HIS at confirmation, and a "slot taken" response is handled as the appointment-booking spec requires.
-- [Unclear payment results] → Webhook-driven status, an idempotency key per bill and a reconciliation job.
+- [Unclear payment results] → Webhook-driven status, an idempotency key per payment attempt, one attempt in progress per bill, and a reconciliation job.
+- [Sensitive results shown before a doctor discusses them] → The release-flag rule in decision 13, with the fallback of keeping sensitive reports out of the app if the HIS has no release flag.
+- [Telemedicine rule breaches] → Consent recorded before every video consultation, and doctor-confirmed identity before an e-prescription, as the telehealth spec requires. The legal review checks these against the Telemedicine Practice Guidelines.
 - [PHI leaking through push notifications, logs or screenshots] → Payloads without PHI, log redaction, and the platform screenshot block on record screens for Android (FLAG_SECURE). On iOS, record screens are blurred in the app switcher.
 - [Regulatory exposure: DPDP Act or HIPAA, and telemedicine guidelines] → Consent capture, the audit log, data minimization and a provider with a BAA. A legal review is listed as a pre-launch task.
 - [Expo limits for native SDKs] → Expo development builds with config plugins. If needed, fall back to prebuild (bare workflow) without rewriting the app.
@@ -94,3 +111,8 @@ Rollback: Expo OTA updates can revert JS-only changes. Per-capability feature fl
 - What are the exact cancellation and refund policy windows per branch? The specs set default values, and these can be changed later in configuration.
 - What is the delivery radius for each branch pharmacy? It is configuration data.
 - Which app languages are needed beyond English? The internationalization (i18n) setup is included, so adding translations later does not change the plan.
+- Which report categories count as sensitive, and does the HIS record a doctor's release of a report? The answer decides between the release flag and the fallback in decision 13.
+- Is the no-refund rule for patient no-shows acceptable to the hospital group? The specs keep the fee by default.
+- What are each branch's delivery fee, free-delivery threshold and minimum order value, and the minimum partial payment amount? These are configuration data.
+- Who is the grievance officer, and what response time is promised? This is needed for the help section before launch.
+- What emergency and ambulance number should the app dial: one for the whole group, or one per city? The app bundles the number and the config endpoint can update it.

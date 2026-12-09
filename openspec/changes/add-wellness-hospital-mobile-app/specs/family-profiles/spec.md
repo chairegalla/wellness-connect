@@ -41,3 +41,36 @@ The system SHALL let the account holder remove a family-member profile from thei
 #### Scenario: Remove member
 - **WHEN** the account holder removes a family member
 - **THEN** that member's data is no longer reachable from the account
+
+### Requirement: Shared family members
+The system SHALL let the same family member be linked to more than one account, for example a child linked to both parents. Each link SHALL be created and removed independently. Profile data, such as the medication list, SHALL be the same for every linked account, while dose reminders SHALL be set per device.
+
+#### Scenario: Second parent links a child
+- **WHEN** a second account holder adds a child whose hospital record is already linked to another account
+- **THEN** the system links the record to the second account too, notifies the first account holder, and both see the same records, appointments and bills for the child
+
+#### Scenario: One link removed
+- **WHEN** one account holder removes a shared family member
+- **THEN** the other account holder's link is not affected
+
+### Requirement: Member revokes access
+The system SHALL let an adult family member who has their own app account see which accounts can access their data, and revoke any of those links.
+
+#### Scenario: Member revokes a link
+- **WHEN** an adult member revokes an account holder's access from their own account
+- **THEN** the link is removed at once, the account holder is notified, and the member's data is no longer reachable from that account
+
+### Requirement: Dependent turns 18
+The system SHALL notify the account holder when a dependent family member turns 18. If that member has their own mobile number on record, the account holder's access SHALL end 90 days after the 18th birthday unless the member gives OTP consent to keep the link.
+
+#### Scenario: Member consents to keep the link
+- **WHEN** a member who has turned 18 enters the OTP sent to their own mobile within the 90 days
+- **THEN** the link continues, as for any adult family member
+
+#### Scenario: No consent within 90 days
+- **WHEN** 90 days pass after the 18th birthday without the member's consent
+- **THEN** the link is removed, the account holder is notified, and the member is invited by SMS to register their own account
+
+#### Scenario: Member has no mobile number of their own
+- **WHEN** a dependent turns 18 and has no mobile number of their own on record
+- **THEN** the link continues, and the account holder is reminded to add the member's mobile number when they get one
