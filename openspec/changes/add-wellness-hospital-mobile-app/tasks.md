@@ -110,11 +110,26 @@
 - [ ] 14.5 Connect staging and production to the hospital data centre over the site-to-site VPN; verify that the HIS test endpoint is reachable from staging and from nowhere outside the VPN
 - [ ] 14.6 Run a backup restore drill in the disaster-recovery region; verify that the recovery point and recovery time targets in design decision 19 are met, and record the results in `docs/disaster-recovery.md`
 
-## 15. Hardening and release readiness
+## 15. Security and privacy (spec: security-privacy)
 
-- [ ] 15.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and run a dependency vulnerability scan; verify with a security checklist in `docs/security.md` with every item checked
-- [ ] 15.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
-- [ ] 15.3 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
+- [ ] 15.1 Add CodeQL, `npm audit`, Dependabot, gitleaks and the ad and tracking SDK deny-list check to CI; verify that a pull request with a planted test secret and a denied package fails
+- [ ] 15.2 Backend: the record-access guard and repository filtering by linked profile IDs, returning "not found" and logging a security event; verify with an automated test that requests another profile's ID on every profile-scoped endpoint
+- [ ] 15.3 Backend: refresh token families with reuse detection, the sessions table, the active-sessions list and remote sign-out, and new-device alerts by SMS and push; verify with tests for token reuse, remote sign-out and the new-device alert
+- [ ] 15.4 Backend and mobile: step-up re-authentication with biometrics or PIN for the listed sensitive actions, valid for 5 minutes; verify with tests that each listed endpoint rejects a request without a fresh step-up token
+- [ ] 15.5 Backend and mobile: OTP rate limits per number, device and IP address, bulk-request blocking, the "never share" OTP text and SMS auto-read; verify with tests for the sixth request in an hour and for bulk requests from one device
+- [ ] 15.6 Mobile and backend: Play Integrity and App Attest checks, the rooted or jailbroken device restrictions, EAS Update code signing and verified App Links and Universal Links; verify on test devices that a modified build is rejected, a rooted device is restricted and an unsigned update is refused
+- [ ] 15.7 Backend: the upload quarantine bucket, ClamAV scanning worker, metadata stripping, and file type and size limits; verify with tests using the EICAR test file and a photo with GPS data
+- [ ] 15.8 Backend: audit log streaming to the Object Lock bucket with 3-year retention and a separate read role, and the nightly retention job; verify that an audit object cannot be deleted and that expired OTP and inbox rows are removed
+- [ ] 15.9 Mobile and backend: parental consent with OTP when adding a family member under 18, and the first-time share warning; verify with screen tests and an integration test that a child profile cannot be created without consent
+- [ ] 15.10 Infrastructure: KMS keys, yearly JWT key rotation with key IDs, CloudTrail, GuardDuty, Security Hub, security event alarms, IAM Identity Center with multi-factor sign-in and time-limited production access; verify with a key rotation drill and a test alarm
+- [ ] 15.11 Write the incident response runbook in `docs/incident-response.md`, covering the 6-hour CERT-In report, DPDP breach notifications and patient messages; verify with a tabletop exercise and record the results
+
+## 16. Hardening and release readiness
+
+- [ ] 16.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and complete the OWASP MASVS level 2 checklist; verify with a security checklist in `docs/security.md` with every item checked
+- [ ] 16.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
+- [ ] 16.3 Have an independent CERT-In empanelled auditor run a penetration test of the app, API and cloud setup in staging; verify that all critical and high findings are fixed and retested before launch
+- [ ] 16.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
 
 ## Workflow follow-up
 

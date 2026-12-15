@@ -127,6 +127,29 @@ The default is **AWS in the Mumbai region (ap-south-1)**, so that patient data s
 - **Backend delivery:** GitHub Actions builds a container image, pushes it to ECR and deploys to dev automatically, and to staging and production on manual approval. Database migrations run as a separate step before the new version starts.
 - **Mobile delivery:** an EAS build profile and EAS Update channel per environment (`development`, `staging`, `production`), each pointing at its own API domain, so a test build can never reach production. Store releases go through EAS Submit.
 
+### 21. Security controls
+The `security-privacy` spec sets the required behavior; this is how it is built. The baseline is OWASP MASVS level 2 for the app and the OWASP API Security Top 10 for the backend.
+
+| Spec requirement | How |
+|---|---|
+| Device and app integrity | Play Integrity API (Android) and App Attest (iOS) through an Expo config plugin. The app sends an attestation token at sign-in and on token refresh; the backend verifies it. Root and jailbreak signals come from the same checks. |
+| Signed app updates | EAS Update code signing; the private key is kept in Secrets Manager and used only by the release pipeline. |
+| Verified links | Android App Links and iOS Universal Links with `assetlinks.json` and `apple-app-site-association` served from the API domain. |
+| Active sessions, new-device alerts | A `sessions` table with device ID, model, coarse location from the IP address and last activity. |
+| Re-authentication | `expo-local-authentication` in the app; the backend accepts a short-lived step-up token issued after the check for the listed endpoints. |
+| Stolen session detection | Refresh tokens belong to a token family; presenting a used token revokes the whole family and every session of the account. |
+| OTP abuse protection | Redis rate-limit counters per number, device ID and IP address; the SMS Retriever API on Android and one-time-code autofill on iOS. |
+| Access checks on every record | A NestJS guard and a repository layer that always filter by the account's linked profile IDs, plus automated tests that request other profiles' IDs for every endpoint. |
+| Safe file uploads | Uploads go to a quarantine S3 bucket through presigned URLs; a worker scans them with ClamAV, strips metadata and moves clean files to the private bucket. |
+| Tamper-proof audit trail | Audit rows are streamed to an S3 bucket with Object Lock in compliance mode (3-year retention); read access only through a separate IAM role. |
+| Encryption and key management | AWS KMS customer-managed keys for RDS, S3, ElastiCache and Secrets Manager; JWT signing keys rotated yearly with a key ID in each token. |
+| Monitoring and breach response | CloudTrail, GuardDuty and Security Hub, and CloudWatch alarms on the application's security events. An incident response runbook in `docs/incident-response.md` covers CERT-In and DPDP reporting. Logs are kept in the Mumbai region for 180 days or more. |
+| Data retention | A nightly BullMQ retention job driven by a retention table in configuration. |
+| Third-party code | A CI check that fails if a dependency on a deny list (ad and tracking SDKs) is added; Sentry and analytics run with PHI filters. |
+| Staff and system access | AWS IAM Identity Center with multi-factor sign-in; production database access only through a time-limited, approved role, with session logging. |
+
+Security testing in CI: CodeQL for code scanning, `npm audit` and Dependabot for dependencies, and gitleaks for committed secrets. An independent penetration test by a CERT-In empanelled auditor is done before launch.
+
 ## Risks / Trade-offs
 
 - [HIS interface unknown or limited] → Ports and adapters with mocks unblock development. The HIS integration spike is scheduled early in the tasks.
@@ -138,6 +161,8 @@ The default is **AWS in the Mumbai region (ap-south-1)**, so that patient data s
 - [Telemedicine rule breaches] → Consent recorded before every video consultation, and doctor-confirmed identity before an e-prescription, as the telehealth spec requires. The legal review checks these against the Telemedicine Practice Guidelines.
 - [PHI leaking through push notifications, logs or screenshots] → Payloads without PHI, log redaction, and the platform screenshot block on record screens for Android (FLAG_SECURE). On iOS, record screens are blurred in the app switcher.
 - [Regulatory exposure: DPDP Act or HIPAA, and telemedicine guidelines] → Consent capture, the audit log, data minimization and a provider with a BAA. A legal review is listed as a pre-launch task.
+- [Attestation blocks genuine patients, for example on older or custom Android devices] → Attestation results are logged for 2 weeks in staging and the pilot before requests are rejected, and a rejected device gets a clear message with the branch phone number.
+- [Security controls slow down patients] → Re-authentication is needed only for the listed sensitive actions and is remembered for 5 minutes.
 - [Expo limits for native SDKs] → Expo development builds with config plugins. If needed, fall back to prebuild (bare workflow) without rewriting the app.
 - [Large scope for a first release] → Tasks are ordered so that accounts, the doctor directory and appointment booking can ship as an internal milestone first.
 

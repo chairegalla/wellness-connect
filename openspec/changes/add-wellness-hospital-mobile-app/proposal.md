@@ -17,6 +17,7 @@ Patients of the Wellness Hospital Group have to deal with each hospital branch s
 - Patients can keep a list of the medicines they currently take and get dose reminders.
 - Patients can store insurance policy details, check coverage and the status of cashless and reimbursement claims, and download the documents a reimbursement claim needs.
 - Every patient gets a home screen, a one-tap emergency call, a notification inbox and preferences, accessibility support, clear offline and error states, and help and support. The backend can require an app update, announce maintenance and turn features on or off.
+- App-wide security and privacy protections: device and app integrity checks, signed updates, active sessions and new-device alerts, re-authentication for sensitive actions, stolen-session detection, OTP abuse limits, access checks on every record, safe uploads, a tamper-proof audit trail, security monitoring and breach response, data retention, and parental consent for children's data.
 - This is a new product, so nothing existing breaks.
 
 **Assumptions** (to be confirmed during review):
@@ -40,6 +41,7 @@ Patients of the Wellness Hospital Group have to deal with each hospital branch s
 - `pharmacy-orders`: ordering medicines (including prescription refills) for pickup or delivery and tracking order status.
 - `medication-management`: maintaining a personal medication list with dose reminders.
 - `insurance-details`: storing insurance policies, viewing coverage and tracking claim status.
+- `security-privacy`: app-wide security and privacy protections, including device integrity, session security, access checks, upload safety, audit trail, monitoring, breach response, data retention and children's data.
 
 ### Modified Capabilities
 - None. This is a new project with no existing specs.
@@ -49,5 +51,5 @@ Patients of the Wellness Hospital Group have to deal with each hospital branch s
 - **Code:** new `mobile/` React Native (Expo) app and new `backend/` API service (NestJS, PostgreSQL, Redis) in this repository's monorepo, plus Terraform infrastructure code.
 - **Hosting:** a managed cloud in an Indian region (AWS Mumbai by default) with separate dev, staging and production environments, and a VPN link to the hospital data centre for the HIS.
 - **External systems:** HIS integration through adapters; a payment gateway; a video-calling provider; a push-notification service (APNs and FCM); SMS or email delivery for one-time passwords (OTPs).
-- **Security and compliance:** the app handles protected health information and payment data. That means encryption in transit and at rest, audit logging, and consent capture. Payment card data must stay with the payment gateway to keep the app out of PCI DSS scope.
+- **Security and compliance:** the app handles protected health information and payment data. That means encryption in transit and at rest, audit logging, and consent capture. Payment card data must stay with the payment gateway to keep the app out of PCI DSS scope. Cyber incidents must be reported to CERT-In within 6 hours, personal data breaches handled as the DPDP Act requires, and an independent penetration test passed before launch.
 - **Operations:** the iOS App Store and Google Play listings need a hospital-group developer account, a privacy policy and health-data declarations.
