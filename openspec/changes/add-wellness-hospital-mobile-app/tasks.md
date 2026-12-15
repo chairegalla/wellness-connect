@@ -12,9 +12,10 @@
 
 - [ ] 2.1 Define the port interfaces (HIS patient, scheduling, records, billing, pharmacy, insurance, payment gateway, video, OTP, push) and the config-based adapter selection; verify with a unit test that the mock adapters are chosen by default
 - [ ] 2.2 Build the mock adapters with seeded fixtures: 3 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
-- [ ] 2.3 Add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
+- [ ] 2.3 Using Prisma and Prisma Migrate, add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
 - [ ] 2.4 Add the BullMQ job infrastructure and the append-only audit-log service, with PHI redaction in structured logs; verify with tests that audit entries are written and that redacted fields never appear in log output
-- [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`; verify that the document lists the endpoint mapping for each port
+- [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`, and request the VPN link to the hospital data centre from the hospital IT team; verify that the document lists the endpoint mapping for each port and the VPN request is logged
+- [ ] 2.6 Add OpenTelemetry tracing and metrics to the backend, with a span per port call, and Sentry to the mobile app with a `beforeSend` filter that removes PHI; verify with a test that a sample crash report contains no PHI fields
 
 ## 3. Patient accounts (spec: patient-accounts)
 
@@ -100,11 +101,20 @@
 - [ ] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English
 - [ ] 13.9 Mobile: an accessibility pass (screen-reader labels, 200% font scale, 4.5:1 contrast, 44-point touch targets) on every screen; verify with automated accessibility lint and a manual VoiceOver and TalkBack run of the booking and payment flows
 
-## 14. Hardening and release readiness
+## 14. Cloud infrastructure and environments
 
-- [ ] 14.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and run a dependency vulnerability scan; verify with a security checklist in `docs/security.md` with every item checked
-- [ ] 14.2 Run the full Maestro suite end to end against the backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
-- [ ] 14.3 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
+- [ ] 14.1 Write Terraform modules for the network, ECS Fargate (API and worker services), RDS PostgreSQL, ElastiCache Redis, S3 with KMS, Secrets Manager, the load balancer with WAF, ECR and CloudWatch alarms, in the Mumbai region; verify that `terraform plan` is clean for the dev environment
+- [ ] 14.2 Create the dev, staging and production environments in separate AWS accounts (production Multi-AZ, with backups copied to Hyderabad); verify that `GET /health` returns 200 in each environment
+- [ ] 14.3 Extend CI with container builds pushed to ECR, a migration step, automatic deployment to dev and approval-gated deployment to staging and production; verify with a deployment to dev from a merged pull request
+- [ ] 14.4 Set up EAS build profiles and EAS Update channels for development, staging and production, each with its own API domain; verify that a staging build calls only the staging API
+- [ ] 14.5 Connect staging and production to the hospital data centre over the site-to-site VPN; verify that the HIS test endpoint is reachable from staging and from nowhere outside the VPN
+- [ ] 14.6 Run a backup restore drill in the disaster-recovery region; verify that the recovery point and recovery time targets in design decision 19 are met, and record the results in `docs/disaster-recovery.md`
+
+## 15. Hardening and release readiness
+
+- [ ] 15.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and run a dependency vulnerability scan; verify with a security checklist in `docs/security.md` with every item checked
+- [ ] 15.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
+- [ ] 15.3 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
 
 ## Workflow follow-up
 

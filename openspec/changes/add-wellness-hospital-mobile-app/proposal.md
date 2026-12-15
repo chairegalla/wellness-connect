@@ -24,7 +24,7 @@ Patients of the Wellness Hospital Group have to deal with each hospital branch s
 - "Pharmacy" means ordering medicines from the hospital pharmacy. "Medicines" means the patient's own medication list and dose reminders.
 - The first release is for patients only. Staff and doctor tools are out of scope, except the doctor side of video consultations, which uses a web link.
 
-**Out of scope for this change:** staff and admin portals, building a new EMR or HIS, in-app chat with doctors outside a consultation, wearable or device data, and diagnostic home-collection booking.
+**Out of scope for this change:** staff and admin portals, building a new EMR or HIS, in-app chat with doctors outside a consultation, wearable or device data, diagnostic home-collection booking, and integration with ABDM (ABHA health IDs).
 
 ## Capabilities
 
@@ -46,7 +46,8 @@ Patients of the Wellness Hospital Group have to deal with each hospital branch s
 
 ## Impact
 
-- **Code:** new `mobile/` React Native (Expo) app and new `backend/` API service in this repository, which currently holds only a README.
+- **Code:** new `mobile/` React Native (Expo) app and new `backend/` API service (NestJS, PostgreSQL, Redis) in this repository's monorepo, plus Terraform infrastructure code.
+- **Hosting:** a managed cloud in an Indian region (AWS Mumbai by default) with separate dev, staging and production environments, and a VPN link to the hospital data centre for the HIS.
 - **External systems:** HIS integration through adapters; a payment gateway; a video-calling provider; a push-notification service (APNs and FCM); SMS or email delivery for one-time passwords (OTPs).
 - **Security and compliance:** the app handles protected health information and payment data. That means encryption in transit and at rest, audit logging, and consent capture. Payment card data must stay with the payment gateway to keep the app out of PCI DSS scope.
 - **Operations:** the iOS App Store and Google Play listings need a hospital-group developer account, a privacy policy and health-data declarations.

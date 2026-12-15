@@ -2,7 +2,7 @@
 
 ## Context
 
-The repository is greenfield: it holds only a README. See proposal.md (Why) for motivation, and the specs under `specs/` for the required behavior. The app must serve several hospital branches whose source of truth is an existing hospital information system (HIS). We do not yet know what interfaces that HIS exposes; candidates are HL7 FHIR, a vendor REST API and database views. The app handles protected health information (PHI) and payments, and has to run on iOS and Android from one codebase.
+The repository is greenfield: it holds only the empty monorepo structure. See proposal.md (Why) for motivation, and the specs under `specs/` for the required behavior. The app must serve several hospital branches whose source of truth is an existing hospital information system (HIS). We do not yet know what interfaces that HIS exposes; candidates are HL7 FHIR, a vendor REST API and database views. The app handles protected health information (PHI) and payments, and has to run on iOS and Android from one codebase.
 
 ## Goals / Non-Goals
 
@@ -84,9 +84,54 @@ Because bills can be paid in part, the idempotency key is per payment attempt, n
 - **Backend:** Jest unit tests, plus integration tests against PostgreSQL and Redis in Docker (Testcontainers) with mock adapters.
 - **Contracts:** shared Zod schemas, plus contract tests for each adapter port.
 
+### 17. Data storage and access
+- **PostgreSQL** holds all app-owned data. It suits relational data (accounts, profiles, appointments, payments) and gives strict transactions for money and consent records. Clinical data stays in the HIS and is read through the ports, not copied.
+- **Prisma** is the ORM, with Prisma Migrate for schema migrations. It gives type-safe queries that match the TypeScript codebase.
+- **Redis** backs BullMQ, slot holds and OTP rate limits. Nothing in Redis is the only copy of any data.
+- **Object storage** (S3) holds PDFs, prescription and card uploads, and data exports. Buckets are private, encrypted with a managed key, and files are served only through short-lived signed URLs.
+- *Alternative:* a document database such as MongoDB. Rejected: the data is relational and payments need multi-row transactions.
+- *Alternative:* TypeORM. It is NestJS's traditional pairing, but its typing is weaker and its migrations need more care.
+
+### 18. Monitoring and crash reporting
+- **Backend:** structured JSON logs and OpenTelemetry traces and metrics, sent to CloudWatch, so slow or failing HIS and vendor calls show up per port. Alarms cover error rate, latency, queue backlog, failed webhooks and database health.
+- **Mobile:** Sentry for crashes and performance, with a `beforeSend` filter that removes PHI, request bodies and screen text.
+- Health data is redacted before anything is logged or sent to a monitoring service (see decision 10).
+
+### 19. Hosting
+The default is **AWS in the Mumbai region (ap-south-1)**, so that patient data stays in India, with **Hyderabad (ap-south-2)** for disaster recovery. Azure Central India or Google Cloud Mumbai are equal alternatives if the hospital group already uses them; the design depends only on managed containers, PostgreSQL, Redis and object storage.
+
+| Part | Service |
+|---|---|
+| API and job workers | ECS on Fargate: separate services for the API and the BullMQ workers, at least 2 tasks each across 2 availability zones in production |
+| PostgreSQL | RDS for PostgreSQL, Multi-AZ, encrypted, automated backups with point-in-time restore |
+| Redis | ElastiCache, Multi-AZ in production |
+| Files | S3 with KMS encryption, versioning and blocked public access |
+| Secrets | Secrets Manager for gateway keys, HIS credentials, JWT signing keys and video provider keys |
+| Edge | Application Load Balancer with AWS WAF (rate limiting and managed rule sets) |
+| HIS connection | Site-to-site VPN to the hospital data centre, moving to Direct Connect if traffic needs it |
+| Infrastructure as code | Terraform, one module set applied per environment |
+
+- Backups are copied to the disaster-recovery region. Targets: a recovery point of 15 minutes or less and a recovery time of 4 hours or less.
+- *Alternative:* Kubernetes (EKS). Rejected for the first release: it needs more operations work than one API and one worker service justify.
+- *Alternative:* hosting on the hospital's own servers. Possible if the hospital group requires it, but managed failover, backups and patching would then be the hospital IT team's work.
+
+### 20. Environments and delivery
+| Environment | Purpose | Adapters | Payments |
+|---|---|---|---|
+| Local | Development on a laptop with Docker Compose | Mock | Mock |
+| Dev | Deployed on every merge to `main` | Mock | Mock |
+| Staging | QA and pilot rehearsal; mirrors production | Test HIS | Gateway sandbox |
+| Production | Live patients | Production HIS | Live gateway |
+
+- Each environment has its own AWS account, database, secrets and API domain. Production data is never copied to lower environments.
+- **Backend delivery:** GitHub Actions builds a container image, pushes it to ECR and deploys to dev automatically, and to staging and production on manual approval. Database migrations run as a separate step before the new version starts.
+- **Mobile delivery:** an EAS build profile and EAS Update channel per environment (`development`, `staging`, `production`), each pointing at its own API domain, so a test build can never reach production. Store releases go through EAS Submit.
+
 ## Risks / Trade-offs
 
 - [HIS interface unknown or limited] → Ports and adapters with mocks unblock development. The HIS integration spike is scheduled early in the tasks.
+- [Network link to the HIS is slow to arrange] → The VPN to the hospital data centre needs the hospital IT team, so it is requested at the same time as the HIS spike (task 2.5), not at the pilot.
+- [Cloud costs higher than expected] → Dev and staging use single-AZ, smallest-size databases and scale to zero outside working hours. Production sizing is reviewed after the pilot.
 - [Double booking because HIS slot data is stale] → Slots are always reserved through the HIS at confirmation, and a "slot taken" response is handled as the appointment-booking spec requires.
 - [Unclear payment results] → Webhook-driven status, an idempotency key per payment attempt, one attempt in progress per bill, and a reconciliation job.
 - [Sensitive results shown before a doctor discusses them] → The release-flag rule in decision 13, with the fallback of keeping sensitive reports out of the app if the HIS has no release flag.
@@ -107,6 +152,8 @@ Rollback: Expo OTA updates can revert JS-only changes. Per-capability feature fl
 
 ## Open Questions
 
+- Does the hospital group already use a cloud provider, or require hosting on its own servers? Decision 19 defaults to AWS Mumbai; the answer may change the provider but not the shape of the design.
+- Should the app later integrate with ABDM (ABHA health IDs and record sharing with other providers)? It is out of scope for the first release, but would be a new capability.
 - Which payment gateway and video provider will be contracted? The defaults above sit behind ports, so a different choice does not change the tasks.
 - What are the exact cancellation and refund policy windows per branch? The specs set default values, and these can be changed later in configuration.
 - What is the delivery radius for each branch pharmacy? It is configuration data.
