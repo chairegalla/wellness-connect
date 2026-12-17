@@ -76,8 +76,42 @@ The system SHALL record the patient's acceptance of the terms of use and the pri
 - **THEN** the system does not create the account
 
 ### Requirement: Account deletion
-The system SHALL let a patient request deletion of their app account from within the app.
+The system SHALL let a patient request deletion of their app account from within the app. Before the patient confirms, the system SHALL list the upcoming appointments, open pharmacy orders and family profiles that the deletion affects.
 
 #### Scenario: Deletion request
 - **WHEN** a patient confirms account deletion
 - **THEN** the system signs them out, disables the app account and records the deletion request. Hospital clinical records are kept as the law requires.
+
+#### Scenario: Upcoming bookings and open orders
+- **WHEN** a patient with upcoming appointments or open pharmacy orders confirms deletion
+- **THEN** the system cancels them, starts refunds for prepaid amounts under the usual cancellation rules, and sends the refund status by SMS
+
+#### Scenario: Family profiles on deletion
+- **WHEN** an account holder with family profiles confirms deletion
+- **THEN** every family link on the account is removed, other accounts linked to the same family members keep their access, and all hospital records remain
+
+#### Scenario: App data erased
+- **WHEN** 30 days have passed since a deletion request
+- **THEN** the system erases the account's app-only data (profile details, medication lists, dose logs, device tokens and notification history), keeping only the audit and payment records the law requires
+
+### Requirement: Consent withdrawal
+The system SHALL let a patient see every consent they have given, with its version and date, and withdraw any optional consent at any time. Withdrawing a consent that the app needs in order to work SHALL be handled as an account deletion request.
+
+#### Scenario: Withdraw optional consent
+- **WHEN** a patient withdraws consent to promotional messages
+- **THEN** the system records the withdrawal with a timestamp and stops sending those messages
+
+#### Scenario: Withdraw required consent
+- **WHEN** a patient withdraws consent to the privacy policy
+- **THEN** the system explains that the app cannot be used without it and, if the patient confirms, starts account deletion
+
+### Requirement: Personal data export
+The system SHALL let a patient request a copy of the personal data the app holds about them and the dependent profiles they manage.
+
+#### Scenario: Export ready
+- **WHEN** a patient requests a data export
+- **THEN** within 72 hours the system notifies the patient that a download is ready in the app, containing their profile, consents, appointments, payments, medication lists and dose logs. The download expires after 7 days.
+
+#### Scenario: Re-verification before download
+- **WHEN** a patient opens a ready data export
+- **THEN** the system requires OTP verification before the download starts

@@ -32,7 +32,11 @@ The system SHALL show the coverage summary that the insurance desk records for a
 - **THEN** the coverage summary is shown, together with the date it was last updated
 
 ### Requirement: Claims and pre-authorization tracking
-The system SHALL list the cashless pre-authorizations and claims for the active profile, with their status: submitted, query raised, approved with amount, partially approved, rejected or settled.
+The system SHALL list the cashless pre-authorizations and claims for the active profile, with their type (cashless or reimbursement) and status: submitted, query raised, approved with amount, partially approved, rejected or settled.
+
+#### Scenario: Claim type shown
+- **WHEN** a patient opens their claims list
+- **THEN** each claim is labelled cashless or reimbursement
 
 #### Scenario: Insurer raises a query
 - **WHEN** the insurer raises a query on a claim
@@ -44,6 +48,13 @@ The system SHALL let patients upload documents that the insurer requests for an 
 #### Scenario: Upload requested document
 - **WHEN** a patient uploads a requested document to an open claim
 - **THEN** the document is attached to the claim, and the insurance desk is notified
+
+### Requirement: Reimbursement claim documents
+The system SHALL let a patient whose treatment was not cashless download, in one action, the hospital documents an insurer needs for a reimbursement claim: the final bill, payment receipts, the discharge summary and the related reports and prescriptions.
+
+#### Scenario: Download claim pack
+- **WHEN** a patient taps "Download claim documents" on a paid admission or visit
+- **THEN** the system provides those documents as a single PDF, and the download is recorded in the audit log
 
 ### Requirement: Insurance applied to bills
 The system SHALL show, on each bill, the amount covered by an approved claim separately from the patient's payable amount.

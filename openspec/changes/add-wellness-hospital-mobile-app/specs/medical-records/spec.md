@@ -17,8 +17,19 @@ The system SHALL list the active profile's lab and imaging reports, newest first
 - **WHEN** a patient opens a pending report
 - **THEN** the system shows the expected availability time, not results
 
+### Requirement: Sensitive results held for doctor review
+The system SHALL withhold the results of reports in the hospital's configured sensitive categories, such as HIV tests, biopsies and cancer markers, until the ordering doctor marks the report as released to the patient.
+
+#### Scenario: Sensitive report finalized
+- **WHEN** a report in a sensitive category becomes final but has not been released
+- **THEN** the report is listed as "Awaiting doctor review", with no result values, and the patient is advised that their doctor will discuss it with them
+
+#### Scenario: Doctor releases the report
+- **WHEN** the ordering doctor releases a sensitive report
+- **THEN** the results become visible in the app, and the release notification is sent
+
 ### Requirement: New report notification
-The system SHALL send a push notification when a report for any of the account's profiles becomes final.
+The system SHALL send a push notification when a report for any of the account's profiles becomes final, or, for a sensitive report, when it is released.
 
 #### Scenario: Report finalized
 - **WHEN** the lab finalizes a report
