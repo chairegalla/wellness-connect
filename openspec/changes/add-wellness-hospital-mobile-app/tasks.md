@@ -4,7 +4,7 @@
 
 - [x] 1.1 Create an npm workspaces monorepo with `mobile/`, `backend/` and `packages/contracts/`, sharing TypeScript, ESLint and Prettier configs; verify that `npm run lint` and `npm run typecheck` pass at the root
 - [ ] 1.2 Scaffold the Expo (TypeScript, Expo Router) app in `mobile/` with the tab layout Home, Appointments, Records, Pharmacy and Profile; verify that it starts with `npx expo start` on an Android emulator and an iOS simulator
-- [ ] 1.3 Scaffold the NestJS app in `backend/` with a health endpoint, plus a `docker-compose.yml` for PostgreSQL and Redis; verify that `docker compose up` and `GET /health` return 200
+- [x] 1.3 Scaffold the NestJS app in `backend/` with a health endpoint, plus a `docker-compose.yml` for PostgreSQL and Redis; verify that `docker compose up` and `GET /health` return 200
 - [ ] 1.4 Add TanStack Query, Zustand, React Hook Form, Zod and i18n (English strings file) to `mobile/`; verify that the app builds and that a sample query hook test passes
 - [ ] 1.5 Set up CI (GitHub Actions) to run lint, typecheck and tests for all workspaces; verify that the pipeline runs green on a pull request
 
