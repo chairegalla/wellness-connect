@@ -1,10 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { PlaceholderScreen } from '@/components/PlaceholderScreen';
 
 export default function RecordsScreen() {
-  return (
-    <PlaceholderScreen
-      title="Records"
-      description="Lab reports, prescriptions and visit history from every branch."
-    />
-  );
+  const { t } = useTranslation();
+  return <PlaceholderScreen title={t('tabs.records')} description={t('placeholder.records')} />;
 }
