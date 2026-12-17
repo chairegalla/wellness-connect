@@ -29,5 +29,17 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  {
+    // NestJS dependency injection reads constructor types from decorator metadata at runtime.
+    // These options stop consistent-type-imports from turning those imports into `import type`,
+    // which would remove them from the compiled code and break injection.
+    files: ['backend/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        emitDecoratorMetadata: true,
+        experimentalDecorators: true,
+      },
+    },
+  },
   prettier,
 );

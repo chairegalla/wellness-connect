@@ -1,0 +1,16 @@
+{
+  "tabs": {
+    "home": "Home",
+    "appointments": "Appointments",
+    "records": "Records",
+    "pharmacy": "Pharmacy",
+    "profile": "Profile"
+  },
+  "placeholder": {
+    "home": "Your next appointment, bills, new reports and today's doses will appear here.",
+    "appointments": "Book, reschedule and cancel visits across all branches.",
+    "records": "Lab reports, prescriptions and visit history from every branch.",
+    "pharmacy": "Order medicines for pickup or home delivery.",
+    "profile": "Your details, family members, insurance and privacy settings."
+  }
+}
