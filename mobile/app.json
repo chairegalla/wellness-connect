@@ -21,7 +21,7 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-router", "expo-localization"],
+    "plugins": ["expo-router", "expo-localization", "@sentry/react-native"],
     "experiments": {
       "typedRoutes": true
     }

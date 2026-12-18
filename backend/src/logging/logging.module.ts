@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Module, type DynamicModule } from '@nestjs/common';
+import { trace } from '@opentelemetry/api';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
 import type { Options } from 'pino-http';
@@ -11,6 +12,11 @@ function loggerOptions(): Options {
     level: process.env.LOG_LEVEL || 'info',
     // Runs on the finished line, so it covers messages, errors and nested data alike.
     hooks: { streamWrite: redactLogLine },
+    // Links each log line to its trace. Empty when telemetry is off.
+    mixin: () => {
+      const context = trace.getActiveSpan()?.spanContext();
+      return context ? { traceId: context.traceId, spanId: context.spanId } : {};
+    },
     // Always a new ID: one sent by the client could be used to forge or confuse log entries.
     genReqId: (_req: IncomingMessage, res: ServerResponse) => {
       const id = randomUUID();

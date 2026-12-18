@@ -1,6 +1,7 @@
 import { Global, Logger, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
 import { PORT_REGISTRY } from './adapter-registry.js';
 import { selectAdapters, type Environment } from './adapter-selection.js';
+import { tracePort } from '../telemetry/trace-port.js';
 
 /**
  * Provides every port, bound to the adapter chosen by configuration. Feature modules inject the
@@ -13,9 +14,11 @@ export class IntegrationsModule implements OnModuleInit {
 
   static forRoot(env: Environment = process.env): DynamicModule {
     const selections = selectAdapters(env);
-    const providers = selections.map(({ port, adapter }) => ({
+    // NestJS creates the adapter; the port is the same adapter wrapped with a span per call.
+    const ports = selections.map(({ port, adapterName, adapter }) => ({
       provide: PORT_REGISTRY[port].port,
-      useClass: adapter,
+      useFactory: (instance: object) => tracePort(port, adapterName, instance),
+      inject: [adapter],
     }));
 
     IntegrationsModule.summary = selections
@@ -24,8 +27,8 @@ export class IntegrationsModule implements OnModuleInit {
 
     return {
       module: IntegrationsModule,
-      providers,
-      exports: providers.map((provider) => provider.provide),
+      providers: [...selections.map(({ adapter }) => adapter), ...ports],
+      exports: ports.map((provider) => provider.provide),
     };
   }
 

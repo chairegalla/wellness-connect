@@ -1,0 +1,61 @@
+# Hospital system integration
+
+**Status:** the interfaces of the hospital information system (HIS) are not known yet. Until they are, the backend runs on mock data. This page explains how the mocks work, how to switch to a real service, and what we need from the hospital's IT team. It will hold the findings of OpenSpec task 2.5.
+
+## Working with mock data
+
+The backend never talks to an outside system directly. Each one sits behind a port, and a setting chooses which adapter answers it. Every port uses its mock unless told otherwise, so local and dev environments need no setup.
+
+| Port             | Setting                   | Covers                                           |
+| ---------------- | ------------------------- | ------------------------------------------------ |
+| `HisPatientPort` | `HIS_PATIENT_ADAPTER`     | Finding, reading and registering patients        |
+| `SchedulingPort` | `SCHEDULING_ADAPTER`      | Branches, doctors, slots, holds and appointments |
+| `RecordsPort`    | `RECORDS_ADAPTER`         | Lab reports, prescriptions and visits            |
+| `BillingPort`    | `BILLING_ADAPTER`         | Bills, advance deposits, payments and receipts   |
+| `PharmacyPort`   | `PHARMACY_ADAPTER`        | Medicine catalog, stock and orders               |
+| `InsurancePort`  | `INSURANCE_ADAPTER`       | Insurers, policy checks and claims               |
+| `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds             |
+| `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                      |
+| `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                |
+| `PushSender`     | `PUSH_ADAPTER`            | Push notifications                               |
+
+The mock data is in `backend/src/integrations/mock/fixtures/`. It is made up, and its dates move with today's date. Changes made while the backend runs, such as a booking, are kept in memory and reset when it restarts.
+
+## Switching on a real service
+
+Ports can be switched one at a time, for example real scheduling with mock billing.
+
+1. Write the adapter, for example `backend/src/integrations/fhir/fhir-scheduling.adapter.ts`. It implements the port and turns every failure into a `PortError`.
+2. Add it to `PORT_REGISTRY` in `backend/src/integrations/adapter-registry.ts`, for example `{ mock: MockSchedulingAdapter, fhir: FhirSchedulingAdapter }`.
+3. Run the port's contract tests from `backend/src/integrations/contracts/` against the hospital's **test** system. The mock passes the same tests, so the rest of the backend should not notice the change.
+4. Set `SCHEDULING_ADAPTER=fhir` in that environment. Calls are traced and timed automatically.
+
+A name that is not in the registry stops the backend at startup, so a typo cannot silently bring back mock data.
+
+## Questions for the hospital's IT team
+
+1. Which HIS product and version is used, and is it the same at every branch?
+2. Which interfaces does it offer: HL7 FHIR, a vendor REST API, database views, or something else? Is there documentation?
+3. Is there a test system with made-up patients that we can use?
+4. How do we connect? We expect a site-to-site VPN from AWS Mumbai. Who sets it up, and how long does it take?
+5. How does our backend sign in, and are there limits on how many calls it can make?
+6. Does one patient ID (MRN) cover all branches?
+7. Can slots be held for a few minutes while a patient pays, and can bookings be made, moved and cancelled from outside?
+8. Does the HIS record that a doctor has released a report to the patient?
+9. Can it notify us when a report, bill or claim changes, or must we check regularly?
+10. Are pharmacy stock, orders, insurance and claims in the HIS, or in separate systems?
+
+## Findings
+
+Not started.
+
+| Port             | HIS interface and endpoint | Notes |
+| ---------------- | -------------------------- | ----- |
+| `HisPatientPort` | To confirm                 |       |
+| `SchedulingPort` | To confirm                 |       |
+| `RecordsPort`    | To confirm                 |       |
+| `BillingPort`    | To confirm                 |       |
+| `PharmacyPort`   | To confirm                 |       |
+| `InsurancePort`  | To confirm                 |       |
+
+**VPN request:** not sent yet.

@@ -94,7 +94,7 @@ Because bills can be paid in part, the idempotency key is per payment attempt, n
 
 ### 18. Monitoring and crash reporting
 - **Backend:** structured JSON logs and OpenTelemetry traces and metrics, sent to CloudWatch, so slow or failing HIS and vendor calls show up per port. Alarms cover error rate, latency, queue backlog, failed webhooks and database health.
-- **Mobile:** Sentry for crashes and performance, with a `beforeSend` filter that removes PHI, request bodies and screen text.
+- **Mobile:** Sentry for crashes and performance, with a `beforeSend` filter that removes PHI, request bodies and screen text. Reports are rebuilt from an allowlist of safe fields. Native crashes bypass `beforeSend`, so breadcrumbs are filtered as they are recorded, and no user, tag or context data is attached.
 - Health data is redacted before anything is logged or sent to a monitoring service (see decision 10).
 
 ### 19. Hosting
