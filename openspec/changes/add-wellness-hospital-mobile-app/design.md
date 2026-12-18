@@ -86,7 +86,7 @@ Because bills can be paid in part, the idempotency key is per payment attempt, n
 
 ### 17. Data storage and access
 - **PostgreSQL** holds all app-owned data. It suits relational data (accounts, profiles, appointments, payments) and gives strict transactions for money and consent records. Clinical data stays in the HIS and is read through the ports, not copied.
-- **Prisma** is the ORM, with Prisma Migrate for schema migrations. It gives type-safe queries that match the TypeScript codebase.
+- **Prisma** is the ORM, with Prisma Migrate for schema migrations. It gives type-safe queries that match the TypeScript codebase. The version is pinned to the latest stable 7.x, because npm's default tag points at the 8.0 release candidate. Prisma Migrate only goes forward, so each migration folder also has a `down.sql`, run by `npm run db:down`. Rules that Prisma cannot express, such as one pending payment per bill and the append-only audit log, are written in the migration SQL.
 - **Redis** backs BullMQ, slot holds and OTP rate limits. Nothing in Redis is the only copy of any data.
 - **Object storage** (S3) holds PDFs, prescription and card uploads, and data exports. Buckets are private, encrypted with a managed key, and files are served only through short-lived signed URLs.
 - *Alternative:* a document database such as MongoDB. Rejected: the data is relational and payments need multi-row transactions.

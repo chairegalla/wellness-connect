@@ -13,6 +13,7 @@ export default tseslint.config(
       '**/.expo/**',
       '**/android/**',
       '**/ios/**',
+      'backend/src/generated/**',
       'openspec/**',
       '.claude/**',
       '.agents/**',

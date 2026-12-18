@@ -8,3 +8,4 @@ openspec
 .agents
 package-lock.json
 expo-env.d.ts
+backend/src/generated
