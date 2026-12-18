@@ -1,7 +1,8 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import type { DefaultJobOptions, RedisOptions } from 'bullmq';
+import type { DefaultJobOptions } from 'bullmq';
 import { requireEnv } from '../config/env.js';
+import { redisOptions } from '../redis/redis-options.js';
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -14,18 +15,6 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
   removeOnFail: { age: 7 * DAY_SECONDS },
   stackTraceLimit: 0,
 };
-
-export function redisOptions(redisUrl: string): RedisOptions {
-  const url = new URL(redisUrl);
-  return {
-    host: url.hostname,
-    port: Number(url.port || 6379),
-    username: decodeURIComponent(url.username) || undefined,
-    password: decodeURIComponent(url.password) || undefined,
-    db: Number(url.pathname.slice(1) || 0),
-    tls: url.protocol === 'rediss:' ? {} : undefined,
-  };
-}
 
 /**
  * The Redis connection and retry rules shared by every job queue (design decision 9). A feature

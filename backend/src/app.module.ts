@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { AuditModule } from './audit/audit.module.js';
+import { AuthModule } from './auth/auth.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { RedisModule } from './redis/redis.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
 @Module({
@@ -12,10 +14,12 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     TelemetryModule,
     LoggingModule.forRoot(),
     DatabaseModule,
+    RedisModule,
     AuditModule,
     JobsModule,
     IntegrationsModule.forRoot(),
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
