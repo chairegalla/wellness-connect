@@ -4,14 +4,14 @@
 
 - [x] 1.1 Create an npm workspaces monorepo with `mobile/`, `backend/` and `packages/contracts/`, sharing TypeScript, ESLint and Prettier configs; verify that `npm run lint` and `npm run typecheck` pass at the root
 - [ ] 1.2 Scaffold the Expo (TypeScript, Expo Router) app in `mobile/` with the tab layout Home, Appointments, Records, Pharmacy and Profile; verify that it starts with `npx expo start` on an Android emulator and an iOS simulator
-- [ ] 1.3 Scaffold the NestJS app in `backend/` with a health endpoint, plus a `docker-compose.yml` for PostgreSQL and Redis; verify that `docker compose up` and `GET /health` return 200
-- [ ] 1.4 Add TanStack Query, Zustand, React Hook Form, Zod and i18n (English strings file) to `mobile/`; verify that the app builds and that a sample query hook test passes
-- [ ] 1.5 Set up CI (GitHub Actions) to run lint, typecheck and tests for all workspaces; verify that the pipeline runs green on a pull request
+- [x] 1.3 Scaffold the NestJS app in `backend/` with a health endpoint, plus a `docker-compose.yml` for PostgreSQL and Redis; verify that `docker compose up` and `GET /health` return 200
+- [x] 1.4 Add TanStack Query, Zustand, React Hook Form, Zod and i18n (English strings file) to `mobile/`; verify that the app builds and that a sample query hook test passes
+- [x] 1.5 Set up CI (GitHub Actions) to run lint, typecheck and tests for all workspaces; verify that the pipeline runs green on a pull request
 
 ## 2. Backend foundations
 
-- [ ] 2.1 Define the port interfaces (HIS patient, scheduling, records, billing, pharmacy, insurance, payment gateway, video, OTP, push) and the config-based adapter selection; verify with a unit test that the mock adapters are chosen by default
-- [ ] 2.2 Build the mock adapters with seeded fixtures: 3 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
+- [x] 2.1 Define the port interfaces (HIS patient, scheduling, records, billing, pharmacy, insurance, payment gateway, video, OTP, push) and the config-based adapter selection; verify with a unit test that the mock adapters are chosen by default
+- [x] 2.2 Build the mock adapters with seeded fixtures: 3 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
 - [ ] 2.3 Using Prisma and Prisma Migrate, add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
 - [ ] 2.4 Add the BullMQ job infrastructure and the append-only audit-log service, with PHI redaction in structured logs; verify with tests that audit entries are written and that redacted fields never appear in log output
 - [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`, and request the VPN link to the hospital data centre from the hospital IT team; verify that the document lists the endpoint mapping for each port and the VPN request is logged

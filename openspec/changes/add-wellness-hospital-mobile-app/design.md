@@ -81,7 +81,7 @@ Because bills can be paid in part, the idempotency key is per payment attempt, n
 
 ### 16. Testing approach
 - **Mobile:** Jest with React Native Testing Library for screens and hooks, and Maestro for end-to-end flows against the mock backend.
-- **Backend:** Jest unit tests, plus integration tests against PostgreSQL and Redis in Docker (Testcontainers) with mock adapters.
+- **Backend:** Vitest unit tests (compiled with SWC so NestJS decorator metadata is emitted), plus integration tests against PostgreSQL and Redis in Docker (Testcontainers) with mock adapters. NestJS 12 is ESM-only, and its official starter uses Vitest; Jest remains the runner for the mobile app (Expo's standard).
 - **Contracts:** shared Zod schemas, plus contract tests for each adapter port.
 
 ### 17. Data storage and access

@@ -1,0 +1,12 @@
+export { IntegrationsModule } from './integrations.module.js';
+export * from './ports/billing.port.js';
+export * from './ports/common.js';
+export * from './ports/his-patient.port.js';
+export * from './ports/insurance.port.js';
+export * from './ports/otp.port.js';
+export * from './ports/payment-gateway.port.js';
+export * from './ports/pharmacy.port.js';
+export * from './ports/push.port.js';
+export * from './ports/records.port.js';
+export * from './ports/scheduling.port.js';
+export * from './ports/video.port.js';

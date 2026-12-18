@@ -7,3 +7,4 @@ openspec
 .claude
 .agents
 package-lock.json
+expo-env.d.ts
