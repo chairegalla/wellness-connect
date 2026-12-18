@@ -62,7 +62,7 @@ The backend runs a job queue (BullMQ on Redis) for reminders, releasing held slo
 - No PHI in AsyncStorage. The TanStack Query cache is held in memory, and only non-PHI preferences are persisted.
 - PostgreSQL encrypted at rest. Sensitive columns, such as insurance policy numbers, use application-level encryption.
 - The append-only audit log covers record views, downloads, profile links and consents.
-- Logs are structured, and PHI is redacted before they are written.
+- Logs are structured, and PHI is redacted before they are written. The filter runs on each finished log line, by field name and by pattern (mobile numbers, emails, tokens, hospital IDs), and request headers, query strings and bodies are never logged. A name typed into a free-text message cannot be detected, so code logs IDs, not names.
 
 ### 11. Notification inbox and preferences
 Every notification is written to a server-side `notifications` table first and then pushed, so the inbox does not depend on push delivery. Entries carry the target profile and a deep link, never PHI beyond what the push payload allows. Entries older than 90 days are deleted by a nightly job. Per-category preferences are stored per account and checked before a push is sent; inbox writes always happen. Account security messages bypass preferences.
