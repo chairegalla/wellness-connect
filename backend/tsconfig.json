@@ -25,5 +25,11 @@
     "outDir": "./dist",
     "types": ["node"]
   },
-  "include": ["src", "vitest.config.ts"]
+  "include": [
+    "src",
+    "prisma",
+    "prisma.config.ts",
+    "vitest.config.ts",
+    "vitest.integration.config.ts"
+  ]
 }

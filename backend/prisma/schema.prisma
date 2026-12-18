@@ -1,0 +1,513 @@
+// App-owned data only (design decision 17). Appointments, reports, prescriptions, bills and claims
+// stay in the hospital information system (HIS) and are read through the integration ports.
+//
+// Rules Prisma cannot express (partial unique indexes, check constraints and the append-only audit
+// trigger) are in the SQL of the first migration and are covered by prisma/migrations.int-spec.ts.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- Accounts and profiles
+
+enum AccountStatus {
+  ACTIVE
+  /// Deletion was requested: sign-in is blocked and app data is erased after 30 days.
+  DISABLED
+  /// Personal data is gone. The row stays so payment records keep a pseudonymous account ID.
+  ERASED
+
+  @@map("account_status")
+}
+
+/// A login, identified by a verified mobile number.
+model Account {
+  id                      String                   @id @default(uuid(7)) @db.Uuid
+  /// E.164. Unique among accounts that are not deleted; cleared on erasure.
+  mobile                  String?                  @db.VarChar(16)
+  status                  AccountStatus            @default(ACTIVE)
+  /// BCP 47 language tag.
+  language                String                   @default("en") @db.VarChar(35)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  disabledAt              DateTime?                @map("disabled_at") @db.Timestamptz(3)
+  erasedAt                DateTime?                @map("erased_at") @db.Timestamptz(3)
+  profileLinks            ProfileLink[]
+  consents                Consent[]
+  sessions                Session[]
+  deviceTokens            DeviceToken[]
+  paymentAttempts         PaymentAttempt[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreference[]
+  dataRequests            DataRequest[]
+
+  @@index([mobile])
+  @@map("accounts")
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+
+  @@map("gender")
+}
+
+/// A person receiving care. One row per hospital patient, shared by every account linked to them.
+model Profile {
+  id                           String           @id @default(uuid(7)) @db.Uuid
+  /// The hospital's patient ID (MRN).
+  hisPatientId                 String           @unique @map("his_patient_id")
+  fullName                     String           @map("full_name")
+  dateOfBirth                  DateTime         @map("date_of_birth") @db.Date
+  gender                       Gender
+  /// The person's own number. Null for a dependent without one.
+  mobile                       String?          @db.VarChar(16)
+  address                      String?
+  bloodGroup                   String?          @map("blood_group") @db.VarChar(3)
+  allergies                    String[]         @default([])
+  emergencyContactName         String?          @map("emergency_contact_name")
+  emergencyContactMobile       String?          @map("emergency_contact_mobile") @db.VarChar(16)
+  emergencyContactRelationship String?          @map("emergency_contact_relationship")
+  createdAt                    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  links                        ProfileLink[]
+  consents                     Consent[]
+  medications                  Medication[]
+  paymentAttempts              PaymentAttempt[]
+  notifications                Notification[]
+
+  @@map("profiles")
+}
+
+enum Relationship {
+  /// The account holder's own profile.
+  SELF
+  SPOUSE
+  CHILD
+  PARENT
+  SIBLING
+  OTHER
+
+  @@map("relationship")
+}
+
+enum LinkEndReason {
+  REMOVED_BY_HOLDER
+  REVOKED_BY_MEMBER
+  /// A dependent turned 18 and did not consent within 90 days.
+  ADULT_CONSENT_EXPIRED
+  ACCOUNT_DELETED
+
+  @@map("link_end_reason")
+}
+
+/// Gives an account access to a profile. Ended links are kept as history; only rows with no
+/// `endedAt` grant access. The limit of 6 family members is enforced by the service.
+model ProfileLink {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  accountId    String         @map("account_id") @db.Uuid
+  profileId    String         @map("profile_id") @db.Uuid
+  relationship Relationship
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When access ends unless the member, now 18, consents. Null when there is no deadline.
+  consentDueAt DateTime?      @map("consent_due_at") @db.Timestamptz(3)
+  endedAt      DateTime?      @map("ended_at") @db.Timestamptz(3)
+  endReason    LinkEndReason? @map("end_reason")
+  account      Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile      Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([profileId])
+  @@index([consentDueAt])
+  @@map("profile_links")
+}
+
+// ---------------------------------------------------------------- Consents
+
+enum ConsentType {
+  TERMS_OF_USE
+  PRIVACY_POLICY
+  PROMOTIONS
+  /// Given before each video consultation.
+  TELEMEDICINE
+  /// A parent or guardian's consent for a family member under 18.
+  GUARDIAN
+  /// An adult family member's OTP consent to being linked.
+  FAMILY_LINK
+
+  @@map("consent_type")
+}
+
+/// One row per consent given. Withdrawing sets `withdrawnAt`; giving it again adds a row.
+model Consent {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  accountId    String        @map("account_id") @db.Uuid
+  /// The person the consent is about, when it is not the account itself.
+  profileId    String?       @map("profile_id") @db.Uuid
+  type         ConsentType
+  textVersion  String        @map("text_version")
+  relationship Relationship?
+  /// The HIS appointment ID for a telemedicine consent.
+  referenceId  String?       @map("reference_id")
+  grantedAt    DateTime      @default(now()) @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt  DateTime?     @map("withdrawn_at") @db.Timestamptz(3)
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile      Profile?      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, type])
+  @@index([profileId])
+  @@map("consents")
+}
+
+// ---------------------------------------------------------------- Sessions and devices
+
+enum Platform {
+  ANDROID
+  IOS
+
+  @@map("platform")
+}
+
+enum SessionEndReason {
+  SIGNED_OUT
+  SIGNED_OUT_REMOTELY
+  EXPIRED
+  TOKEN_REUSED
+  ACCOUNT_DELETED
+
+  @@map("session_end_reason")
+}
+
+/// One signed-in device. A session is also the refresh-token family.
+model Session {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  accountId     String            @map("account_id") @db.Uuid
+  deviceId      String            @map("device_id")
+  deviceModel   String            @map("device_model")
+  platform      Platform
+  /// Approximate, from the IP address, for example "Hyderabad, IN".
+  location      String?
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastActiveAt  DateTime          @default(now()) @map("last_active_at") @db.Timestamptz(3)
+  /// Moves to 30 days after the last use.
+  expiresAt     DateTime          @map("expires_at") @db.Timestamptz(3)
+  endedAt       DateTime?         @map("ended_at") @db.Timestamptz(3)
+  endReason     SessionEndReason? @map("end_reason")
+  account       Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([accountId, deviceId])
+  @@index([expiresAt])
+  @@index([endedAt])
+  @@map("sessions")
+}
+
+/// Used tokens are kept until the session is deleted, so a stolen token that is replayed is noticed.
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  sessionId String    @map("session_id") @db.Uuid
+  /// SHA-256 of the token, in hex. The token itself is never stored.
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+/// A push notification address for one device.
+model DeviceToken {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  accountId  String   @map("account_id") @db.Uuid
+  deviceId   String   @map("device_id")
+  token      String   @unique
+  platform   Platform
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, deviceId])
+  @@map("device_tokens")
+}
+
+// ---------------------------------------------------------------- Medications
+
+enum MedicationSource {
+  PRESCRIPTION
+  MANUAL
+
+  @@map("medication_source")
+}
+
+model Medication {
+  id                       String           @id @default(uuid(7)) @db.Uuid
+  profileId                String           @map("profile_id") @db.Uuid
+  name                     String
+  dosage                   String
+  /// As the patient reads it, for example "Twice a day".
+  frequency                String
+  /// Reminder times in IST as HH:MM. Empty for medicines taken only when needed.
+  doseTimes                String[]         @map("dose_times")
+  instructions             String?
+  startDate                DateTime         @map("start_date") @db.Date
+  endDate                  DateTime?        @map("end_date") @db.Date
+  source                   MedicationSource
+  /// The HIS prescription ID when added from a prescription.
+  prescriptionId           String?          @map("prescription_id")
+  /// Units taken each time and units left, for the refill alert. Null when not tracked.
+  unitsPerDose             Decimal?         @map("units_per_dose") @db.Decimal(8, 2)
+  unitsRemaining           Decimal?         @map("units_remaining") @db.Decimal(8, 2)
+  refillAlertedAt          DateTime?        @map("refill_alerted_at") @db.Timestamptz(3)
+  /// Set when the patient saved the medicine despite an allergy warning.
+  allergyWarningAcceptedAt DateTime?        @map("allergy_warning_accepted_at") @db.Timestamptz(3)
+  createdAt                DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// Set when the patient removes the medicine; its dose history is kept.
+  removedAt                DateTime?        @map("removed_at") @db.Timestamptz(3)
+  profile                  Profile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  doseLogs                 DoseLog[]
+
+  @@index([profileId])
+  @@map("medications")
+}
+
+enum DoseStatus {
+  TAKEN
+  SKIPPED
+  MISSED
+
+  @@map("dose_status")
+}
+
+/// One row per scheduled dose, so two linked parents logging the same dose do not count it twice.
+model DoseLog {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  medicationId String     @map("medication_id") @db.Uuid
+  scheduledAt  DateTime   @map("scheduled_at") @db.Timestamptz(3)
+  status       DoseStatus
+  recordedAt   DateTime   @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@unique([medicationId, scheduledAt])
+  @@map("dose_logs")
+}
+
+// ---------------------------------------------------------------- Payment ledger
+
+enum PaymentPurpose {
+  BILL
+  DEPOSIT
+  APPOINTMENT
+  PHARMACY_ORDER
+
+  @@map("payment_purpose")
+}
+
+enum PaymentStatus {
+  /// Waiting for the gateway's confirmation. Only one per purpose and target at a time.
+  PENDING
+  PAID
+  FAILED
+
+  @@map("payment_status")
+}
+
+/// One row per payment attempt (design decision 15). Amounts are in paise. Kept for the legal
+/// retention period, so an account with payments cannot be deleted, only erased.
+model PaymentAttempt {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  accountId        String         @map("account_id") @db.Uuid
+  profileId        String?        @map("profile_id") @db.Uuid
+  branchId         String         @map("branch_id")
+  purpose          PaymentPurpose
+  /// The HIS ID of the bill, deposit, slot hold or pharmacy order being paid.
+  targetId         String         @map("target_id")
+  amountPaise      Int            @map("amount_paise")
+  currency         String         @default("INR") @db.Char(3)
+  status           PaymentStatus  @default(PENDING)
+  idempotencyKey   String         @unique @map("idempotency_key")
+  gatewayOrderId   String?        @unique @map("gateway_order_id")
+  gatewayPaymentId String?        @unique @map("gateway_payment_id")
+  /// For example upi or card. Card details are never stored.
+  method           String?
+  failureReason    String?        @map("failure_reason")
+  /// Set once the payment has been recorded in the HIS.
+  hisReceiptId     String?        @map("his_receipt_id")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paidAt           DateTime?      @map("paid_at") @db.Timestamptz(3)
+  account          Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  profile          Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  refunds          Refund[]
+
+  @@index([accountId, createdAt])
+  @@index([profileId])
+  @@index([purpose, targetId])
+  @@index([status, createdAt])
+  @@map("payment_attempts")
+}
+
+enum RefundStatus {
+  INITIATED
+  PROCESSED
+  FAILED
+
+  @@map("refund_status")
+}
+
+model Refund {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  paymentAttemptId String         @map("payment_attempt_id") @db.Uuid
+  amountPaise      Int            @map("amount_paise")
+  status           RefundStatus   @default(INITIATED)
+  reason           String
+  idempotencyKey   String         @unique @map("idempotency_key")
+  gatewayRefundId  String?        @unique @map("gateway_refund_id")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  processedAt      DateTime?      @map("processed_at") @db.Timestamptz(3)
+  paymentAttempt   PaymentAttempt @relation(fields: [paymentAttemptId], references: [id], onDelete: Restrict)
+
+  @@index([paymentAttemptId])
+  @@index([status, createdAt])
+  @@map("refunds")
+}
+
+// ---------------------------------------------------------------- Notifications
+
+enum NotificationCategory {
+  APPOINTMENTS
+  REPORTS
+  PAYMENTS
+  PHARMACY_ORDERS
+  INSURANCE
+  PROMOTIONS
+  /// Security messages, which cannot be turned off.
+  ACCOUNT_SECURITY
+
+  @@map("notification_category")
+}
+
+/// The in-app inbox (design decision 11). Never holds health information. Deleted after 90 days.
+model Notification {
+  id        String               @id @default(uuid(7)) @db.Uuid
+  accountId String               @map("account_id") @db.Uuid
+  /// The profile to switch to when the entry is opened.
+  profileId String?              @map("profile_id") @db.Uuid
+  category  NotificationCategory
+  title     String
+  body      String
+  deepLink  String?              @map("deep_link")
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt    DateTime?            @map("read_at") @db.Timestamptz(3)
+  account   Account              @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile   Profile?             @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, createdAt(sort: Desc)])
+  @@index([profileId])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+/// A category the patient has changed. With no row, push is on, except PROMOTIONS, which is off.
+model NotificationPreference {
+  accountId   String               @map("account_id") @db.Uuid
+  category    NotificationCategory
+  pushEnabled Boolean              @map("push_enabled")
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account     Account              @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, category])
+  @@map("notification_preferences")
+}
+
+// ---------------------------------------------------------------- Data rights
+
+enum DataRequestType {
+  EXPORT
+  DELETION
+
+  @@map("data_request_type")
+}
+
+enum DataRequestStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+
+  @@map("data_request_status")
+}
+
+/// A patient's request for a data export or account deletion (design decision 14).
+model DataRequest {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  accountId     String            @map("account_id") @db.Uuid
+  type          DataRequestType
+  status        DataRequestStatus @default(PENDING)
+  requestedAt   DateTime          @default(now()) @map("requested_at") @db.Timestamptz(3)
+  /// Export: 72 hours after the request. Deletion: 30 days after, when app data is erased.
+  dueAt         DateTime          @map("due_at") @db.Timestamptz(3)
+  completedAt   DateTime?         @map("completed_at") @db.Timestamptz(3)
+  /// The export file in private object storage, and when its download ends.
+  fileKey       String?           @map("file_key")
+  fileExpiresAt DateTime?         @map("file_expires_at") @db.Timestamptz(3)
+  account       Account           @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([accountId])
+  @@index([status, dueAt])
+  @@map("data_requests")
+}
+
+// ---------------------------------------------------------------- Audit log
+
+enum AuditActorType {
+  ACCOUNT
+  STAFF
+  SYSTEM
+
+  @@map("audit_actor_type")
+}
+
+enum AuditOutcome {
+  SUCCESS
+  DENIED
+  FAILED
+
+  @@map("audit_outcome")
+}
+
+/// Append-only: a database trigger refuses updates and deletes. IDs are plain values without
+/// foreign keys, so entries outlive the rows they describe. Never holds health information.
+model AuditLog {
+  id         BigInt         @id @default(autoincrement())
+  occurredAt DateTime       @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorType  AuditActorType @map("actor_type")
+  /// The account ID, staff ID or job name.
+  actorId    String?        @map("actor_id")
+  /// For example report.viewed or profile_link.created.
+  action     String
+  outcome    AuditOutcome   @default(SUCCESS)
+  profileId  String?        @map("profile_id") @db.Uuid
+  entityType String?        @map("entity_type")
+  entityId   String?        @map("entity_id")
+  requestId  String?        @map("request_id")
+  ipAddress  String?        @map("ip_address") @db.Inet
+  metadata   Json?
+
+  @@index([occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([profileId, occurredAt])
+  @@map("audit_log")
+}

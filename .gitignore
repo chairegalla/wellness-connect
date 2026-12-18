@@ -7,6 +7,9 @@ coverage/
 .env.*
 !.env.example
 
+# Prisma client, made by `npm run db:generate`
+backend/src/generated/
+
 # Expo / React Native
 .expo/
 mobile/android/

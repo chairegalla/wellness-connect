@@ -42,3 +42,7 @@ jobs:
         run: npm test
         env:
           CI: true
+
+      # Starts a throwaway PostgreSQL in Docker, which GitHub's Linux runners include.
+      - name: Test database migrations
+        run: npm run test:integration --workspace backend
