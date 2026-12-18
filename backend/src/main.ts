@@ -1,15 +1,8 @@
 import './config/load-env.js';
-import { NestFactory } from '@nestjs/core';
-import { Logger } from 'nestjs-pino';
-import { AppModule } from './app.module.js';
+import { startTelemetry } from './telemetry/telemetry.js';
 
-const DEFAULT_PORT = 3000;
+startTelemetry();
 
-async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
-  app.useLogger(app.get(Logger));
-  app.enableShutdownHooks();
-  await app.listen(Number(process.env.PORT ?? DEFAULT_PORT));
-}
-
+// Imported only now, so that telemetry can observe the modules NestJS loads.
+const { bootstrap } = await import('./bootstrap.js');
 await bootstrap();

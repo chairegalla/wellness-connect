@@ -15,7 +15,7 @@
 - [x] 2.3 Using Prisma and Prisma Migrate, add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
 - [x] 2.4 Add the BullMQ job infrastructure and the append-only audit-log service, with PHI redaction in structured logs; verify with tests that audit entries are written and that redacted fields never appear in log output
 - [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`, and request the VPN link to the hospital data centre from the hospital IT team; verify that the document lists the endpoint mapping for each port and the VPN request is logged
-- [ ] 2.6 Add OpenTelemetry tracing and metrics to the backend, with a span per port call, and Sentry to the mobile app with a `beforeSend` filter that removes PHI; verify with a test that a sample crash report contains no PHI fields
+- [x] 2.6 Add OpenTelemetry tracing and metrics to the backend, with a span per port call, and Sentry to the mobile app with a `beforeSend` filter that removes PHI; verify with a test that a sample crash report contains no PHI fields
 
 ## 3. Patient accounts (spec: patient-accounts)
 

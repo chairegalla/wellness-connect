@@ -21,6 +21,8 @@ Stop the databases with `docker compose stop` (data is kept).
 
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` at the root. `npm run test:integration --workspace backend` tests the database in a temporary Docker container.
 
+**Outside systems** (hospital system, payments, SMS and so on) use mock data unless configured otherwise. See [docs/his-integration.md](docs/his-integration.md).
+
 **Changing the database:** edit `backend/prisma/schema.prisma`, then run `npm run db:migrate --workspace backend`. Add a `down.sql` beside the new `migration.sql` that undoes it; a test fails without one. `npm run db:down --workspace backend` rolls back the last migration and deletes the data in the tables it drops.
 
 | Folder                | What it is                                  |
