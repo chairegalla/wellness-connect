@@ -1,4 +1,4 @@
-import { Global, Logger, Module, type DynamicModule } from '@nestjs/common';
+import { Global, Logger, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
 import { PORT_REGISTRY } from './adapter-registry.js';
 import { selectAdapters, type Environment } from './adapter-selection.js';
 
@@ -8,7 +8,9 @@ import { selectAdapters, type Environment } from './adapter-selection.js';
  */
 @Global()
 @Module({})
-export class IntegrationsModule {
+export class IntegrationsModule implements OnModuleInit {
+  private static summary = '';
+
   static forRoot(env: Environment = process.env): DynamicModule {
     const selections = selectAdapters(env);
     const providers = selections.map(({ port, adapter }) => ({
@@ -16,14 +18,19 @@ export class IntegrationsModule {
       useClass: adapter,
     }));
 
-    new Logger(IntegrationsModule.name).log(
-      `Adapters: ${selections.map(({ port, adapterName }) => `${port}=${adapterName}`).join(', ')}`,
-    );
+    IntegrationsModule.summary = selections
+      .map(({ port, adapterName }) => `${port}=${adapterName}`)
+      .join(', ');
 
     return {
       module: IntegrationsModule,
       providers,
       exports: providers.map((provider) => provider.provide),
     };
+  }
+
+  /** Logged at startup rather than in `forRoot`, which runs before the JSON logger exists. */
+  onModuleInit(): void {
+    new Logger(IntegrationsModule.name).log(`Adapters: ${IntegrationsModule.summary}`);
   }
 }
