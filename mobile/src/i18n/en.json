@@ -16,7 +16,9 @@
     "continue": "Continue",
     "tryAgain": "Try again",
     "loading": "Loading…",
-    "ok": "OK"
+    "ok": "OK",
+    "today": "Today",
+    "tomorrow": "Tomorrow"
   },
   "emergency": {
     "call": "Emergency call",
@@ -120,7 +122,8 @@
     "PROFILE_NOT_LINKED": "You no longer have access to this person’s records.",
     "CONSENT_NOT_NEEDED": "This person does not have to agree any more.",
     "NOT_THEIR_NUMBER": "Enter their own number, not yours or that of another parent or guardian.",
-    "ACCESS_NOT_FOUND": "This person no longer has access to your data."
+    "ACCESS_NOT_FOUND": "This person no longer has access to your data.",
+    "DOCTOR_NOT_FOUND": "This doctor is no longer listed. Search again to find another one."
   },
   "lock": {
     "title": "Welcome back",
@@ -339,5 +342,72 @@
     "warning": "{{name}} will no longer see your records or manage your care. This takes effect at once.",
     "confirm": "Yes, end their access",
     "keep": "Keep their access"
+  },
+  "doctors": {
+    "title": "Find a doctor",
+    "searchLabel": "Doctor, specialty or symptom",
+    "searching": "Searching…",
+    "filters": "Filters",
+    "filtersChosen": "Filters ({{count}})",
+    "clear": "Clear filters",
+    "cancel": "Cancel",
+    "any": "Any",
+    "branch": "Branch",
+    "mode": "Consultation type",
+    "specialty": "Specialty",
+    "language": "Language",
+    "gender": "Doctor gender",
+    "fee": "Consultation fee",
+    "modes": {
+      "in-person": "In-person",
+      "video": "Video"
+    },
+    "fees": {
+      "under500": "Under ₹500",
+      "from500to1000": "₹500 to ₹1,000",
+      "over1000": "Over ₹1,000"
+    },
+    "show": "Show doctors",
+    "showCount_zero": "No doctors fit these filters",
+    "showCount_one": "Show {{count}} doctor",
+    "showCount_other": "Show {{count}} doctors",
+    "found_one": "{{count}} doctor at {{branches}}",
+    "found_other": "{{count}} doctors at {{branches}}",
+    "foundHere_one": "{{count}} doctor",
+    "foundHere_other": "{{count}} doctors",
+    "branchCount_one": "{{count}} branch",
+    "branchCount_other": "{{count}} branches",
+    "nextSlot": "Next: {{time}} · {{mode}}",
+    "noSlot": "No free time in the next 14 days",
+    "none": "No doctors match.",
+    "noneFor": "No doctors match “{{text}}”.",
+    "noneFiltered": "Your filters may be hiding some.",
+    "related": "Try a related specialty:",
+    "relatedUnfiltered": "Try one of these specialties without your filters:",
+    "suggestion": "{{specialty}} ({{count}})"
+  },
+  "doctor": {
+    "title": "Doctor",
+    "experience": "Experience",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "languages": "Languages",
+    "fees": "Where and fees",
+    "slots": "Free times in the next 14 days",
+    "day": "Day",
+    "book": "Book appointment",
+    "bookingSoon": "Booking in the app is not ready yet. Please call the branch to book a visit."
+  },
+  "branches": {
+    "title": "Our branches",
+    "one": "Branch",
+    "hint": "Shows directions, phone number and departments",
+    "directions": "Directions",
+    "directionsHint": "Opens the maps app",
+    "call": "Call this branch",
+    "departments": "Departments",
+    "notFound": "This branch is no longer listed.",
+    "noMaps": "Could not open the maps app.",
+    "noDialer": "Could not open the phone app. The number is {{phone}}."
   }
 }

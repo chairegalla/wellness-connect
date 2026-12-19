@@ -1,7 +1,9 @@
-import i18n from 'i18next';
+import i18n, { type TFunction } from 'i18next';
 
 // The hospital's own time, wherever the phone is.
 const HOSPITAL_TIME_ZONE = 'Asia/Kolkata';
+const IST_OFFSET_MS = 330 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
 
 function format(date: Date, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(`${i18n.language}-IN`, options).format(date);
@@ -24,9 +26,35 @@ export function formatDateTime(isoDateTime: string): string {
   });
 }
 
+/** The ISO date at the hospital at this moment. */
+export function hospitalDay(moment: string | Date): string {
+  return new Date(new Date(moment).getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function formatTime(isoDateTime: string): string {
+  return format(new Date(isoDateTime), { timeStyle: 'short', timeZone: HOSPITAL_TIME_ZONE });
+}
+
+/** Today, Tomorrow, or a day such as "Mon, 21 Dec". */
+export function formatSlotDay(t: TFunction, isoDateTime: string, now = new Date()): string {
+  const day = hospitalDay(isoDateTime);
+  if (day === hospitalDay(now)) return t('common.today');
+  if (day === hospitalDay(new Date(now.getTime() + DAY_MS))) return t('common.tomorrow');
+  return format(new Date(isoDateTime), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: HOSPITAL_TIME_ZONE,
+  });
+}
+
+export function formatSlotTime(t: TFunction, isoDateTime: string): string {
+  return `${formatSlotDay(t, isoDateTime)}, ${formatTime(isoDateTime)}`;
+}
+
 /** Full years since an ISO date, by the date at the hospital. */
 export function ageOf(isoDate: string, now = new Date()): number {
-  const today = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  const today = hospitalDay(now);
   const years = Number(today.slice(0, 4)) - Number(isoDate.slice(0, 4));
   return today.slice(5) < isoDate.slice(5) ? years - 1 : years;
 }

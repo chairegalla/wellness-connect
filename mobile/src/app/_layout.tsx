@@ -56,6 +56,22 @@ export default function RootLayout() {
             <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen
+                name="find-doctor"
+                options={{ headerShown: true, title: t('doctors.title') }}
+              />
+              <Stack.Screen
+                name="doctor"
+                options={{ headerShown: true, title: t('doctor.title') }}
+              />
+              <Stack.Screen
+                name="branches"
+                options={{ headerShown: true, title: t('branches.title') }}
+              />
+              <Stack.Screen
+                name="branch"
+                options={{ headerShown: true, title: t('branches.one') }}
+              />
+              <Stack.Screen
                 name="edit-profile"
                 options={{ headerShown: true, title: t('editProfile.title') }}
               />
