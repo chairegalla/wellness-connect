@@ -43,6 +43,8 @@ const member = (changes: object = {}) => ({
   gender: 'female',
   relationship: 'child',
   linkedAt: '2026-12-01T05:00:00Z',
+  isShared: false,
+  adultConsent: null,
   ...changes,
 });
 const family = (...members: object[]) => ({
@@ -328,5 +330,110 @@ describe('adding a family member', () => {
     await press('Add to my family');
     await see(/This person has their own mobile number/);
     await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveProp('value', 'Anya Rao'));
+  });
+});
+
+describe('shared members and turning 18', () => {
+  const CONSENT = `/v1/family/${CHILD.id}/adult-consent`;
+  const OWN_NUMBER = '+919123456789';
+  const DUE = '2027-03-17T18:30:00.000Z';
+  const waiting = (dueAt: string | null, mobile: string | null) =>
+    family(member({ dateOfBirth: '2008-12-18', adultConsent: { dueAt, mobile } }));
+  const sent = { status: 202, body: { mobile: OWN_NUMBER, expiresInSeconds: 300, dueAt: DUE } };
+
+  it('marks only the members that another account manages too', async () => {
+    const other = member({ id: 'profile-3', fullName: 'Vihaan Rao' });
+    await open('/family', { 'GET /v1/family': family(member({ isShared: true }), other) });
+    await see('Vihaan Rao');
+    expect(screen.getAllByText('Shared: another account manages their care too')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /to agree/ })).toBeNull();
+  });
+
+  it('asks for the number and the code of a member who turned 18', async () => {
+    await open('/family', {
+      'GET /v1/family': [
+        waiting(null, null),
+        waiting(null, null),
+        waiting(DUE, OWN_NUMBER),
+        family(member({ dateOfBirth: '2008-12-18' })),
+      ],
+      [`POST ${CONSENT}/send-code`]: sent,
+      [`POST ${CONSENT}`]: { status: 204 },
+    });
+    await see(/Anya Rao is 18 now. When they have their own mobile number/);
+    await press('Ask Anya Rao to agree');
+    await press('Send the code');
+    await see('Enter a 10-digit Indian mobile number.');
+    expect(server.to(`${CONSENT}/send-code`)).toEqual([]);
+
+    await type('Mobile number of Anya Rao', '9123456789');
+    await press('Send the code');
+    await see(/Ask Anya Rao for the code/);
+    expect(server.to(`${CONSENT}/send-code`)[0]?.body).toEqual({ mobile: OWN_NUMBER });
+    await type('6-digit code', '123456');
+    await press('Confirm their consent');
+
+    await see('1 of 6 family members');
+    await waitFor(() => expect(screen.queryByText(/is 18 now/)).toBeNull());
+    expect(server.to(CONSENT)[0]?.body).toEqual({ code: '123456' });
+  });
+
+  it('shows the deadline and fills in a number that is known', async () => {
+    await open('/family', { 'GET /v1/family': waiting(DUE, OWN_NUMBER) });
+    await see('Anya Rao is 18 now. They must agree before 18 Mar 2027, or your access ends.');
+    await press('Ask Anya Rao to agree');
+    await see('Without their consent, your access ends on 18 Mar 2027.');
+    expect(screen.getByLabelText('Mobile number of Anya Rao')).toHaveProp('value', '9123456789');
+  });
+
+  it('explains that the number of a parent is not accepted', async () => {
+    await open(`/adult-consent?id=${CHILD.id}`, {
+      'GET /v1/family': waiting(null, null),
+      [`POST ${CONSENT}/send-code`]: refused(400, 'NOT_THEIR_NUMBER'),
+    });
+    await type('Mobile number of Anya Rao', '9876543210');
+    await press('Send the code');
+    await see(/Enter their own number, not yours/);
+  });
+});
+
+describe('who can see my data', () => {
+  const ACCESS = '/v1/family/access';
+  const access = {
+    id: 'link-1',
+    holderName: 'Venkat Rao',
+    relationship: 'spouse',
+    since: '2026-12-01T05:00:00Z',
+  };
+
+  it('lists the accounts and ends the access of one after a confirmation', async () => {
+    await open('/privacy', {
+      'GET /v1/account/consents': { body: [] },
+      [`GET ${ACCESS}`]: [{ body: [access] }, { body: [] }],
+      [`DELETE ${ACCESS}/link-1`]: { status: 204 },
+    });
+    await press('Who can see my data');
+    await see('Venkat Rao');
+    await see('You are their spouse · since 1 Dec 2026');
+    await press('End access of Venkat Rao');
+    await see(/will no longer see your records/);
+    await press('Keep their access');
+    expect(server.to(`${ACCESS}/link-1`)).toEqual([]);
+
+    await press('End access of Venkat Rao');
+    await press('Yes, end their access');
+    await see('Nobody else can see your data in this app.');
+    expect(server.to(`${ACCESS}/link-1`)).toHaveLength(1);
+  });
+
+  it('keeps showing the account when ending its access fails', async () => {
+    await open('/data-access', {
+      [`GET ${ACCESS}`]: { body: [access] },
+      [`DELETE ${ACCESS}/link-1`]: 'offline',
+    });
+    await press('End access of Venkat Rao');
+    await press('Yes, end their access');
+    await see(/could not reach the hospital/);
+    await see('Venkat Rao');
   });
 });

@@ -61,7 +61,7 @@ The system SHALL let an adult family member who has their own app account see wh
 - **THEN** the link is removed at once, the account holder is notified, and the member's data is no longer reachable from that account
 
 ### Requirement: Dependent turns 18
-The system SHALL notify the account holder when a dependent family member turns 18. If that member has their own mobile number on record, the account holder's access SHALL end 90 days after the 18th birthday unless the member gives OTP consent to keep the link.
+The system SHALL notify the account holder when a dependent family member turns 18. If that member has their own mobile number on record, the account holder's access SHALL end 90 days after the 18th birthday unless the member gives OTP consent to keep the link. If the number becomes known later, the access SHALL NOT end before 30 days have passed since then.
 
 #### Scenario: Member consents to keep the link
 - **WHEN** a member who has turned 18 enters the OTP sent to their own mobile within the 90 days
@@ -74,3 +74,11 @@ The system SHALL notify the account holder when a dependent family member turns 
 #### Scenario: Member has no mobile number of their own
 - **WHEN** a dependent turns 18 and has no mobile number of their own on record
 - **THEN** the link continues, and the account holder is reminded to add the member's mobile number when they get one
+
+#### Scenario: Number becomes known late
+- **WHEN** the member's own mobile number becomes known more than 60 days after the 18th birthday
+- **THEN** the member has 30 days from then to give consent before the link is removed
+
+#### Scenario: Member registers after the invitation
+- **WHEN** a member registers with the mobile number the account holder gave for them, and the name and date of birth fit
+- **THEN** the account is linked to the member's existing hospital record, even if the hospital still has a parent's number

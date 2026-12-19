@@ -44,6 +44,14 @@ export function describeSmsContract(label: string, setup: Setup<SmsContractSetup
 
       expect(result.messageId).toBeTruthy();
     });
+
+    it('sends manage-own-records', async () => {
+      const { adapter, mobile } = await setup();
+
+      const result = await adapter.send({ mobile, template: 'manage-own-records', values: {} });
+
+      expect(result.messageId).toBeTruthy();
+    });
   });
 }
 

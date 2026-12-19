@@ -3,6 +3,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { isUniqueViolation } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { isSameName } from '../family/names.js';
 import type { ConsentType, Prisma, Profile } from '../generated/prisma/client.js';
 import {
   HisPatientPort,
@@ -122,9 +123,17 @@ export class AccountService {
     mobile: string,
     { fullName, dateOfBirth, gender, branchId }: Registration,
   ): Promise<{ patient: HisPatient; existing: boolean }> {
-    const matches = await this.hisPatients.findByMobileAndDateOfBirth(mobile, dateOfBirth);
-    if (matches.length > 1) throw needsReview();
-    if (matches[0]) return { patient: matches[0], existing: true };
+    const found = new Map<string, HisPatient>();
+    for (const match of await this.hisPatients.findByMobileAndDateOfBirth(mobile, dateOfBirth)) {
+      found.set(match.patientId, match);
+    }
+    for (const hisPatientId of await this.knownPatients(mobile, dateOfBirth, fullName)) {
+      const match = await this.hisPatients.getPatient(hisPatientId);
+      if (match) found.set(hisPatientId, match);
+    }
+    const [match, ...more] = found.values();
+    if (more.length > 0) throw needsReview();
+    if (match) return { patient: match, existing: true };
     const patient = await this.records.create({
       fullName,
       dateOfBirth,
@@ -133,6 +142,26 @@ export class AccountService {
       branchId,
     });
     return { patient, existing: false };
+  }
+
+  /**
+   * Patients the app knows under this number while the hospital may still have another one, such as
+   * a parent's. A number that only an account holder gave also needs a fitting name.
+   */
+  private async knownPatients(
+    mobile: string,
+    dateOfBirth: string,
+    fullName: string,
+  ): Promise<string[]> {
+    const profiles = await this.prisma.profile.findMany({
+      where: {
+        dateOfBirth: new Date(dateOfBirth),
+        OR: [{ mobile }, { links: { some: { memberMobile: mobile } } }],
+      },
+    });
+    return profiles
+      .filter((profile) => profile.mobile === mobile || isSameName(profile.fullName, fullName))
+      .map(({ hisPatientId }) => hisPatientId);
   }
 
   private async saveAccount(

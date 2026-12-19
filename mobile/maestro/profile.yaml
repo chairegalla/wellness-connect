@@ -40,6 +40,13 @@ appId: host.exp.exponent
 - takeScreenshot: privacy
 - tapOn: 'Keep my consent'
 - scrollUntilVisible:
+    element: 'Who can see my data'
+- tapOn: 'Who can see my data'
+- extendedWaitUntil:
+    visible: 'Nobody else can see your data.*'
+    timeout: 15000
+- back
+- scrollUntilVisible:
     element: 'Download my data'
 - tapOn: 'Download my data'
 - tapOn: 'Ask for a copy'

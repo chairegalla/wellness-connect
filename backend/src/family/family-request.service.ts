@@ -14,10 +14,15 @@ import {
   type Sex,
 } from '../integrations/ports/his-patient.port.js';
 import type { OtpPurpose } from '../integrations/ports/otp.port.js';
+import {
+  NotificationService,
+  type NewNotification,
+} from '../notifications/notification.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import {
   FAMILY_CONSENT_VERSIONS,
   FamilyService,
+  MEMBER,
   memberView,
   type FamilyMember,
 } from './family.service.js';
@@ -74,6 +79,7 @@ export class FamilyRequestService {
     private readonly family: FamilyService,
     private readonly hisPatients: HisPatientPort,
     private readonly records: HospitalRecordService,
+    private readonly notifications: NotificationService,
   ) {}
 
   async start(
@@ -201,7 +207,7 @@ export class FamilyRequestService {
     const { person } = request;
     const isChild = !isAdult(person.dateOfBirth);
     const relationship = person.relationship.toUpperCase() as Relationship;
-    return this.prisma.$transaction(async (tx) => {
+    const { member, notices } = await this.prisma.$transaction(async (tx) => {
       // One member at a time, so that two requests cannot pass the limit together.
       const [account] = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id" FROM "accounts"
@@ -222,7 +228,14 @@ export class FamilyRequestService {
       }
       const ownAccount = current?.links.find((link) => link.relationship === 'SELF')?.account;
       const ownMobile = ownAccount?.mobile ?? current?.mobile;
-      if (ownMobile && !provenNumbers(request).includes(ownMobile)) {
+      // After turning 18, someone whose number was given once cannot be added without any number.
+      const isAvoidingNumber =
+        !isChild &&
+        !person.mobile &&
+        (await tx.profileLink.count({
+          where: { profile: { hisPatientId }, memberMobile: { not: null } },
+        })) > 0;
+      if (isAvoidingNumber || (ownMobile && !provenNumbers(request).includes(ownMobile))) {
         throw apiError(
           HttpStatus.CONFLICT,
           'MEMBER_HAS_MOBILE',
@@ -246,6 +259,10 @@ export class FamilyRequestService {
       const link = await tx.profileLink.create({
         data: { accountId, profileId: profile.id, relationship },
       });
+      const notices = (current?.links ?? [])
+        .filter((other) => other.relationship !== 'SELF')
+        .map((other) => sharedNotice(other.accountId));
+      for (const notice of notices) await this.notifications.addToInbox(notice, tx);
       if (isChild || person.mobile) {
         const consent = isChild
           ? { type: 'GUARDIAN' as const, textVersion: FAMILY_CONSENT_VERSIONS.guardian }
@@ -268,8 +285,14 @@ export class FamilyRequestService {
         },
         tx,
       );
-      return memberView({ ...link, profile });
+      const saved = await tx.profileLink.findUniqueOrThrow({
+        where: { id: link.id },
+        include: MEMBER,
+      });
+      return { member: memberView(saved), notices };
     });
+    for (const notice of notices) await this.notifications.sendPush(notice);
+    return member;
   }
 }
 
@@ -280,6 +303,15 @@ export class FamilyRequestService {
 function provenNumbers({ person, holderMobile }: PendingRequest): string[] {
   return person.mobile ? [holderMobile, person.mobile] : [holderMobile];
 }
+
+/** Tells an account that another one can now see the same family member. */
+const sharedNotice = (accountId: string): NewNotification => ({
+  accountId,
+  category: 'ACCOUNT_SECURITY',
+  title: 'A family member is now shared',
+  body: 'Another account can now also manage the care of one of your family members.',
+  deepLink: '/family',
+});
 
 const keyOf = (accountId: string, id: string) => `family:request:${accountId}:${id}`;
 

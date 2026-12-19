@@ -1,4 +1,6 @@
 import {
+  accountAccessSchema,
+  adultConsentSentSchema,
   familyApprovalSchema,
   familyRequestSchema,
   familySchema,
@@ -12,6 +14,7 @@ import { apiCommand, apiRequest } from '@/lib/api';
 import { useSessionStore } from '@/store/session';
 
 export const FAMILY_KEY = ['family'];
+const ACCESS_KEY = ['account-access'];
 const REQUESTS = '/v1/family/requests';
 
 /** The family members of the signed-in account, whichever profile is active. */
@@ -82,5 +85,51 @@ export function useRemoveMember() {
       queryClient.removeQueries({ queryKey: profileKey(profileId) });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: FAMILY_KEY }),
+  });
+}
+
+/** For a member who turned 18 and has to agree to the access. */
+export function useAdultConsent(profileId: string) {
+  const queryClient = useQueryClient();
+  const path = `/v1/family/${profileId}/adult-consent`;
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: FAMILY_KEY });
+  return {
+    /** Returns the number the code went to: one that the member has confirmed before is kept. */
+    sendCode: async (mobile: string): Promise<string> => {
+      const sent = await apiRequest(`${path}/send-code`, adultConsentSentSchema, {
+        method: 'POST',
+        body: { mobile },
+      });
+      // There is a deadline now.
+      refresh();
+      return sent.mobile;
+    },
+    approve: async (code: string): Promise<void> => {
+      try {
+        await apiCommand(path, { method: 'POST', body: { code } });
+        // The profile has the member's number now.
+        void queryClient.invalidateQueries({ queryKey: profileKey(profileId) });
+      } finally {
+        // Also after an error: the answer may have been lost after the consent was saved.
+        refresh();
+      }
+    },
+  };
+}
+
+/** The other accounts that can see the patient's own data. */
+export function useAccountAccess() {
+  return useQuery({
+    queryKey: ACCESS_KEY,
+    queryFn: () => apiRequest('/v1/family/access', accountAccessSchema),
+    staleTime: 0,
+  });
+}
+
+export function useRevokeAccess() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiCommand(`/v1/family/access/${id}`, { method: 'DELETE' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ACCESS_KEY }),
   });
 }

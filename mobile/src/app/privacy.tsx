@@ -31,6 +31,11 @@ export default function PrivacyScreen() {
       <Heading text={t('privacy.yourData')} />
       <Button
         variant="secondary"
+        label={t('dataAccess.title')}
+        onPress={() => router.push('/data-access')}
+      />
+      <Button
+        variant="secondary"
         label={t('privacy.download')}
         onPress={() => router.push('/download-data')}
       />

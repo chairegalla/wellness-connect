@@ -7,6 +7,11 @@ export interface SmsTemplates {
   'refund-started': { amount: string };
   /** "We could not start your refund of Rs {amount}. Our billing team will contact you." */
   'refund-delayed': { amount: string };
+  /**
+   * "You are 18 now, so your family can no longer see your records in the Wellness Hospitals app.
+   * Register in the app with this number to manage them yourself."
+   */
+  'manage-own-records': Record<string, never>;
 }
 
 export type SmsMessage = {
