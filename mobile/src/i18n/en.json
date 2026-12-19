@@ -12,5 +12,100 @@
     "records": "Lab reports, prescriptions and visit history from every branch.",
     "pharmacy": "Order medicines for pickup or home delivery.",
     "profile": "Your details, family members, insurance and privacy settings."
+  },
+  "common": {
+    "continue": "Continue",
+    "tryAgain": "Try again"
+  },
+  "emergency": {
+    "call": "Emergency call",
+    "hint": "Opens the phone dialer",
+    "failedTitle": "Could not open the phone app",
+    "failedBody": "Call {{phone}} for an emergency or an ambulance."
+  },
+  "signIn": {
+    "title": "Your care, across every branch",
+    "intro": "Book visits, see reports, pay bills and order medicines for you and your family.",
+    "mobile": "Mobile number",
+    "mobilePlaceholder": "10-digit number",
+    "mobileInvalid": "Enter a 10-digit Indian mobile number.",
+    "otpNote": "We will send a one-time password (OTP) by SMS.",
+    "expired": "You have been signed out to keep your account safe. Sign in again to continue."
+  },
+  "verify": {
+    "title": "Verify your number",
+    "sentTo": "Enter the 6-digit code sent to {{mobile}}",
+    "code": "6-digit code",
+    "codeInvalid": "Enter all 6 digits of the code.",
+    "submit": "Verify",
+    "resend": "Resend code",
+    "resendIn": "Resend code in {{time}}",
+    "resent": "We sent you a new code.",
+    "neverShare": "Never share this code. Hospital staff will never ask for it.",
+    "verified": "Your number is verified."
+  },
+  "steps": {
+    "mobile": "Mobile number",
+    "details": "Your details",
+    "consent": "Consent",
+    "progress": "Step {{current}} of {{total}}: {{name}}"
+  },
+  "details": {
+    "title": "Create your account",
+    "newNumber": "There is no account for this number yet. Create one to continue.",
+    "fullName": "Full name",
+    "fullNameHint": "As on your ID",
+    "dateOfBirth": "Date of birth",
+    "gender": "Gender",
+    "female": "Female",
+    "male": "Male",
+    "other": "Other",
+    "branch": "Your nearest branch (optional)",
+    "branchHelp": "If you don't choose one, we register you at our main branch in Ameerpet.",
+    "branchesLoading": "Loading branches…",
+    "branchesFailed": "We could not load the branches. You can try again, or continue without choosing one.",
+    "matchNote": "We use your mobile number and date of birth to find your existing hospital record.",
+    "nameRequired": "Enter your full name.",
+    "nameTooLong": "Use 100 characters or fewer.",
+    "dateInvalid": "Enter a real date as DD/MM/YYYY.",
+    "under18": "You must be 18 or older to create an account. A parent or guardian can add younger patients as family members.",
+    "checkAbove": "Please correct the details marked in red above.",
+    "genderRequired": "Choose one."
+  },
+  "consent": {
+    "title": "Before you start",
+    "terms": "I accept the Terms of use (version {{version}})",
+    "privacy": "I accept the Privacy policy (version {{version}}), including how my health data is used",
+    "promotions": "Send me health tips and offers (optional)",
+    "readTerms": "Read the Terms of use",
+    "readPrivacy": "Read the Privacy policy",
+    "loading": "Loading…",
+    "submit": "Create account",
+    "submitHint": "Accept the Terms of use and the Privacy policy to create your account.",
+    "verifyAgain": "Verify my number again"
+  },
+  "recordFound": {
+    "title": "We found your hospital record",
+    "hospitalId": "Hospital ID: {{id}}",
+    "body": "Your past visits, reports and bills from all branches will appear in the app."
+  },
+  "signOut": {
+    "action": "Sign out"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "We could not reach the hospital. Check your internet connection and try again.",
+    "OTP_INCORRECT_one": "That code is incorrect. {{count}} attempt left.",
+    "OTP_INCORRECT_other": "That code is incorrect. {{count}} attempts left.",
+    "OTP_EXPIRED": "This code has expired. Ask for a new one.",
+    "OTP_LOCKED_one": "Too many incorrect codes. Try again in {{count}} minute.",
+    "OTP_LOCKED_other": "Too many incorrect codes. Try again in {{count}} minutes.",
+    "OTP_NOT_SENT": "We could not send the code. Please try again.",
+    "VERIFICATION_EXPIRED": "Too much time has passed since you verified your number. Please verify it again.",
+    "CONSENT_REQUIRED": "The terms or the privacy policy have changed. Please read and accept the new versions.",
+    "RECORD_NEEDS_REVIEW": "We could not match you to one hospital record. Please contact the hospital to finish registering.",
+    "BRANCH_NOT_FOUND": "That branch is no longer available. Go back and choose another one.",
+    "HOSPITAL_UNAVAILABLE": "The hospital's system is not available right now. Please try again in a few minutes.",
+    "INVALID_REQUEST": "Some details are not valid. Go back and check them."
   }
 }

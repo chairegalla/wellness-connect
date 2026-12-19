@@ -1,0 +1,58 @@
+# A new patient registers, signs out and signs in again, on an emulator with the mock hospital.
+# Run it with `npm run e2e --workspace mobile`, which passes the values in ${...}.
+appId: host.exp.exponent
+---
+- openLink: ${APP_URL}
+- extendedWaitUntil:
+    visible: 'Mobile number|Home'
+    timeout: 120000
+# Start signed out, whatever an earlier run left behind.
+- runFlow:
+    when:
+      visible: 'Home'
+    commands:
+      - tapOn: 'Profile.*'
+      - tapOn: 'Sign out'
+
+- runFlow:
+    file: verify-number.yaml
+
+- extendedWaitUntil:
+    visible: 'Step 2 of 3.*'
+    timeout: 15000
+- tapOn: 'Full name'
+- inputText: 'Maestro Test'
+- tapOn: 'Date of birth'
+- inputText: '09071988'
+- assertVisible: '09/07/1988'
+- hideKeyboard
+- tapOn: 'Female'
+- scrollUntilVisible:
+    element: '.*Nizamabad.*'
+- tapOn: '.*Nizamabad.*'
+- scrollUntilVisible:
+    element: 'Continue'
+- tapOn: 'Continue'
+
+- extendedWaitUntil:
+    visible: 'I accept the Terms of use.*'
+    timeout: 15000
+- assertVisible:
+    text: 'Create account'
+    enabled: false
+- tapOn: 'I accept the Terms of use.*'
+- tapOn: 'I accept the Privacy policy.*'
+- tapOn:
+    text: 'Create account'
+    enabled: true
+- extendedWaitUntil:
+    visible: 'Your next appointment.*'
+    timeout: 15000
+
+- tapOn: 'Profile.*'
+- tapOn: 'Sign out'
+- runFlow:
+    file: verify-number.yaml
+- extendedWaitUntil:
+    visible: 'Your next appointment.*'
+    timeout: 15000

@@ -21,6 +21,10 @@ Stop the databases with `docker compose stop` (data is kept).
 
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` at the root. `npm run test:integration --workspace backend` tests the database in a temporary Docker container.
 
+If the app cannot reach the API on the emulator, run `adb reverse tcp:3000 tcp:3000` and start the app with `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000`. With `OTP_MOCK_PRINT=true` in `backend/.env`, sign-in codes appear in the backend's terminal.
+
+**App test on the emulator:** `npm run e2e --workspace mobile` registers a new patient, signs out and signs in again. It needs [Maestro](https://maestro.mobile.dev) in `~/.maestro`; the steps to take first are at the top of `mobile/maestro/run.mjs`.
+
 **Outside systems** (hospital system, payments, SMS and so on) use mock data unless configured otherwise. See [docs/his-integration.md](docs/his-integration.md).
 
 **Changing the database:** edit `backend/prisma/schema.prisma`, then run `npm run db:migrate --workspace backend`. Add a `down.sql` beside the new `migration.sql` that undoes it; a test fails without one. `npm run db:down --workspace backend` rolls back the last migration and deletes the data in the tables it drops.

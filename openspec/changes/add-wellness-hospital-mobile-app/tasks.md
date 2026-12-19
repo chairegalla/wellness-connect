@@ -22,7 +22,7 @@
 - [x] 3.1 Backend: OTP request and verify, with hashing, 5-minute expiry and a 5-attempt lockout of 15 minutes; verify with tests covering success, wrong OTP and lockout
 - [x] 3.2 Backend: registration with consent recording and HIS record linking by mobile number and date of birth, plus JWT and rotating refresh tokens, sign-out revocation and the 30-day expiry; verify with integration tests for new, linked and expired-session cases
 - [x] 3.3 Backend: profile read and update (allergies, blood group, emergency contact), mobile number change with OTP re-verification, and an account deletion request; verify with integration tests
-- [ ] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
+- [x] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
 - [ ] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check
 - [ ] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
 - [ ] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job

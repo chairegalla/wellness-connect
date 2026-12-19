@@ -1,0 +1,17 @@
+# Enters the mobile number and the code the backend "sent" to it.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: 'Mobile number'
+    timeout: 15000
+- assertVisible: 'Emergency call'
+- tapOn: 'Mobile number'
+- inputText: ${MOBILE}
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'Enter the 6-digit code.*'
+    timeout: 15000
+- evalScript: ${output.code = http.get(CODE_URL).body}
+- tapOn: '6-digit code'
+- inputText: ${output.code}
+- tapOn: 'Verify'
