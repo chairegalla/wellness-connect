@@ -38,6 +38,7 @@ async function openApp(routes: Routes = {}) {
       body: { ...signedInBody, linkedToExistingRecord: false },
     },
     'POST /v1/auth/sign-out': { status: 204 },
+    'GET /v1/profile': 'offline',
     ...routes,
   });
   await renderRouter('./src/app');

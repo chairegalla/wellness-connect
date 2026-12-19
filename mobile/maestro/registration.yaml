@@ -1,4 +1,5 @@
-# A new patient registers, signs out and signs in again, on an emulator with the mock hospital.
+# A new patient registers, signs out, signs in again, edits the profile and deletes the account, on an
+# emulator with the mock hospital.
 # Run it with `npm run e2e --workspace mobile`, which passes the values in ${...}.
 appId: host.exp.exponent
 ---
@@ -21,6 +22,8 @@ appId: host.exp.exponent
       visible: 'Home'
     commands:
       - tapOn: 'Profile.*'
+      - scrollUntilVisible:
+          element: 'Sign out'
       - tapOn: 'Sign out'
 
 - runFlow:
@@ -61,6 +64,8 @@ appId: host.exp.exponent
     timeout: 15000
 
 - tapOn: 'Profile.*'
+- scrollUntilVisible:
+    element: 'Sign out'
 - tapOn: 'Sign out'
 - runFlow:
     file: verify-number.yaml
@@ -69,3 +74,5 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: 'Your next appointment.*'
     timeout: 15000
+- runFlow:
+    file: profile.yaml

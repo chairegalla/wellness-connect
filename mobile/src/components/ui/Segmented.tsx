@@ -8,6 +8,8 @@ type Props<Value extends string> = {
   value: Value | undefined;
   onChange: (value: Value) => void;
   error?: string;
+  /** Breaks the options into rows of this many. Without it they share one row. */
+  columns?: number;
 };
 
 /** A few short options side by side, of which one can be chosen. */
@@ -17,6 +19,7 @@ export function Segmented<Value extends string>({
   value,
   onChange,
   error,
+  columns,
 }: Props<Value>) {
   return (
     <View style={styles.field}>
@@ -31,7 +34,11 @@ export function Segmented<Value extends string>({
               accessibilityLabel={option.label}
               accessibilityState={{ checked }}
               onPress={() => onChange(option.value)}
-              style={[styles.option, checked && styles.checked]}
+              style={[
+                styles.option,
+                columns ? { flexBasis: `${Math.floor(100 / columns) - 4}%` } : null,
+                checked && styles.checked,
+              ]}
             >
               <Text style={[styles.optionText, checked && styles.checkedText]}>{option.label}</Text>
             </Pressable>
@@ -46,9 +53,10 @@ export function Segmented<Value extends string>({
 const styles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontSize: 15, fontWeight: '600', color: colors.text },
-  row: { flexDirection: 'row', gap: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 0,
     minHeight: TOUCH_SIZE,
     borderWidth: 1,
     borderColor: colors.line,

@@ -1,0 +1,39 @@
+# From the home screen: edits the profile, then deletes the account, so that no test patient stays.
+appId: host.exp.exponent
+---
+- tapOn: 'Profile, tab.*|Profile'
+- extendedWaitUntil:
+    visible: 'Hospital ID.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Edit my details'
+- tapOn: 'Edit my details'
+- takeScreenshot: edit
+- tapOn: 'O\+'
+- scrollUntilVisible:
+    element: 'Add an allergy'
+    centerElement: true
+- tapOn: 'Add an allergy'
+- inputText: 'Penicillin'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Save'
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: '.*Penicillin.*'
+    timeout: 15000
+- takeScreenshot: profile
+- scrollUntilVisible:
+    element: 'Delete my account'
+- tapOn: 'Delete my account'
+- extendedWaitUntil:
+    visible: 'What will happen'
+    timeout: 15000
+- takeScreenshot: delete
+- tapOn: 'I understand that this cannot be undone'
+- tapOn:
+    text: 'Delete my account'
+    enabled: true
+- extendedWaitUntil:
+    visible: 'Your account is closed.*'
+    timeout: 15000

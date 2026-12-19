@@ -27,6 +27,8 @@ If the app cannot reach the API on the emulator, run `adb reverse tcp:3000 tcp:3
 
 **Outside systems** (hospital system, payments, SMS and so on) use mock data unless configured otherwise. See [docs/his-integration.md](docs/his-integration.md).
 
+**Signing in, sessions, the app lock and account changes** are explained in [docs/auth.md](docs/auth.md).
+
 **Changing the database:** edit `backend/prisma/schema.prisma`, then run `npm run db:migrate --workspace backend`. Add a `down.sql` beside the new `migration.sql` that undoes it; a test fails without one. `npm run db:down --workspace backend` rolls back the last migration and deletes the data in the tables it drops.
 
 | Folder                | What it is                                  |

@@ -1,9 +1,12 @@
 import {
   apiErrorSchema,
+  BLOOD_GROUPS,
   branchListSchema,
+  deletionSummarySchema,
   otpRequestedSchema,
   otpVerifiedSchema,
   policyVersionsSchema,
+  profileSchema,
   registeredSchema,
   sessionTokensSchema,
   signedInSchema,
@@ -11,6 +14,9 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PHONE, TestApi } from './test-api.js';
 import { BranchesModule } from '../branches/branches.module.js';
+import { PATIENT } from '../integrations/mock/fixtures/patients.js';
+import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
+import { ProfileModule } from '../profile/profile.module.js';
 
 const PERSON = { mobile: '+919333300001', dateOfBirth: '1990-01-15' };
 
@@ -19,7 +25,7 @@ describe('responses match the contracts shared with the app', () => {
   let api: TestApi;
 
   beforeAll(async () => {
-    api = await TestApi.start([BranchesModule]);
+    api = await TestApi.start([BranchesModule, ProfileModule]);
   }, 180_000);
 
   afterAll(() => api?.stop());
@@ -53,5 +59,34 @@ describe('responses match the contracts shared with the app', () => {
     expect(signedIn.body.accountId).toBe(registered.accountId);
     const { refreshToken } = signedIn.body;
     sessionTokensSchema.parse((await api.call('post', 'auth/refresh', { refreshToken })).body);
+  });
+
+  it('matches for the profile, a mobile change and an account deletion', async () => {
+    // A patient the mock hospital knows, with an upcoming appointment.
+    const { accessToken } = await api.register({
+      mobile: '+919000000001',
+      dateOfBirth: '1986-03-14',
+    });
+    await api.app.get(PharmacyPort).placeOrder({
+      patientId: PATIENT.lakshmi,
+      branchId: 'BR-AMP',
+      items: [{ medicineId: 'MED-001', quantity: 1, substituteAllowed: true }],
+      fulfilment: 'pickup',
+      prescriptionIds: [],
+    });
+    const profile = await api.call('get', 'profile', undefined, accessToken).expect(200);
+    profileSchema.parse(profile.body);
+    for (const bloodGroup of BLOOD_GROUPS) {
+      const changed = await api.call('patch', 'profile', { bloodGroup }, accessToken).expect(200);
+      expect(profileSchema.parse(changed.body).bloodGroup).toBe(bloodGroup);
+    }
+    const body = { mobile: '+919333300002' };
+    const sent = await api.call('post', 'account/mobile/request-code', body, accessToken);
+    otpRequestedSchema.parse(sent.body);
+
+    const summary = await api.call('get', 'account/deletion', undefined, accessToken).expect(200);
+    const { upcomingAppointments, openOrders } = deletionSummarySchema.parse(summary.body);
+    expect(upcomingAppointments).not.toEqual([]);
+    expect(openOrders).not.toEqual([]);
   });
 });

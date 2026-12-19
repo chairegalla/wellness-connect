@@ -2,6 +2,8 @@ import type { SessionTokens, SignedIn } from '@wellness/contracts';
 import { create } from 'zustand';
 import { loadSession, saveSession, type StoredSession } from '@/lib/sessionStorage';
 
+/** Why a session ended without the patient signing out, so that the sign-in screen can say so. */
+export type EndReason = 'expired' | 'deleted';
 export type FoundRecord = { fullName: string; hisPatientId: string };
 
 type SessionState = {
@@ -12,14 +14,13 @@ type SessionState = {
   activeProfileId: string | null;
   /** The hospital record linked by registration, until the patient has seen it. Memory only. */
   foundRecord: FoundRecord | null;
-  /** True when the server ended the session, so that the sign-in screen can explain it. */
-  expired: boolean;
+  endedBecause: EndReason | null;
   restore: () => Promise<void>;
   start: (signedIn: SignedIn, foundRecord?: FoundRecord) => Promise<void>;
   replaceTokens: (tokens: SessionTokens) => Promise<void>;
   setActiveProfile: (profileId: string) => void;
   dismissFoundRecord: () => void;
-  end: (reason?: 'expired') => Promise<void>;
+  end: (reason?: EndReason) => Promise<void>;
 };
 
 export const useSessionStore = create<SessionState>()((set, get) => ({
@@ -27,7 +28,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   session: null,
   activeProfileId: null,
   foundRecord: null,
-  expired: false,
+  endedBecause: null,
 
   restore: async () => {
     const session = await loadSession();
@@ -47,7 +48,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       session,
       activeProfileId: profile.id,
       foundRecord: foundRecord ?? null,
-      expired: false,
+      endedBecause: null,
     });
   },
 
@@ -68,7 +69,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
       session: null,
       activeProfileId: null,
       foundRecord: null,
-      expired: reason === 'expired',
+      endedBecause: reason ?? null,
     });
     await saveSession(null);
   },

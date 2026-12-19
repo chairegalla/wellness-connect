@@ -16,7 +16,7 @@ import { useSessionStore } from '@/store/session';
 export default function SignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const expired = useSessionStore((state) => state.expired);
+  const endedBecause = useSessionStore((state) => state.endedBecause);
   const [digits, setDigits] = useState('');
   const [isInvalid, setIsInvalid] = useState(false);
   const send = useMutation({
@@ -38,7 +38,7 @@ export default function SignInScreen() {
     <Screen padTop footer={<EmergencyCallButton />}>
       <Title>{t('signIn.title')}</Title>
       <Body muted>{t('signIn.intro')}</Body>
-      {expired ? <Notice tone="info" text={t('signIn.expired')} /> : null}
+      {endedBecause ? <Notice tone="info" text={t(`signIn.${endedBecause}`)} /> : null}
       <TextField
         label={t('signIn.mobile')}
         prefix="+91"
