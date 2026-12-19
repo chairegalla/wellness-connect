@@ -1,6 +1,6 @@
 import { healthStatusSchema } from '@wellness/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '@/lib/api';
+import { publicRequest } from '@/lib/api';
 
 export const healthQueryKey = ['health'] as const;
 
@@ -8,6 +8,6 @@ export const healthQueryKey = ['health'] as const;
 export function useHealth() {
   return useQuery({
     queryKey: healthQueryKey,
-    queryFn: () => apiGet('/health', healthStatusSchema),
+    queryFn: () => publicRequest('/health', healthStatusSchema),
   });
 }

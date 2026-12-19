@@ -1,0 +1,28 @@
+import type { TFunction } from 'i18next';
+import { ApiError } from '@/lib/api';
+
+const KNOWN_CODES = new Set([
+  'OTP_INCORRECT',
+  'OTP_EXPIRED',
+  'OTP_LOCKED',
+  'OTP_NOT_SENT',
+  'VERIFICATION_EXPIRED',
+  'CONSENT_REQUIRED',
+  'RECORD_NEEDS_REVIEW',
+  'BRANCH_NOT_FOUND',
+  'HOSPITAL_UNAVAILABLE',
+  'INVALID_REQUEST',
+]);
+
+/** Explains an error in the patient's language. The server's own text is never shown. */
+export function errorText(t: TFunction, error: unknown): string {
+  if (!(error instanceof ApiError)) return t('errors.generic');
+  if (error.status === undefined) return t('errors.network');
+  if (!error.body || !KNOWN_CODES.has(error.body.code)) return t('errors.generic');
+  const { code, attemptsRemaining, retryAfterSeconds } = error.body;
+  if (code === 'OTP_INCORRECT') return t('errors.OTP_INCORRECT', { count: attemptsRemaining ?? 0 });
+  if (code === 'OTP_LOCKED') {
+    return t('errors.OTP_LOCKED', { count: Math.ceil((retryAfterSeconds ?? 900) / 60) });
+  }
+  return t(`errors.${code}`);
+}

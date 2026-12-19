@@ -1,0 +1,44 @@
+import { z } from 'zod';
+
+/** Response of POST /v1/auth/otp/request. */
+export const otpRequestedSchema = z.object({ expiresInSeconds: z.number() });
+
+/** Response of POST /v1/auth/otp/verify. */
+export const otpVerifiedSchema = z.object({
+  /** Proves that the mobile number was verified. Works once, to sign in or to register. */
+  verificationToken: z.string(),
+  expiresInSeconds: z.number(),
+});
+
+/** Response of GET /v1/auth/policies: the versions a new patient must accept. */
+export const policyVersionsSchema = z.object({ terms: z.string(), privacy: z.string() });
+
+/** Response of POST /v1/auth/refresh. */
+export const sessionTokensSchema = z.object({
+  accessToken: z.string(),
+  accessTokenExpiresInSeconds: z.number(),
+  refreshToken: z.string(),
+});
+
+/** Response of POST /v1/auth/sign-in. */
+export const signedInSchema = sessionTokensSchema.extend({
+  accountId: z.string(),
+  profile: z.object({ id: z.string(), hisPatientId: z.string(), fullName: z.string() }),
+});
+
+/** Response of POST /v1/auth/register. */
+export const registeredSchema = signedInSchema.extend({ linkedToExistingRecord: z.boolean() });
+
+/** The body of every error the app can act on. */
+export const apiErrorSchema = z.object({
+  code: z.string(),
+  attemptsRemaining: z.number().optional(),
+  retryAfterSeconds: z.number().optional(),
+  fields: z.array(z.string()).optional(),
+});
+
+export type PolicyVersions = z.infer<typeof policyVersionsSchema>;
+export type SessionTokens = z.infer<typeof sessionTokensSchema>;
+export type SignedIn = z.infer<typeof signedInSchema>;
+export type Registered = z.infer<typeof registeredSchema>;
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;

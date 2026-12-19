@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "jest"
+    "test": "jest",
+    "e2e": "node maestro/run.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -18,9 +19,12 @@
     "@wellness/contracts": "^0.1.0",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-device": "~58.0.5",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.1.1",
+    "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.6",
     "i18next": "^27.2.13",
     "react": "19.3.0",

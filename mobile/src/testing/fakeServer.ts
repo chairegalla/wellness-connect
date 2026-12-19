@@ -1,0 +1,61 @@
+type Reply = { status?: number; body?: unknown } | 'offline';
+type Call = { method: string; path: string; body: unknown; authorization?: string };
+type Handler = Reply | ((call: Call) => Reply | Promise<Reply>);
+
+/**
+ * Answers the app's requests in tests. Each route is written as `POST /v1/path`. A list of replies
+ * is used in order and its last one repeats. A request to any other route fails the test.
+ */
+export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
+  const calls: Call[] = [];
+  const unexpected: string[] = [];
+  const served = new Map<string, number>();
+
+  globalThis.fetch = jest.fn(async (url: string, init: RequestInit = {}) => {
+    const path = new URL(url).pathname;
+    const method = init.method ?? 'GET';
+    const route = `${method} ${path}`;
+    const call: Call = {
+      method,
+      path,
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+      authorization: (init.headers as Record<string, string>).Authorization,
+    };
+    calls.push(call);
+    const count = served.get(route) ?? 0;
+    served.set(route, count + 1);
+    const handlers = routes[route];
+    const handler = Array.isArray(handlers)
+      ? handlers[Math.min(count, handlers.length - 1)]
+      : handlers;
+    if (!handler) {
+      unexpected.push(route);
+      throw new Error(`No fake answer for ${route}`);
+    }
+    const reply = typeof handler === 'function' ? await handler(call) : handler;
+    if (reply === 'offline') throw new TypeError('Network request failed');
+    const { status = 200, body } = reply;
+    return {
+      ok: status < 300,
+      status,
+      json: async () => {
+        if (body === undefined) throw new SyntaxError('No body');
+        return body;
+      },
+    };
+  }) as unknown as typeof fetch;
+
+  return {
+    calls,
+    unexpected,
+    to: (path: string) => calls.filter((call) => call.path === path),
+  };
+}
+
+export const signedInBody = {
+  accessToken: 'access-1',
+  accessTokenExpiresInSeconds: 900,
+  refreshToken: 'refresh-1',
+  accountId: 'account-1',
+  profile: { id: 'profile-1', hisPatientId: 'MRN-100234', fullName: 'Asha Rao' },
+};
