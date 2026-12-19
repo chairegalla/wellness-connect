@@ -7,7 +7,8 @@ import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { MockOtpAdapter } from '../integrations/mock/mock-otp.adapter.js';
 import { RedisModule } from '../redis/redis.module.js';
 import { RedisService } from '../redis/redis.service.js';
-import { AuthModule } from './auth.module.js';
+import { configureApp } from '../configure-app.js';
+import { OtpController } from './otp.controller.js';
 import { CODE_TTL_SECONDS, LOCK_SECONDS, OtpService } from './otp.service.js';
 
 const MOBILE = '+919000000001';
@@ -26,9 +27,12 @@ describe('one-time passwords', () => {
     vi.stubEnv('REDIS_URL', container.getConnectionUrl());
     vi.stubEnv('OTP_SECRET', 'test-secret');
     const moduleRef = await Test.createTestingModule({
-      imports: [RedisModule, IntegrationsModule.forRoot({}), AuthModule],
+      imports: [RedisModule, IntegrationsModule.forRoot({})],
+      controllers: [OtpController],
+      providers: [OtpService],
     }).compile();
     app = moduleRef.createNestApplication();
+    configureApp(app);
     await app.init();
     redis = app.get(RedisService);
     otp = app.get(OtpService);
@@ -47,7 +51,7 @@ describe('one-time passwords', () => {
   });
 
   const post = (path: string, body: object) =>
-    request(app.getHttpServer()).post(`/auth/otp/${path}`).send(body);
+    request(app.getHttpServer()).post(`/v1/auth/otp/${path}`).send(body);
   const verify = (code: string, mobile = MOBILE) =>
     post('verify', { mobile, purpose: 'sign-in', code });
 
@@ -80,11 +84,9 @@ describe('one-time passwords', () => {
     const { code } = sms.sent[0]!;
 
     const verified = await verify(code).expect(200);
-    await expect(otp.consumeVerification(verified.body.verificationToken)).resolves.toEqual({
-      mobile: MOBILE,
-      purpose: 'sign-in',
-    });
-    await expect(otp.consumeVerification(verified.body.verificationToken)).resolves.toBeNull();
+    const use = () => otp.useVerification(verified.body.verificationToken, async (value) => value);
+    await expect(use()).resolves.toEqual({ mobile: MOBILE, purpose: 'sign-in' });
+    await expect(use()).rejects.toThrow('Verify your mobile number again.');
 
     const again = await verify(code).expect(400);
     expect(again.body.code).toBe('OTP_EXPIRED');

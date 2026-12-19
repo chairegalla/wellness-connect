@@ -87,6 +87,7 @@ const FLOWS = [
           ['input', 'Full name', 'As on your ID'],
           ['input', 'Date of birth', 'DD / MM / YYYY'],
           ['seg', ['Female', 'Male', 'Other'], null],
+          ['input', 'Your nearest branch', 'Ameerpet (Lal Bungalow) ▾'],
           [
             'muted',
             'We use your mobile number and date of birth to find your existing hospital record.',

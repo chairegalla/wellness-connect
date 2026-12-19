@@ -40,3 +40,12 @@ export class OtpNotSentException extends HttpException {
     );
   }
 }
+
+export class VerificationExpiredException extends HttpException {
+  constructor() {
+    super(
+      { code: 'VERIFICATION_EXPIRED', message: 'Verify your mobile number again.' },
+      HttpStatus.BAD_REQUEST,
+    );
+  }
+}

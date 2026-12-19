@@ -203,9 +203,9 @@ const DEFAULT_STOCK = 50;
 
 /** Items out of stock at one branch, for the substitution and stock-check flows. */
 const OUT_OF_STOCK: [branchId: string, medicineId: string][] = [
-  [BRANCH.bengaluru, 'MED-015'],
-  [BRANCH.chennai, 'MED-013'],
-  [BRANCH.hyderabad, 'MED-016'],
+  [BRANCH.begumpet, 'MED-015'],
+  [BRANCH.nizamabad, 'MED-013'],
+  [BRANCH.ameerpet, 'MED-016'],
 ];
 
 /** Stock by `${branchId}:${medicineId}`. */

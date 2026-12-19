@@ -7,11 +7,23 @@ Lets patients create an account, sign in securely and manage their own profile. 
 ## ADDED Requirements
 
 ### Requirement: Mobile number registration
-The system SHALL let a new patient register with a mobile number that is verified by a one-time password (OTP), plus their full name, date of birth and gender.
+The system SHALL let a new patient register with a mobile number that is verified by a one-time password (OTP), plus their full name, date of birth and gender. The mobile number SHALL be an Indian number (+91), and the account holder SHALL be 18 or older. Younger patients are added as family members to a parent or guardian's account. A patient SHALL be able to choose the branch that registers them if they have no hospital record yet; the main branch is used if they do not choose.
 
 #### Scenario: Successful registration
 - **WHEN** a new user enters a valid mobile number, enters the correct OTP and submits the required profile fields
 - **THEN** the system creates a patient account, links or creates the patient's hospital record, and signs the user in
+
+#### Scenario: New patient chooses a branch
+- **WHEN** a user with no existing hospital record chooses a branch while registering
+- **THEN** the system creates their hospital record at that branch
+
+#### Scenario: Under 18
+- **WHEN** a person under 18 tries to register
+- **THEN** the system does not create an account
+
+#### Scenario: Foreign mobile number
+- **WHEN** a user enters a mobile number that does not start with +91
+- **THEN** the system does not send an OTP
 
 #### Scenario: Incorrect OTP
 - **WHEN** a user enters an incorrect OTP
