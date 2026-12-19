@@ -45,6 +45,7 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 9. Can it notify us when a report, bill or claim changes, or must we check regularly?
 10. Are pharmacy stock, orders, insurance and claims in the HIS, or in separate systems?
 11. The hospital's website already takes bookings, including video consultations. Its pages mention a Frappe system that supplies the branch list. Does that system also hold doctors, slots and bookings, is it connected to the HIS, and can our backend use its API?
+12. When a patient changes their mobile number in the app, can we update it in the HIS? Otherwise the hospital keeps the old number, and a patient who registers again with the new one would not be matched to their record.
 
 ## Findings
 

@@ -1,81 +1,31 @@
-import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
-import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redis';
 import { SignJWT, decodeJwt } from 'jose';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuditModule } from '../audit/audit.module.js';
-import { configureApp } from '../configure-app.js';
-import { DatabaseModule } from '../database/database.module.js';
-import { PrismaService } from '../database/prisma.service.js';
-import { IntegrationsModule } from '../integrations/integrations.module.js';
+import type { PrismaService } from '../database/prisma.service.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
-import { MockHisPatientAdapter } from '../integrations/mock/mock-his-patient.adapter.js';
-import { MockOtpAdapter } from '../integrations/mock/mock-otp.adapter.js';
 import { PortError } from '../integrations/ports/common.js';
 import { HisPatientPort } from '../integrations/ports/his-patient.port.js';
-import { RedisModule } from '../redis/redis.module.js';
-import { RedisService } from '../redis/redis.service.js';
-import { AuthModule } from './auth.module.js';
+import { JWT_SECRET, PHONE, TestApi, registration } from '../testing/test-api.js';
 
-const PRISMA_CLI = createRequire(import.meta.url).resolve('prisma/build/index.js');
-const JWT_SECRET = 'test-jwt-secret-that-is-long-enough';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Matches the hospital record of Lakshmi in the mock data. */
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
 /** A different person in every test, as the mock hospital system keeps its patients between tests. */
 let newPatient: { mobile: string; dateOfBirth: string };
-const PHONE = { deviceId: 'device-phone', deviceModel: 'Pixel 9', platform: 'ANDROID' };
 const TABLET = { deviceId: 'device-tablet', deviceModel: 'Galaxy Tab', platform: 'ANDROID' };
 
 describe('registration, sign-in and sessions', () => {
-  let containers: [StartedPostgreSqlContainer, StartedRedisContainer];
-  let app: INestApplication;
+  let api: TestApi;
   let prisma: PrismaService;
-  let sms: MockOtpAdapter;
   let his: HisPatientPort;
 
   beforeAll(async () => {
-    containers = await Promise.all([
-      new PostgreSqlContainer('postgres:17-alpine').start(),
-      new RedisContainer('redis:8-alpine').start(),
-    ]);
-    vi.stubEnv('DATABASE_URL', containers[0].getConnectionUri());
-    vi.stubEnv('REDIS_URL', containers[1].getConnectionUrl());
-    vi.stubEnv('OTP_SECRET', 'test-secret');
-    vi.stubEnv('JWT_SECRET', JWT_SECRET);
-    vi.stubEnv('MAIN_BRANCH_ID', 'BR-AMP');
-    execFileSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy'], { stdio: 'pipe' });
-    const moduleRef = await Test.createTestingModule({
-      imports: [
-        DatabaseModule,
-        RedisModule,
-        AuditModule,
-        IntegrationsModule.forRoot({}),
-        AuthModule,
-      ],
-    })
-      // The adapter without its tracing wrapper, so that tests can make its methods fail.
-      .overrideProvider(HisPatientPort)
-      .useFactory({ factory: (adapter) => adapter, inject: [MockHisPatientAdapter] })
-      .compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app);
-    await app.init();
-    prisma = app.get(PrismaService);
-    sms = app.get(MockOtpAdapter);
-    his = app.get(HisPatientPort);
+    api = await TestApi.start();
+    prisma = api.prisma;
+    his = api.app.get(HisPatientPort);
   }, 180_000);
 
-  afterAll(async () => {
-    await app?.close();
-    await Promise.all(containers?.map((container) => container.stop()) ?? []);
-    vi.unstubAllEnvs();
-  });
+  afterAll(() => api?.stop());
 
   let patientCount = 0;
   beforeEach(async () => {
@@ -83,38 +33,15 @@ describe('registration, sign-in and sessions', () => {
     const mobile = `+9191111${String(patientCount).padStart(5, '0')}`;
     newPatient = { mobile, dateOfBirth: '1990-01-15' };
     vi.restoreAllMocks();
-    await prisma.account.deleteMany();
-    await prisma.profile.deleteMany();
-    await app.get(RedisService).flushdb();
+    await api.reset();
   });
 
-  const post = (path: string, body: object = {}) =>
-    request(app.getHttpServer()).post(`/v1/auth/${path}`).send(body);
-  const signOut = (accessToken: string) =>
-    post('sign-out').set('Authorization', `Bearer ${accessToken}`);
+  const post = (path: string, body: object = {}) => api.call('post', `auth/${path}`, body);
+  const signOut = (accessToken: string) => api.call('post', 'auth/sign-out', {}, accessToken);
   const refresh = (refreshToken: string) => post('refresh', { refreshToken });
-
-  async function verifyMobile(mobile: string): Promise<string> {
-    await post('otp/request', { mobile, purpose: 'sign-in' }).expect(202);
-    const { code } = sms.sent.at(-1)!;
-    const response = await post('otp/verify', { mobile, purpose: 'sign-in', code }).expect(200);
-    return response.body.verificationToken;
-  }
-
-  const details = (person: { dateOfBirth: string }, verificationToken: string) => ({
-    verificationToken,
-    fullName: 'Asha Kumari',
-    dateOfBirth: person.dateOfBirth,
-    gender: 'female',
-    acceptedTermsVersion: '1.0',
-    acceptedPrivacyVersion: '1.0',
-    device: PHONE,
-  });
-
-  async function register(person = newPatient) {
-    const token = await verifyMobile(person.mobile);
-    return (await post('register', details(person, token)).expect(201)).body;
-  }
+  const verifyMobile = (mobile: string) => api.verifyMobile(mobile);
+  const details = registration;
+  const register = (person = newPatient) => api.register(person);
 
   async function signIn(device = PHONE, mobile = newPatient.mobile) {
     const verificationToken = await verifyMobile(mobile);

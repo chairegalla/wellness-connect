@@ -54,6 +54,13 @@ export function describePharmacyContract(label: string, setup: Setup<PharmacyCon
       await expect(ctx.adapter.getOrder(placed.orderId)).resolves.toEqual(placed);
     });
 
+    it('lists the orders of one patient only', async () => {
+      const placed = await ctx.adapter.placeOrder(order(ctx.orderableMedicineId));
+
+      await expect(ctx.adapter.listOrders(placed.patientId)).resolves.toContainEqual(placed);
+      await expect(ctx.adapter.listOrders('MRN-DOES-NOT-EXIST')).resolves.toEqual([]);
+    });
+
     it('rejects an order for a restricted medicine', async () => {
       await expectPortError(ctx.adapter.placeOrder(order(ctx.restrictedMedicineId)), 'REJECTED');
     });

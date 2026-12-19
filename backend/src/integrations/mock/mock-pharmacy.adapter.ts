@@ -61,6 +61,10 @@ export class MockPharmacyAdapter implements PharmacyPort {
     return this.orders.get(orderId) ?? null;
   }
 
+  async listOrders(patientId: string): Promise<PharmacyOrder[]> {
+    return [...this.orders.values()].filter((order) => order.patientId === patientId);
+  }
+
   async cancelOrder(orderId: string, _reason: string): Promise<PharmacyOrder> {
     const order = this.orders.get(orderId);
     if (!order) throw new PortError('NOT_FOUND', `Order ${orderId} not found`);

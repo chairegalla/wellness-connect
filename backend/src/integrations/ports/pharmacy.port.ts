@@ -67,6 +67,9 @@ export abstract class PharmacyPort {
 
   abstract getOrder(orderId: string): Promise<PharmacyOrder | null>;
 
+  /** Every order of one patient, open or closed. */
+  abstract listOrders(patientId: string): Promise<PharmacyOrder[]>;
+
   /** Throws `CONFLICT` once the order has been dispatched. */
   abstract cancelOrder(orderId: string, reason: string): Promise<PharmacyOrder>;
 }

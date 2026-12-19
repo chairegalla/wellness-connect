@@ -1,16 +1,16 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { z } from 'zod';
+import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CODE_TTL_SECONDS, OtpService, VERIFICATION_TTL_SECONDS } from './otp.service.js';
 import { Public } from './public.decorator.js';
 
 const requestSchema = z.object({
-  /** Indian mobile numbers only. Codes sent abroad are costly and a common target for fraud. */
-  mobile: z.string().regex(/^\+91[6-9]\d{9}$/),
+  mobile: indianMobileSchema,
   /** The other purposes need a signed-in patient, so they are not offered here. */
   purpose: z.enum(['sign-in', 'registration']),
 });
-const verifySchema = requestSchema.extend({ code: z.string().regex(/^\d{6}$/) });
+const verifySchema = requestSchema.extend({ code: otpCodeSchema });
 
 @Public()
 @Controller('auth/otp')

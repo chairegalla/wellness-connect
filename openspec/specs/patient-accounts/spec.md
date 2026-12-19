@@ -70,7 +70,7 @@ The system SHALL end the session after 30 days without use, or as soon as the pa
 - **THEN** the system revokes the session on the server and removes cached patient data from the device
 
 ### Requirement: Profile management
-The system SHALL let a patient view and update their contact details, address, blood group, allergies and emergency contact.
+The system SHALL let a patient view and update their email address, postal address, blood group, allergies and emergency contact.
 
 #### Scenario: Update allergies
 - **WHEN** a patient adds an allergy to their profile and saves

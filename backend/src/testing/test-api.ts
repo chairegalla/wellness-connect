@@ -1,0 +1,117 @@
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import type { INestApplication, ModuleMetadata } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { RedisContainer } from '@testcontainers/redis';
+import request from 'supertest';
+import { vi } from 'vitest';
+import { AuditModule } from '../audit/audit.module.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { configureApp } from '../configure-app.js';
+import { DatabaseModule } from '../database/database.module.js';
+import { PrismaService } from '../database/prisma.service.js';
+import { PORT_REGISTRY } from '../integrations/adapter-registry.js';
+import { IntegrationsModule } from '../integrations/integrations.module.js';
+import { MockOtpAdapter } from '../integrations/mock/mock-otp.adapter.js';
+import { RedisModule } from '../redis/redis.module.js';
+import { RedisService } from '../redis/redis.service.js';
+
+const PRISMA_CLI = createRequire(import.meta.url).resolve('prisma/build/index.js');
+export const JWT_SECRET = 'test-jwt-secret-that-is-long-enough';
+export const PHONE = { deviceId: 'device-phone', deviceModel: 'Pixel 9', platform: 'ANDROID' };
+
+/** The API with the mock adapters and real PostgreSQL and Redis containers, for integration tests. */
+export class TestApi {
+  private constructor(
+    readonly app: INestApplication,
+    readonly prisma: PrismaService,
+    private readonly sms: MockOtpAdapter,
+    private readonly stopContainers: () => Promise<unknown>,
+  ) {}
+
+  static async start(features: NonNullable<ModuleMetadata['imports']> = []): Promise<TestApi> {
+    const [postgres, redis] = await Promise.all([
+      new PostgreSqlContainer('postgres:17-alpine').start(),
+      new RedisContainer('redis:8-alpine').start(),
+    ]);
+    vi.stubEnv('DATABASE_URL', postgres.getConnectionUri());
+    vi.stubEnv('REDIS_URL', redis.getConnectionUrl());
+    vi.stubEnv('OTP_SECRET', 'test-secret');
+    vi.stubEnv('JWT_SECRET', JWT_SECRET);
+    vi.stubEnv('MAIN_BRANCH_ID', 'BR-AMP');
+    execFileSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy'], { stdio: 'pipe' });
+
+    const builder = Test.createTestingModule({
+      imports: [
+        DatabaseModule,
+        RedisModule,
+        AuditModule,
+        IntegrationsModule.forRoot({}),
+        AuthModule,
+        ...features,
+      ],
+    });
+    // The adapters without their tracing wrapper, so that tests can make their methods fail.
+    for (const { port, adapters } of Object.values(PORT_REGISTRY)) {
+      builder
+        .overrideProvider(port)
+        .useFactory({ factory: (adapter: object) => adapter, inject: [adapters.mock] });
+    }
+    const app = (await builder.compile()).createNestApplication();
+    configureApp(app);
+    await app.init();
+    return new TestApi(app, app.get(PrismaService), app.get(MockOtpAdapter), () =>
+      Promise.all([postgres.stop(), redis.stop()]),
+    );
+  }
+
+  async stop(): Promise<void> {
+    await this.app.close();
+    await this.stopContainers();
+    vi.unstubAllEnvs();
+  }
+
+  /** Empties the database and Redis. Patients created in the mock hospital system stay there. */
+  async reset(): Promise<void> {
+    await this.prisma.dataRequest.deleteMany();
+    await this.prisma.account.deleteMany();
+    await this.prisma.profile.deleteMany();
+    await this.app.get(RedisService).flushdb();
+  }
+
+  /** A request under `/v1`, signed in when an access token is given. */
+  call(method: 'get' | 'post' | 'patch', path: string, body?: object, accessToken?: string) {
+    const call = request(this.app.getHttpServer())[method](`/v1/${path}`);
+    if (accessToken) call.set('Authorization', `Bearer ${accessToken}`);
+    return body ? call.send(body) : call;
+  }
+
+  /** The code in the last SMS. */
+  lastCode(): string {
+    return this.sms.sent.at(-1)!.code;
+  }
+
+  async verifyMobile(mobile: string): Promise<string> {
+    await this.call('post', 'auth/otp/request', { mobile, purpose: 'sign-in' }).expect(202);
+    const body = { mobile, purpose: 'sign-in', code: this.lastCode() };
+    return (await this.call('post', 'auth/otp/verify', body).expect(200)).body.verificationToken;
+  }
+
+  async register(person: { mobile: string; dateOfBirth: string }) {
+    const body = registration(person, await this.verifyMobile(person.mobile));
+    return (await this.call('post', 'auth/register', body).expect(201)).body;
+  }
+}
+
+export function registration(person: { dateOfBirth: string }, verificationToken: string) {
+  return {
+    verificationToken,
+    fullName: 'Asha Kumari',
+    dateOfBirth: person.dateOfBirth,
+    gender: 'female',
+    acceptedTermsVersion: '1.0',
+    acceptedPrivacyVersion: '1.0',
+    device: PHONE,
+  };
+}

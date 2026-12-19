@@ -6,6 +6,7 @@ import { HealthModule } from './health/health.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { ProfileModule } from './profile/profile.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
@@ -20,6 +21,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     IntegrationsModule.forRoot(),
     HealthModule,
     AuthModule,
+    ProfileModule,
   ],
 })
 export class AppModule {}
