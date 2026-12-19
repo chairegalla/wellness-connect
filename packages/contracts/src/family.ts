@@ -10,6 +10,17 @@ const familyMemberSchema = z.object({
   gender: z.enum(['female', 'male', 'other']),
   relationship: z.enum(RELATIONSHIPS),
   linkedAt: z.string(),
+  /** Whether another account manages this person too. */
+  isShared: z.boolean(),
+  /** Set while someone who was added as a child, and is 18 now, has not agreed themselves. */
+  adultConsent: z
+    .object({
+      /** When the access ends. Null while the app knows no number to ask them. */
+      dueAt: z.string().nullable(),
+      /** Where the code goes. Null if the account holder has to enter the number. */
+      mobile: z.string().nullable(),
+    })
+    .nullable(),
 });
 const approvalSchema = z.object({
   /** Who enters the code: the account holder, or whoever owns the number that was given. */
@@ -37,6 +48,25 @@ export const familyApprovalSchema = z.object({
   member: familyMemberSchema.nullable(),
 });
 
+/** Response of POST /v1/family/:profileId/adult-consent/send-code. */
+export const adultConsentSentSchema = z.object({
+  mobile: z.string(),
+  expiresInSeconds: z.number(),
+  dueAt: z.string(),
+});
+
+/** Response of GET /v1/family/access: the other accounts that can see the patient's data. */
+export const accountAccessSchema = z.array(
+  z.object({
+    id: z.string(),
+    holderName: z.string(),
+    /** What the patient is to them: `child` means that the patient is their child. */
+    relationship: z.enum(RELATIONSHIPS),
+    since: z.string(),
+  }),
+);
+
+export type AccountAccess = z.infer<typeof accountAccessSchema>[number];
 export type Family = z.infer<typeof familySchema>;
 export type FamilyMember = z.infer<typeof familyMemberSchema>;
 export type FamilyApproval = z.infer<typeof approvalSchema>;

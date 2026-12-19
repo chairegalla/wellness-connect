@@ -98,6 +98,20 @@ A record is linked if its name fits too, so that twins are not mixed up. If noth
 
 **Removing someone.** `DELETE /v1/family/:profileId` ends the access at once and withdraws the consent behind it. Withdrawing that consent with `POST /v1/account/consents/:id/withdraw` does the same. Other accounts linked to the person keep their access, and the hospital record stays.
 
+**Shared members.** Several accounts can be linked to the same person, such as a child of two parents. They see the same data, and each link ends on its own. When a second account is linked, the first one gets a notification, and `GET /v1/family` then says `isShared` for both.
+
+**Who can see my data.** `GET /v1/family/access` lists the accounts that are linked to the patient's own profile. `DELETE /v1/family/access/:id` ends one of them at once, and that account gets a notification.
+
+**Turning 18.** A guardian's consent does not count for an adult, so someone who was added as a child has to agree themselves. An hourly job (`adulthood.processor.ts`) does this:
+
+1. It tells the account holder that the member is 18.
+2. If the app knows the member's own number, the access ends 90 days after the birthday. If the number became known later than that, there are at least 30 days to agree. Without a number the access stays, because nobody can be asked.
+3. After the deadline it ends the access, tells the account holder and invites the member by SMS to register.
+
+To agree, the member reads a code to the account holder. `POST /v1/family/:profileId/adult-consent/send-code` sends it, with the member's number in `mobile` if the app does not know it yet, and `POST /v1/family/:profileId/adult-consent` takes it. The number counts as the member's own only after that. Until then it is kept on the link (`memberMobile`), and it is used for two things: the member finds their own record when they register with it, and they cannot be added again without it. Every account needs the member's consent separately.
+
+`adultConsent` in `GET /v1/family` is set while someone still has to agree. It holds the deadline and the number.
+
 **In the app.** The header of every tab shows whose data is open and leads to the list to switch. While it is a family member, a banner names them on every tab and on the screen to edit their details. The screens about the account itself, such as privacy and changing the number, are always about the patient, so they have no banner. The app opens with the patient's own profile each time.
 
 Load data about one person with `useActiveProfileQuery` (`mobile/src/features/profile/profileQuery.ts`). It sends the active profile and makes it part of the cache key, so switching loads new data and never shows someone else's. Put `<ProfileBanner />` on every new screen about one person. If the server answers `PROFILE_NOT_LINKED`, the app goes back to the patient's own profile and says why.

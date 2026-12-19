@@ -114,17 +114,22 @@ enum LinkEndReason {
 /// Gives an account access to a profile. Ended links are kept as history; only rows with no
 /// `endedAt` grant access. The limit of 6 family members is enforced by the service.
 model ProfileLink {
-  id           String         @id @default(uuid(7)) @db.Uuid
-  accountId    String         @map("account_id") @db.Uuid
-  profileId    String         @map("profile_id") @db.Uuid
-  relationship Relationship
-  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  id            String         @id @default(uuid(7)) @db.Uuid
+  accountId     String         @map("account_id") @db.Uuid
+  profileId     String         @map("profile_id") @db.Uuid
+  relationship  Relationship
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   /// When access ends unless the member, now 18, consents. Null when there is no deadline.
-  consentDueAt DateTime?      @map("consent_due_at") @db.Timestamptz(3)
-  endedAt      DateTime?      @map("ended_at") @db.Timestamptz(3)
-  endReason    LinkEndReason? @map("end_reason")
-  account      Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
-  profile      Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  consentDueAt  DateTime?      @map("consent_due_at") @db.Timestamptz(3)
+  /// When the account holder was told that the member turned 18.
+  adultNoticeAt DateTime?      @map("adult_notice_at") @db.Timestamptz(3)
+  /// The member's number as the account holder gave it. It becomes the profile's number once the
+  /// member has entered a code sent to it.
+  memberMobile  String?        @map("member_mobile") @db.VarChar(16)
+  endedAt       DateTime?      @map("ended_at") @db.Timestamptz(3)
+  endReason     LinkEndReason? @map("end_reason")
+  account       Account        @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile       Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@index([accountId])
   @@index([profileId])

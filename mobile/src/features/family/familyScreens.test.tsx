@@ -43,6 +43,8 @@ const member = (changes: object = {}) => ({
   gender: 'female',
   relationship: 'child',
   linkedAt: '2026-12-01T05:00:00Z',
+  isShared: false,
+  adultConsent: null,
   ...changes,
 });
 const family = (...members: object[]) => ({

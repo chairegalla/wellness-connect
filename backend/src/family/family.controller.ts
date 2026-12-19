@@ -8,8 +8,10 @@ import { isBirthDate } from '../config/age.js';
 import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
+import { AdultConsentService } from './adult-consent.service.js';
 import { FamilyRequestService } from './family-request.service.js';
 import { FamilyService, type Family } from './family.service.js';
+import { MemberAccessService, type AccountAccess } from './member-access.service.js';
 
 const newMemberSchema = z.object({
   fullName: z.string().trim().regex(/\p{L}/u).max(100),
@@ -21,6 +23,8 @@ const newMemberSchema = z.object({
   guardianConsentVersion: z.string().max(20).optional(),
 });
 const approveSchema = z.object({ code: otpCodeSchema.optional() });
+const adultCodeSchema = z.object({ mobile: indianMobileSchema.optional() });
+const adultConsentSchema = z.object({ code: otpCodeSchema });
 
 /** The account holder's family members. Adding one needs approval by code, see `docs/auth.md`. */
 @Controller('family')
@@ -28,6 +32,8 @@ export class FamilyController {
   constructor(
     private readonly family: FamilyService,
     private readonly requests: FamilyRequestService,
+    private readonly adults: AdultConsentService,
+    private readonly access: MemberAccessService,
   ) {}
 
   @Get()
@@ -63,6 +69,45 @@ export class FamilyController {
     @FromRequest() info: RequestInfo,
   ) {
     return this.requests.approve(user.accountId, id, code, info);
+  }
+
+  /** Asks a member who turned 18 to agree. The number is needed if the app does not know it. */
+  @Post(':profileId/adult-consent/send-code')
+  @HttpCode(HttpStatus.ACCEPTED)
+  sendAdultCode(
+    @CurrentUser() user: SignedIn,
+    @Param('profileId', uuidPipe) profileId: string,
+    @Body(new ZodBodyPipe(adultCodeSchema)) { mobile }: z.infer<typeof adultCodeSchema>,
+    @FromRequest() info: RequestInfo,
+  ) {
+    return this.adults.sendCode(user.accountId, profileId, mobile, info);
+  }
+
+  @Post(':profileId/adult-consent')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  approveAdult(
+    @CurrentUser() user: SignedIn,
+    @Param('profileId', uuidPipe) profileId: string,
+    @Body(new ZodBodyPipe(adultConsentSchema)) { code }: z.infer<typeof adultConsentSchema>,
+    @FromRequest() info: RequestInfo,
+  ): Promise<void> {
+    return this.adults.approve(user.accountId, profileId, code, info);
+  }
+
+  /** Which other accounts can see the patient's own data. */
+  @Get('access')
+  listAccess(@CurrentUser() user: SignedIn): Promise<AccountAccess[]> {
+    return this.access.list(user.accountId);
+  }
+
+  @Delete('access/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  revokeAccess(
+    @CurrentUser() user: SignedIn,
+    @Param('id', uuidPipe) id: string,
+    @FromRequest() info: RequestInfo,
+  ): Promise<void> {
+    return this.access.revoke(user.accountId, id, info);
   }
 
   @Delete(':profileId')

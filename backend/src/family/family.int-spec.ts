@@ -112,6 +112,8 @@ describe('family members', () => {
           gender: 'male',
           relationship: 'child',
           linkedAt: expect.any(String),
+          isShared: false,
+          adultConsent: null,
         },
       });
       await expect(members()).resolves.toEqual([added.body.member]);
