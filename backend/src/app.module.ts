@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
@@ -23,6 +24,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     HealthModule,
     AuthModule,
     ProfileModule,
+    PrivacyModule,
     BranchesModule,
   ],
 })

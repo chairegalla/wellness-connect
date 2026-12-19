@@ -100,6 +100,10 @@ export class AccountDeletionService {
         where: { accountId, endedAt: null },
         data: { endedAt: now, endReason: 'ACCOUNT_DELETED' },
       });
+      await tx.consent.updateMany({
+        where: { accountId, withdrawnAt: null },
+        data: { withdrawnAt: now },
+      });
       const request = await tx.dataRequest.create({ data: { accountId, type: 'DELETION', dueAt } });
       await this.audit.record(
         {

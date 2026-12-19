@@ -109,7 +109,8 @@
     "HOSPITAL_UNAVAILABLE": "The hospital's system is not available right now. Please try again in a few minutes.",
     "INVALID_REQUEST": "Some details are not valid. Please check them.",
     "SAME_MOBILE": "This is already your mobile number.",
-    "MOBILE_IN_USE": "Another account already uses this number. Use a different one."
+    "MOBILE_IN_USE": "Another account already uses this number. Use a different one.",
+    "EXPORT_NOT_AVAILABLE": "This copy of your data is no longer available. Go back and ask for a new one."
   },
   "lock": {
     "title": "Welcome back",
@@ -149,7 +150,8 @@
     "edit": "Edit my details",
     "changeMobile": "Change mobile number",
     "deleteAccount": "Delete my account",
-    "fromHospital": "Your name, date of birth and gender come from your hospital record. Ask the hospital to correct them."
+    "fromHospital": "Your name, date of birth and gender come from your hospital record. Ask the hospital to correct them.",
+    "privacy": "Privacy and consents"
   },
   "editProfile": {
     "title": "My details",
@@ -205,5 +207,44 @@
     "kept": "Your hospital medical records are kept as the law requires. Your app data is erased after 30 days.",
     "understand": "I understand that this cannot be undone",
     "submit": "Delete my account"
+  },
+  "privacy": {
+    "title": "Privacy and consents",
+    "required": "Required to use the app",
+    "optional": "Optional",
+    "others": "Other and earlier consents",
+    "yourData": "Your data",
+    "download": "Download my data",
+    "types": {
+      "TERMS_OF_USE": "Terms of use",
+      "PRIVACY_POLICY": "Privacy policy",
+      "PROMOTIONS": "Health tips and offers",
+      "TELEMEDICINE": "Video consultation",
+      "GUARDIAN": "Guardian consent",
+      "FAMILY_LINK": "Family sharing",
+      "other": "Other consent"
+    },
+    "about": "{{name}} for {{person}}",
+    "acceptedOn": "Version {{version}}, accepted {{date}}",
+    "withdrawnOn": "Version {{version}}, accepted {{date}}, withdrawn {{end}}",
+    "notAccepted": "Not accepted",
+    "withdraw": "Withdraw {{name}}",
+    "withdrawRequired": "You cannot use the app without this consent. Withdrawing it means deleting your account.",
+    "continueToDelete": "Continue to delete my account",
+    "keep": "Keep my consent"
+  },
+  "downloadData": {
+    "title": "Download my data",
+    "contents": "A copy of your profile, consents, appointments, payments, medicines and doses, for you and your dependants.",
+    "intro": "It is ready within 72 hours, often much sooner. You can then download it for 7 days.",
+    "request": "Ask for a copy",
+    "preparing": "We are preparing your copy. It will be ready by {{time}} at the latest. You can leave this screen.",
+    "ready": "Your copy is ready. You can download it until {{time}}.",
+    "started": "Your browser has opened the download. Look there if it asks where to save the file.",
+    "keepSafe": "The file holds health data. Only save it on a phone or computer that you trust.",
+    "verify": "Verify with a code and download",
+    "download": "Download",
+    "again": "Download again",
+    "reports": "Lab reports and prescriptions are not part of this copy."
   }
 }

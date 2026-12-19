@@ -86,7 +86,12 @@ export class TestApi {
   }
 
   /** A request under `/v1`, signed in when an access token is given. */
-  call(method: 'get' | 'post' | 'patch', path: string, body?: object, accessToken?: string) {
+  call(
+    method: 'get' | 'post' | 'patch' | 'put',
+    path: string,
+    body?: object,
+    accessToken?: string,
+  ) {
     const call = request(this.app.getHttpServer())[method](`/v1/${path}`);
     if (accessToken) call.set('Authorization', `Bearer ${accessToken}`);
     return body ? call.send(body) : call;

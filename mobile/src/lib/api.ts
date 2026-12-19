@@ -27,7 +27,7 @@ export function errorCode(error: unknown): string | undefined {
 }
 
 type Options = {
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
   body?: unknown;
   timeoutMs?: number;
 };

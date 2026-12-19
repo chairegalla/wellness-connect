@@ -26,11 +26,11 @@
 - [x] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check
 - [x] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
 - [x] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job
-- [ ] 3.8 Backend and mobile: consents screen with withdrawal (withdrawing a required consent leads to deletion), and the data export request, 72-hour export job, OTP check before download and 7-day signed link; verify with integration tests and a screen test of the consents list
+- [x] 3.8 Backend and mobile: consents screen with withdrawal (withdrawing a required consent leads to deletion), and the data export request, 72-hour export job, OTP check before download and 7-day signed link; verify with integration tests and a screen test of the consents list
 
 ## 4. Family profiles (spec: family-profiles)
 
-- [ ] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; verify with tests, including a cross-account access attempt that returns 403
+- [ ] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; withdrawing a family consent on the consents screen ends that link; verify with tests, including a cross-account access attempt that returns 403
 - [ ] 4.2 Mobile: family management screens, a profile switcher in the header and the active-profile banner, with every query keyed by active profile; verify with tests that switching profiles refetches data and shows the banner
 - [ ] 4.3 Backend: family members shared between accounts (notify the existing holder), member-side "who can see my data" and revoke, and the turning-18 job (notify, 90-day OTP consent window, remove the link and invite by SMS, or keep it when the member has no mobile); verify with tests for each case, including that one holder's removal leaves the other link intact
 - [ ] 4.4 Mobile: shared-member indicator, the "Who can see my data" screen with revoke, and the turning-18 consent prompt; verify with screen tests
@@ -104,7 +104,7 @@
 ## 14. Cloud infrastructure and environments
 
 - [ ] 14.1 Write Terraform modules for the network, ECS Fargate (API and worker services), RDS PostgreSQL, ElastiCache Redis, S3 with KMS, Secrets Manager, the load balancer with WAF, ECR and CloudWatch alarms, in the Mumbai region; verify that `terraform plan` is clean for the dev environment
-- [ ] 14.2 Create the dev, staging and production environments in separate AWS accounts (production Multi-AZ, with backups copied to Hyderabad); verify that `GET /health` returns 200 in each environment
+- [ ] 14.2 Create the dev, staging and production environments in separate AWS accounts (production Multi-AZ, with backups copied to Hyderabad); verify that `GET /health` returns 200 in each environment, and add the S3 adapter for `FileStorage` with its contract test
 - [ ] 14.3 Extend CI with container builds pushed to ECR, a migration step, automatic deployment to dev and approval-gated deployment to staging and production; verify with a deployment to dev from a merged pull request
 - [ ] 14.4 Set up EAS build profiles and EAS Update channels for development, staging and production, each with its own API domain; verify that a staging build calls only the staging API
 - [ ] 14.5 Connect staging and production to the hospital data centre over the site-to-site VPN; verify that the HIS test endpoint is reachable from staging and from nowhere outside the VPN
