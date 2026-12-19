@@ -29,7 +29,7 @@ export const deletionSummarySchema = z.object({
       startsAt: z.string(),
     }),
   ),
-  openOrders: z.array(z.object({ orderId: z.string(), placedAt: z.string() })),
+  openOrders: z.array(z.object({ orderId: z.string(), status: z.string(), placedAt: z.string() })),
   familyProfiles: z.array(z.object({ id: z.string(), fullName: z.string() })),
 });
 

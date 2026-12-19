@@ -334,6 +334,9 @@ model PaymentAttempt {
   purpose          PaymentPurpose
   /// The HIS ID of the bill, deposit, slot hold or pharmacy order being paid.
   targetId         String         @map("target_id")
+  /// The HIS appointment this paid for. Set when the booking is confirmed: a cancellation finds
+  /// the payment to refund by it.
+  appointmentId    String?        @map("appointment_id")
   amountPaise      Int            @map("amount_paise")
   currency         String         @default("INR") @db.Char(3)
   status           PaymentStatus  @default(PENDING)
@@ -355,6 +358,7 @@ model PaymentAttempt {
   @@index([accountId, createdAt])
   @@index([profileId])
   @@index([purpose, targetId])
+  @@index([appointmentId])
   @@index([status, createdAt])
   @@map("payment_attempts")
 }
@@ -443,7 +447,9 @@ enum DataRequestType {
 }
 
 enum DataRequestStatus {
+  /// Deletion: bookings and orders still have to be cancelled and refunded.
   PENDING
+  /// Deletion: that is done, and the app data is erased when the request is due.
   IN_PROGRESS
   COMPLETED
   FAILED

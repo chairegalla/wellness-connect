@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable, Logger } from '@nestjs/common';
+import type { Queue } from 'bullmq';
 import { AuditService } from '../audit/audit.service.js';
 import type { RequestInfo } from '../auth/request-info.js';
 import { SessionService } from '../auth/session.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PharmacyPort, type PharmacyOrder } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { addDeletionJob, DELETION_QUEUE } from './account-deletion.processor.js';
 
 const ERASURE_DELAY_MS = 30 * 24 * 60 * 60 * 1000;
 const CLOSED_ORDERS: PharmacyOrder['status'][] = ['delivered', 'cancelled'];
@@ -21,7 +24,10 @@ export interface DeletionSummary {
 
 @Injectable()
 export class AccountDeletionService {
+  private readonly logger = new Logger(AccountDeletionService.name);
+
   constructor(
+    @InjectQueue(DELETION_QUEUE) private readonly queue: Queue,
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
@@ -75,18 +81,20 @@ export class AccountDeletionService {
 
   /**
    * Closes the account at once: no more sign-ins, every device signed out, every profile unlinked.
-   * The app data is erased after the returned date. Hospital records are not touched.
+   * A job cancels and refunds bookings and orders right after this, so that it also works while the
+   * hospital system is down. The app data is erased after the returned date. Hospital records are
+   * not touched.
    */
   async request(accountId: string, info: RequestInfo): Promise<{ erasedAfter: string }> {
     const now = new Date();
     const dueAt = new Date(now.getTime() + ERASURE_DELAY_MS);
-    await this.prisma.$transaction(async (tx) => {
+    const requestId = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.account.updateMany({
         where: { id: accountId, status: 'ACTIVE' },
         data: { status: 'DISABLED', disabledAt: now },
       });
       // The same request arrived twice, and the first one has done the work.
-      if (count === 0) return;
+      if (count === 0) return null;
       await this.sessions.endAll(tx, accountId, 'ACCOUNT_DELETED');
       await tx.profileLink.updateMany({
         where: { accountId, endedAt: null },
@@ -102,7 +110,14 @@ export class AccountDeletionService {
         },
         tx,
       );
+      return request.id;
     });
+    if (requestId) {
+      // Not awaited: the account is closed already, and the hourly sweep finds what is missed here.
+      addDeletionJob(this.queue, 'settle', requestId).catch((error: unknown) => {
+        this.logger.error({ requestId, err: error }, 'Could not queue the cancellations');
+      });
+    }
     return { erasedAfter: dueAt.toISOString() };
   }
 }

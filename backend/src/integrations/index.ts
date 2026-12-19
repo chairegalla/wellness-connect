@@ -9,4 +9,5 @@ export * from './ports/pharmacy.port.js';
 export * from './ports/push.port.js';
 export * from './ports/records.port.js';
 export * from './ports/scheduling.port.js';
+export * from './ports/sms.port.js';
 export * from './ports/video.port.js';

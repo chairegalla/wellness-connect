@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { OtpSender } from '../ports/otp.port.js';
 import type { PushSender } from '../ports/push.port.js';
+import type { SmsSender } from '../ports/sms.port.js';
 import type { Setup } from './helpers.js';
 
 export interface OtpContractSetup {
@@ -22,6 +23,24 @@ export function describeOtpContract(label: string, setup: Setup<OtpContractSetup
         code: '482913',
         purpose: 'sign-in',
       });
+
+      expect(result.messageId).toBeTruthy();
+    });
+  });
+}
+
+export interface SmsContractSetup {
+  adapter: SmsSender;
+  /** A number that can receive test SMS. */
+  mobile: string;
+}
+
+export function describeSmsContract(label: string, setup: Setup<SmsContractSetup>): void {
+  describe(`SmsSender contract: ${label}`, () => {
+    it.each(['refund-started', 'refund-delayed'] as const)('sends %s', async (template) => {
+      const { adapter, mobile } = await setup();
+
+      const result = await adapter.send({ mobile, template, values: { amount: '800.00' } });
 
       expect(result.messageId).toBeTruthy();
     });

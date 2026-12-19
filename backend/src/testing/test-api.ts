@@ -14,6 +14,8 @@ import { PrismaService } from '../database/prisma.service.js';
 import { PORT_REGISTRY } from '../integrations/adapter-registry.js';
 import { IntegrationsModule } from '../integrations/integrations.module.js';
 import { MockOtpAdapter } from '../integrations/mock/mock-otp.adapter.js';
+import { MockSmsAdapter } from '../integrations/mock/mock-sms.adapter.js';
+import { JobsModule } from '../jobs/jobs.module.js';
 import { RedisModule } from '../redis/redis.module.js';
 import { RedisService } from '../redis/redis.service.js';
 
@@ -47,6 +49,7 @@ export class TestApi {
         DatabaseModule,
         RedisModule,
         AuditModule,
+        JobsModule,
         IntegrationsModule.forRoot({}),
         AuthModule,
         ...features,
@@ -74,6 +77,8 @@ export class TestApi {
 
   /** Empties the database and Redis. Patients created in the mock hospital system stay there. */
   async reset(): Promise<void> {
+    await this.prisma.refund.deleteMany();
+    await this.prisma.paymentAttempt.deleteMany();
     await this.prisma.dataRequest.deleteMany();
     await this.prisma.account.deleteMany();
     await this.prisma.profile.deleteMany();
@@ -85,6 +90,11 @@ export class TestApi {
     const call = request(this.app.getHttpServer())[method](`/v1/${path}`);
     if (accessToken) call.set('Authorization', `Bearer ${accessToken}`);
     return body ? call.send(body) : call;
+  }
+
+  /** The service messages sent by SMS, without the codes. */
+  get texts() {
+    return this.app.get(MockSmsAdapter).sent;
   }
 
   /** The code in the last SMS. */

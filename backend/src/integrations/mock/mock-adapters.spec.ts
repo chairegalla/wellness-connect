@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeBillingContract } from '../contracts/billing.contract.js';
 import { describeHisPatientContract } from '../contracts/his-patient.contract.js';
 import { describeInsuranceContract } from '../contracts/insurance.contract.js';
-import { describeOtpContract, describePushContract } from '../contracts/messaging.contract.js';
+import {
+  describeOtpContract,
+  describePushContract,
+  describeSmsContract,
+} from '../contracts/messaging.contract.js';
 import { describePaymentGatewayContract } from '../contracts/payment-gateway.contract.js';
 import { describePharmacyContract } from '../contracts/pharmacy.contract.js';
 import { describeRecordsContract } from '../contracts/records.contract.js';
@@ -32,6 +36,7 @@ import { MockPharmacyAdapter } from './mock-pharmacy.adapter.js';
 import { MockPushAdapter } from './mock-push.adapter.js';
 import { MockRecordsAdapter } from './mock-records.adapter.js';
 import { MockSchedulingAdapter } from './mock-scheduling.adapter.js';
+import { MockSmsAdapter } from './mock-sms.adapter.js';
 import { MockVideoAdapter } from './mock-video.adapter.js';
 
 const lakshmi = buildPatients(new Date()).find((patient) => patient.patientId === PATIENT.lakshmi)!;
@@ -102,6 +107,8 @@ describePaymentGatewayContract('mock', () => {
 describeVideoContract('mock', () => ({ adapter: new MockVideoAdapter() }));
 
 describeOtpContract('mock', () => ({ adapter: new MockOtpAdapter(), mobile: lakshmi.mobile }));
+
+describeSmsContract('mock', () => ({ adapter: new MockSmsAdapter(), mobile: lakshmi.mobile }));
 
 describePushContract('mock', () => ({
   adapter: new MockPushAdapter(),

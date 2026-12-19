@@ -39,7 +39,7 @@ A single API service that the app calls (`/v1/...`, JSON over HTTPS). It owns ap
 - *Alternative:* serverless functions. They were considered, but long-lived webhook handling, job scheduling and adapter connection pools are simpler in one service.
 
 ### 4. Ports and adapters for external systems
-Each external dependency sits behind an interface: `HisPatientPort`, `SchedulingPort`, `RecordsPort`, `BillingPort`, `PharmacyPort`, `InsurancePort`, `PaymentGateway`, `VideoProvider`, `OtpSender` and `PushSender`. Each port has a **mock adapter**, seeded with realistic fixture data, and a production adapter. A config setting chooses the adapter for each port. This allows work to proceed before HIS access exists and supports contract tests.
+Each external dependency sits behind an interface: `HisPatientPort`, `SchedulingPort`, `RecordsPort`, `BillingPort`, `PharmacyPort`, `InsurancePort`, `PaymentGateway`, `VideoProvider`, `OtpSender`, `SmsSender` and `PushSender`. Each port has a **mock adapter**, seeded with realistic fixture data, and a production adapter. A config setting chooses the adapter for each port. This allows work to proceed before HIS access exists and supports contract tests.
 
 ### 5. Authentication
 - OTP over SMS through `OtpSender`. OTPs are hashed and expire after 5 minutes. The attempt limits are those set in the patient-accounts spec.

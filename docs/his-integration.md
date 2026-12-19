@@ -17,6 +17,7 @@ The backend never talks to an outside system directly. Each one sits behind a po
 | `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds             |
 | `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                      |
 | `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                |
+| `SmsSender`      | `SMS_ADAPTER`             | Service messages by SMS, such as refund updates  |
 | `PushSender`     | `PUSH_ADAPTER`            | Push notifications                               |
 
 The mock data is in `backend/src/integrations/mock/fixtures/`. It is made up, and its dates move with today's date. Changes made while the backend runs, such as a booking, are kept in memory and reset when it restarts.
