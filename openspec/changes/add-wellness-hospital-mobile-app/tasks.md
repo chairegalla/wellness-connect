@@ -24,7 +24,7 @@
 - [x] 3.3 Backend: profile read and update (allergies, blood group, emergency contact), mobile number change with OTP re-verification, and an account deletion request; verify with integration tests
 - [x] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
 - [x] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check
-- [ ] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
+- [x] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
 - [ ] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job
 - [ ] 3.8 Backend and mobile: consents screen with withdrawal (withdrawing a required consent leads to deletion), and the data export request, 72-hour export job, OTP check before download and 7-day signed link; verify with integration tests and a screen test of the consents list
 

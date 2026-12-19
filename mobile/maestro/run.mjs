@@ -4,7 +4,8 @@
 // Before running it:
 //   1. Start PostgreSQL and Redis (`docker compose up -d --wait`) and an emulator with Expo Go.
 //   2. Start the app: EXPO_PUBLIC_API_URL=http://127.0.0.1:3000 npx expo start --port 8082
-//   3. Stop any backend of your own, because this uses port 3000.
+//   3. Close the app in the emulator if it is open, or it may keep running older code.
+//   4. Stop any backend of your own, because this uses port 3000.
 /* global fetch */
 import { spawn, spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';

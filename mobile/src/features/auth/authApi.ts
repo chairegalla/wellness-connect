@@ -10,7 +10,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { apiCommand, errorCode, publicRequest } from '@/lib/api';
 import { getDevice } from '@/lib/device';
-import { useSessionStore } from '@/store/session';
+import { useSessionStore, type EndReason } from '@/store/session';
 import { useRegistrationStore, type Details } from './registration';
 import { parseDate } from './validation';
 
@@ -90,7 +90,7 @@ export async function register(
 }
 
 /** Signs out on the server if it can be reached, and always removes the session from the phone. */
-export async function signOut(reason?: 'expired'): Promise<void> {
+export async function signOut(reason?: EndReason): Promise<void> {
   try {
     await apiCommand('/v1/auth/sign-out', { method: 'POST', timeoutMs: SIGN_OUT_TIMEOUT_MS });
   } catch {

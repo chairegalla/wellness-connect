@@ -106,7 +106,10 @@ describe('the PIN', () => {
     await restartApp();
     for (let attempt = 0; attempt < 5; attempt++) await lock().unlockWithPin('9999');
     await nextTick();
-    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', expired: true });
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedOut',
+      endedBecause: 'expired',
+    });
     expect([...stored.keys()]).toEqual([]);
   });
 

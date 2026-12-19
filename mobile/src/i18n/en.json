@@ -10,12 +10,12 @@
     "home": "Your next appointment, bills, new reports and today's doses will appear here.",
     "appointments": "Book, reschedule and cancel visits across all branches.",
     "records": "Lab reports, prescriptions and visit history from every branch.",
-    "pharmacy": "Order medicines for pickup or home delivery.",
-    "profile": "Your details, family members, insurance and privacy settings."
+    "pharmacy": "Order medicines for pickup or home delivery."
   },
   "common": {
     "continue": "Continue",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "loading": "Loading…"
   },
   "emergency": {
     "call": "Emergency call",
@@ -30,7 +30,8 @@
     "mobilePlaceholder": "10-digit number",
     "mobileInvalid": "Enter a 10-digit Indian mobile number.",
     "otpNote": "We will send a one-time password (OTP) by SMS.",
-    "expired": "You have been signed out to keep your account safe. Sign in again to continue."
+    "expired": "You have been signed out to keep your account safe. Sign in again to continue.",
+    "deleted": "Your account is closed. Your app data will be erased after 30 days. Your hospital records are kept as the law requires."
   },
   "verify": {
     "title": "Verify your number",
@@ -106,7 +107,9 @@
     "RECORD_NEEDS_REVIEW": "We could not match you to one hospital record. Please contact the hospital to finish registering.",
     "BRANCH_NOT_FOUND": "That branch is no longer available. Go back and choose another one.",
     "HOSPITAL_UNAVAILABLE": "The hospital's system is not available right now. Please try again in a few minutes.",
-    "INVALID_REQUEST": "Some details are not valid. Go back and check them."
+    "INVALID_REQUEST": "Some details are not valid. Please check them.",
+    "SAME_MOBILE": "This is already your mobile number.",
+    "MOBILE_IN_USE": "Another account already uses this number. Use a different one."
   },
   "lock": {
     "title": "Welcome back",
@@ -132,5 +135,73 @@
     "prompt": "Confirm your fingerprint or face",
     "cancel": "Cancel",
     "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN."
+  },
+  "profile": {
+    "hospitalId": "Hospital ID: {{id}}",
+    "notAdded": "Not added",
+    "mobile": "Mobile number",
+    "email": "Email",
+    "address": "Address",
+    "bloodGroup": "Blood group",
+    "allergies": "Allergies",
+    "emergencyContact": "Emergency contact",
+    "contact": "{{name}} ({{relationship}}), {{mobile}}",
+    "edit": "Edit my details",
+    "changeMobile": "Change mobile number",
+    "deleteAccount": "Delete my account",
+    "fromHospital": "Your name, date of birth and gender come from your hospital record. Ask the hospital to correct them."
+  },
+  "editProfile": {
+    "title": "My details",
+    "email": "Email",
+    "emailInvalid": "Enter a valid email address.",
+    "address": "Address",
+    "bloodGroup": "Blood group",
+    "unknown": "Not known",
+    "allergies": "Allergies",
+    "noAllergies": "No allergies added.",
+    "newAllergy": "Add an allergy",
+    "newAllergyHint": "Such as penicillin or peanuts",
+    "addAllergy": "Add",
+    "removeAllergy": "Remove {{name}}",
+    "tooManyAllergies": "You can add up to 50 allergies.",
+    "emergencyContact": "Emergency contact",
+    "contactHelp": "Who we should call in an emergency. Leave all three empty if you don't want to add anyone.",
+    "contactName": "Contact's name",
+    "contactMobile": "Contact's mobile number",
+    "contactMobileHint": "Start with + for a number outside India",
+    "contactRelationship": "Relationship to you",
+    "contactRelationshipHint": "Such as wife, son or friend",
+    "contactIncomplete": "Fill this in, or clear all three contact fields.",
+    "contactMobileInvalid": "Enter a 10-digit Indian mobile number, or a number with its country code, such as +1.",
+    "save": "Save"
+  },
+  "changeMobile": {
+    "title": "Change mobile number",
+    "current": "Your current number is {{mobile}}.",
+    "intro": "We will send a code to the new number. Once you enter it, you sign in with that number.",
+    "newMobile": "New mobile number",
+    "sendCode": "Send code",
+    "submit": "Change my number",
+    "useAnother": "Use a different number"
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "warning": "This will sign you out on every phone and close your app account.",
+    "loading": "Checking your appointments and orders…",
+    "whatHappens": "What will happen",
+    "nothingAffected": "You have no upcoming appointments, open pharmacy orders or family members in the app.",
+    "appointments_one": "{{count}} upcoming appointment will be cancelled",
+    "appointments_other": "{{count}} upcoming appointments will be cancelled",
+    "orders_one": "{{count}} open pharmacy order will be cancelled",
+    "orders_other": "{{count}} open pharmacy orders will be cancelled",
+    "family_one": "{{count}} family member will be unlinked from your account",
+    "family_other": "{{count}} family members will be unlinked from your account",
+    "video": "Video consultation",
+    "order": "Order {{id}}, placed on {{date}}",
+    "refunds": "Prepaid amounts are refunded under the usual cancellation rules. We will send you the refund status by SMS.",
+    "kept": "Your hospital medical records are kept as the law requires. Your app data is erased after 30 days.",
+    "understand": "I understand that this cannot be undone",
+    "submit": "Delete my account"
   }
 }

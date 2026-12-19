@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
@@ -15,6 +16,7 @@ import { useSessionStore } from '@/store/session';
 startMonitoring();
 
 export default function RootLayout() {
+  const { t } = useTranslation();
   const [queryClient] = useState(createQueryClient);
   const status = useSessionStore((state) => state.status);
   const hasFoundRecord = useSessionStore((state) => state.foundRecord !== null);
@@ -50,9 +52,21 @@ export default function RootLayout() {
       {isLoading || (isLocked && !hasOpened) ? null : (
         // Hidden rather than removed, so that the patient returns to where they were.
         <View style={isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="edit-profile"
+                options={{ headerShown: true, title: t('editProfile.title') }}
+              />
+              <Stack.Screen
+                name="change-mobile"
+                options={{ headerShown: true, title: t('changeMobile.title') }}
+              />
+              <Stack.Screen
+                name="delete-account"
+                options={{ headerShown: true, title: t('deleteAccount.title') }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={isSignedIn && hasFoundRecord}>
               <Stack.Screen name="record-found" />

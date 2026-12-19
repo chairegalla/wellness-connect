@@ -87,7 +87,10 @@ describe('signed-in requests', () => {
       'POST /v1/auth/refresh': { status: 401, body: { code: 'SESSION_ENDED' } },
     });
     await expect(apiRequest('/a', schema)).rejects.toMatchObject({ status: 401 });
-    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', expired: true });
+    expect(useSessionStore.getState()).toMatchObject({
+      status: 'signedOut',
+      endedBecause: 'expired',
+    });
     expect(savedSession()).toBeNull();
   });
 
@@ -110,7 +113,7 @@ describe('signed-in requests', () => {
       },
     });
     await expect(apiRequest('/a', schema)).rejects.toBeInstanceOf(ApiError);
-    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', expired: false });
+    expect(useSessionStore.getState()).toMatchObject({ status: 'signedOut', endedBecause: null });
     expect(savedSession()).toBeNull();
   });
 

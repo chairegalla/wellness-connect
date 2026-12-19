@@ -1,0 +1,80 @@
+# Accounts and signing in
+
+How a patient registers, signs in, stays signed in, changes their account and closes it. The requirements are in the `patient-accounts` and `security-privacy` specs.
+
+There are no passwords. A patient proves that a mobile number is theirs by entering a 6-digit code sent to it by SMS. Only Indian (+91) numbers can have an account, and account holders must be 18 or older.
+
+## Registering and signing in
+
+Both start the same way, because the app does not know yet whether the number has an account.
+
+```mermaid
+sequenceDiagram
+  participant App
+  participant API
+  App->>API: POST /v1/auth/otp/request (mobile)
+  API-->>App: SMS with a 6-digit code
+  App->>API: POST /v1/auth/otp/verify (mobile, code)
+  API-->>App: verification token
+  App->>API: POST /v1/auth/sign-in (verification token, device)
+  alt The number has an account
+    API-->>App: access and refresh tokens
+  else ACCOUNT_NOT_FOUND
+    App->>App: asks for details and consent
+    App->>API: POST /v1/auth/register (verification token, details, accepted versions)
+    API-->>App: access and refresh tokens
+  end
+  App->>App: the patient chooses a PIN
+```
+
+- **Codes** work for 5 minutes. After 5 wrong codes the number is locked for 15 minutes, even if a new code is sent. Limits on how often a code can be requested are not built yet (task 15.5).
+- **The verification token** works once, within 15 minutes. If signing in or registering fails, it can be used again, so the patient needs no second SMS.
+- **Registering** records the accepted versions of the terms and the privacy policy. They are set by `POLICY_VERSIONS` in `backend/src/auth/account.service.ts`.
+- **Hospital records** are matched by mobile number and date of birth. One match is linked, and the app shows it to the patient. No match creates a new patient at the branch they chose, or at the main branch. Anything unclear stops with `RECORD_NEEDS_REVIEW`, because linking the wrong record would show someone else's data.
+
+## Staying signed in
+
+| Token         | Lasts                         | Notes                                                                     |
+| ------------- | ----------------------------- | ------------------------------------------------------------------------- |
+| Access token  | 15 minutes                    | Sent with every request. The session behind it is checked every time.     |
+| Refresh token | 30 days from its last renewal | Works once: each use returns a new one. Only its hash is in the database. |
+
+Every route needs a session unless it is marked `@Public()`.
+
+When the API answers 401, the app exchanges the refresh token and repeats the request once. Requests that fail together share one exchange. A refresh token that is used twice may have been stolen, so **every** session of the account ends. A lost connection never signs anyone out.
+
+On the phone the tokens are kept in the encrypted storage of the operating system. Patient data is only kept in memory. All of it is cleared when the session ends.
+
+## The app lock
+
+Every new session starts with choosing a 4-digit PIN. Fingerprint or face unlock is optional, and the PIN keeps working beside it.
+
+- The app locks at every fresh start, and after more than 5 minutes in the background.
+- Five wrong PINs sign the patient out. Restarting the app gives no extra tries.
+- The PIN is checked on the phone. The API does not know about it yet. Asking for it again before sensitive actions is task 15.4.
+
+## Account changes
+
+| Action                | Route                                                        | Notes                                                                                                                           |
+| --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| See or edit a profile | `GET` and `PATCH /v1/profile`                                | The app sends only what changed. Name, date of birth and gender belong to the hospital record and cannot be changed in the app. |
+| Change mobile number  | `POST /v1/account/mobile/request-code`, `/v1/account/mobile` | The code goes to the **new** number. Other sessions stay signed in.                                                             |
+| Sign out              | `POST /v1/auth/sign-out`                                     | Ends this session at once. Without a connection, the phone still forgets it.                                                    |
+| Delete the account    | `GET`, then `POST /v1/account/deletion`                      | See below.                                                                                                                      |
+
+**Deleting an account.** The app first lists the upcoming appointments, open pharmacy orders and family members that are affected. It cannot be confirmed before that list has loaded. Confirming closes the account, signs out every phone and unlinks every family member at once. Hospital records are kept.
+
+> **Not built yet (task 3.7):** cancelling those appointments and orders, starting refunds, and erasing the app data after 30 days. The app already tells patients that this happens, so task 3.7 must be finished before the first release.
+
+## Trying it locally
+
+With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an SMS. The [README](../README.md) explains how to start everything.
+
+| What                                  | Where                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| API: codes, accounts, sessions        | `backend/src/auth/`                                                   |
+| API: profile, mobile number, deletion | `backend/src/profile/`                                                |
+| App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`         |
+| App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                |
+| App: lock                             | `mobile/src/features/lock/`                                           |
+| Response formats shared by both       | `packages/contracts/src/auth.ts`, `packages/contracts/src/profile.ts` |

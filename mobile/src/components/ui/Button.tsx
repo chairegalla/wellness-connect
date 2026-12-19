@@ -25,7 +25,7 @@ export function Button({ label, onPress, variant = 'primary', disabled, busy, hi
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        variant !== 'link' && { borderWidth: 1, borderColor: color },
+        variant !== 'link' && { borderWidth: 1, borderColor: disabled ? colors.disabled : color },
         isFilled && { backgroundColor: colors.accent, borderColor: colors.accent },
         isFilled && disabled && { backgroundColor: colors.disabled, borderColor: colors.disabled },
         pressed && styles.pressed,
