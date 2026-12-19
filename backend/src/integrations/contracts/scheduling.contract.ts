@@ -7,7 +7,6 @@ export interface SchedulingContractSetup {
   patientId: string;
   /** A doctor with at least two free slots between `from` and `to`. */
   doctorId: string;
-  specialty: string;
   from: string;
   to: string;
 }
@@ -40,21 +39,33 @@ export function describeSchedulingContract(
       return ctx.adapter.confirmHold(hold.holdId);
     }
 
-    it('lists branches with an emergency number', async () => {
+    it('lists branches with an emergency number, departments and a valid map location', async () => {
       const branches = await ctx.adapter.listBranches();
 
       expect(branches.length).toBeGreaterThan(0);
       for (const branch of branches) {
         expect(branch.branchId).toBeTruthy();
         expect(branch.emergencyPhone).toMatch(/^\+\d+$/);
+        expect(branch.departments.length).toBeGreaterThan(0);
+        if (branch.mapLocation) {
+          // All branches are in India. This also catches a swapped latitude and longitude.
+          expect(branch.mapLocation.latitude).toBeGreaterThan(6);
+          expect(branch.mapLocation.latitude).toBeLessThan(38);
+          expect(branch.mapLocation.longitude).toBeGreaterThan(68);
+          expect(branch.mapLocation.longitude).toBeLessThan(98);
+        }
       }
     });
 
-    it('filters doctors by specialty', async () => {
-      const doctors = await ctx.adapter.searchDoctors({ specialty: ctx.specialty });
+    it('lists the doctors, each with a fee at every branch where they work', async () => {
+      const doctors = await ctx.adapter.listDoctors();
 
       expect(doctors.map((doctor) => doctor.doctorId)).toContain(ctx.doctorId);
-      expect(doctors.every((doctor) => doctor.specialty === ctx.specialty)).toBe(true);
+      for (const doctor of doctors) {
+        expect(doctor.specialty).toBeTruthy();
+        expect(new Set(doctor.fees.map((fee) => fee.branchId))).toEqual(new Set(doctor.branchIds));
+        if (doctor.photoUrl) expect(doctor.photoUrl).toMatch(/^https:\/\//);
+      }
     });
 
     it('returns a doctor by ID, and null for an unknown ID', async () => {
@@ -79,6 +90,16 @@ export function describeSchedulingContract(
           expect(Date.parse(slot.startsAt)).toBeGreaterThanOrEqual(Date.parse(previous.startsAt));
         }
       });
+    });
+
+    it('finds the next slot at the given places, and leaves out a doctor without one', async () => {
+      const { doctorId, from, to } = ctx;
+      const { branchId, mode } = freeSlot(0);
+      const next = (places: { branchId: string; mode: typeof mode }[]) =>
+        ctx.adapter.listNextSlots({ doctors: [{ doctorId, places }], from, to });
+
+      await expect(next([{ branchId, mode }])).resolves.toEqual([freeSlot(0)]);
+      await expect(next([{ branchId: 'BR-DOES-NOT-EXIST', mode }])).resolves.toEqual([]);
     });
 
     it('holds a slot, refuses a second hold, and frees it again on release', async () => {

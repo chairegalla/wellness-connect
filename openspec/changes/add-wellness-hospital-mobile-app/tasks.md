@@ -37,7 +37,7 @@
 
 ## 5. Doctor directory (spec: doctor-directory)
 
-- [ ] 5.1 Backend: doctor search (name, specialty, symptom keyword), filters, doctor profile with 14-day slots, and the branch list; verify with integration tests for each filter and for the no-results suggestions
+- [x] 5.1 Backend: doctor search (name, specialty, symptom keyword), filters, doctor profile with 14-day slots, and the branch list; verify with integration tests for each filter and for the no-results suggestions
 - [ ] 5.2 Mobile: search screen with a filter sheet, doctor profile, and branch list with a link to the maps app; verify with screen tests and a Maestro search flow
 
 ## 6. Appointment booking (spec: appointment-booking)

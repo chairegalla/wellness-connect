@@ -3,6 +3,7 @@ import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BranchesModule } from './branches/branches.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { DoctorsModule } from './doctors/doctors.module.js';
 import { FamilyModule } from './family/family.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
@@ -28,6 +29,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     FamilyModule,
     PrivacyModule,
     BranchesModule,
+    DoctorsModule,
   ],
 })
 export class AppModule {}

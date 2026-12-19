@@ -48,6 +48,20 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 10. Are pharmacy stock, orders, insurance and claims in the HIS, or in separate systems?
 11. The hospital's website already takes bookings, including video consultations. Its pages mention a Frappe system that supplies the branch list. Does that system also hold doctors, slots and bookings, is it connected to the HIS, and can our backend use its API?
 12. When a patient changes their mobile number in the app, can we update it in the HIS? Otherwise the hospital keeps the old number, and a patient who registers again with the new one would not be matched to their record.
+13. For each doctor, can we get the gender, years of experience, languages, a photo (as an https address), and a fee for each branch and consultation type? Search, filters and the doctor profile need them.
+14. For each branch, can we get the departments and the exact map location (latitude and longitude)? Until we have the location, directions can only use the address.
+15. Can we ask for the next free slot of many doctors in one call? Without it, every doctor search needs one call per doctor.
+
+## Doctor search
+
+The backend reads all doctors from `SchedulingPort` for each search, and does the searching and filtering itself, so the HIS does not need a search of its own. Nothing is stored. The branch, consultation type and fee filters must all fit the same fee: a doctor with a cheap video consultation does not show up under in-person visits at that price.
+
+Symptoms and everyday words, such as "chest pain" or "sugar", are matched to specialties in `backend/src/doctors/doctor-terms.ts`. Two things have to happen before launch:
+
+- **The hospital's doctors review the list.** We wrote it ourselves. It decides which specialty a patient sees first.
+- **The specialty names are matched to the HIS.** A specialty that is spelt differently there is still found by name, but not by symptom.
+
+The list is in English only. Telugu and Hindi words find doctors only once they are added to it.
 
 ## Findings
 

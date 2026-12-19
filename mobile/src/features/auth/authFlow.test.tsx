@@ -20,7 +20,12 @@ type Routes = Parameters<typeof startFakeServer>[0];
 const BRANCHES = [
   { branchId: 'BR-1', name: 'Lal Bungalow', city: 'Ameerpet', address: 'a', phone: '1' },
   { branchId: 'BR-2', name: 'Kompally', city: 'Kompally', address: 'b', phone: '2' },
-].map((branch) => ({ ...branch, emergencyPhone: '+914000000108' }));
+].map((branch) => ({
+  ...branch,
+  emergencyPhone: '+914000000108',
+  mapLocation: null,
+  departments: ['Cardiology'],
+}));
 const NO_ACCOUNT = { status: 404, body: { code: 'ACCOUNT_NOT_FOUND' } };
 
 let server: ReturnType<typeof startFakeServer>;

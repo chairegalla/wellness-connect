@@ -5,6 +5,8 @@ import {
   consentListSchema,
   dataExportSchema,
   deletionSummarySchema,
+  doctorProfileSchema,
+  doctorSearchResultSchema,
   downloadLinkSchema,
   familyApprovalSchema,
   familyRequestSchema,
@@ -20,6 +22,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PHONE, TestApi } from './test-api.js';
 import { BranchesModule } from '../branches/branches.module.js';
+import { DoctorsModule } from '../doctors/doctors.module.js';
 import { FamilyModule } from '../family/family.module.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
@@ -33,7 +36,13 @@ describe('responses match the contracts shared with the app', () => {
   let api: TestApi;
 
   beforeAll(async () => {
-    api = await TestApi.start([BranchesModule, ProfileModule, PrivacyModule, FamilyModule]);
+    api = await TestApi.start([
+      BranchesModule,
+      DoctorsModule,
+      ProfileModule,
+      PrivacyModule,
+      FamilyModule,
+    ]);
   }, 180_000);
 
   afterAll(() => api?.stop());
@@ -98,6 +107,23 @@ describe('responses match the contracts shared with the app', () => {
     const { upcomingAppointments, openOrders } = deletionSummarySchema.parse(summary.body);
     expect(upcomingAppointments).not.toEqual([]);
     expect(openOrders).not.toEqual([]);
+  });
+
+  it('matches for a doctor search, with and without results, and a doctor profile', async () => {
+    const { accessToken } = await api.register({
+      mobile: '+919333300009',
+      dateOfBirth: '1990-01-15',
+    });
+    for (const text of ['Cardiology', 'zzz']) {
+      const found = await api.call('post', 'doctors/search', { text }, accessToken).expect(200);
+      const { doctors, suggestions } = doctorSearchResultSchema.parse(found.body);
+      expect([doctors.length > 0, suggestions.length > 0]).toEqual([
+        text !== 'zzz',
+        text === 'zzz',
+      ]);
+    }
+    const profile = await api.call('get', 'doctors/DR-004', undefined, accessToken).expect(200);
+    expect(doctorProfileSchema.parse(profile.body).slots).not.toEqual([]);
   });
 
   it('matches for the consents and a data export', async () => {
