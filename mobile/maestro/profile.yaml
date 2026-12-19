@@ -1,4 +1,4 @@
-# From the home screen: edits the profile, then deletes the account, so that no test patient stays.
+# From the home screen: edits the profile, downloads the data, then deletes the account, so that no test patient stays.
 appId: host.exp.exponent
 ---
 - tapOn: 'Profile, tab.*|Profile'
@@ -23,6 +23,47 @@ appId: host.exp.exponent
     visible: '.*Penicillin.*'
     timeout: 15000
 - takeScreenshot: profile
+- scrollUntilVisible:
+    element: 'Privacy and consents'
+- tapOn: 'Privacy and consents'
+- extendedWaitUntil:
+    visible: 'Withdraw Privacy policy'
+    timeout: 15000
+- tapOn: 'Health tips and offers.*'
+- extendedWaitUntil:
+    visible: 'Health tips and offers, Version.*'
+    timeout: 15000
+- tapOn: 'Withdraw Privacy policy'
+- assertVisible: 'You cannot use the app without this consent.*'
+- takeScreenshot: privacy
+- tapOn: 'Keep my consent'
+- scrollUntilVisible:
+    element: 'Download my data'
+- tapOn: 'Download my data'
+- tapOn: 'Ask for a copy'
+- extendedWaitUntil:
+    visible: 'Verify with a code and download'
+    timeout: 30000
+- takeScreenshot: export
+- tapOn: 'Verify with a code and download'
+- extendedWaitUntil:
+    visible: 'Enter the 6-digit code.*'
+    timeout: 15000
+- evalScript: ${output.code = http.get(CODE_URL).body}
+- tapOn: '6-digit code'
+- inputText: ${output.code}
+- tapOn: 'Download'
+- extendedWaitUntil:
+    notVisible: '6-digit code'
+    timeout: 15000
+- takeScreenshot: browser
+# The browser is in front now. Going back leads to the app, then to the profile.
+- repeat:
+    while:
+      notVisible: 'Hospital ID.*'
+    times: 5
+    commands:
+      - back
 - scrollUntilVisible:
     element: 'Delete my account'
 - tapOn: 'Delete my account'

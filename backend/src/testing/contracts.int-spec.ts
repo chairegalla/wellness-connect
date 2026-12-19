@@ -2,7 +2,10 @@ import {
   apiErrorSchema,
   BLOOD_GROUPS,
   branchListSchema,
+  consentListSchema,
+  dataExportSchema,
   deletionSummarySchema,
+  downloadLinkSchema,
   otpRequestedSchema,
   otpVerifiedSchema,
   policyVersionsSchema,
@@ -11,11 +14,12 @@ import {
   sessionTokensSchema,
   signedInSchema,
 } from '@wellness/contracts';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PHONE, TestApi } from './test-api.js';
 import { BranchesModule } from '../branches/branches.module.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
+import { PrivacyModule } from '../privacy/privacy.module.js';
 import { ProfileModule } from '../profile/profile.module.js';
 
 const PERSON = { mobile: '+919333300001', dateOfBirth: '1990-01-15' };
@@ -25,7 +29,7 @@ describe('responses match the contracts shared with the app', () => {
   let api: TestApi;
 
   beforeAll(async () => {
-    api = await TestApi.start([BranchesModule, ProfileModule]);
+    api = await TestApi.start([BranchesModule, ProfileModule, PrivacyModule]);
   }, 180_000);
 
   afterAll(() => api?.stop());
@@ -88,5 +92,34 @@ describe('responses match the contracts shared with the app', () => {
     const { upcomingAppointments, openOrders } = deletionSummarySchema.parse(summary.body);
     expect(upcomingAppointments).not.toEqual([]);
     expect(openOrders).not.toEqual([]);
+  });
+
+  it('matches for the consents and a data export', async () => {
+    const { accessToken } = await api.register({
+      mobile: '+919333300003',
+      dateOfBirth: '1990-01-15',
+    });
+    const consents = await api.call('get', 'account/consents', undefined, accessToken).expect(200);
+    expect(
+      consentListSchema
+        .parse(consents.body)
+        .map(({ type }) => type)
+        .sort(),
+    ).toEqual(['PRIVACY_POLICY', 'TERMS_OF_USE']);
+
+    const getExport = async () => {
+      const { body } = await api.call('get', 'account/export', undefined, accessToken).expect(200);
+      return dataExportSchema.parse(body).export;
+    };
+    await expect(getExport()).resolves.toBeNull();
+    const requested = await api.call('post', 'account/export', {}, accessToken).expect(202);
+    const { id } = dataExportSchema.parse(requested.body).export!;
+    await vi.waitFor(async () => expect((await getExport())!.status).toBe('ready'), 20_000);
+    const path = `account/export/${id}`;
+    const sent = await api.call('post', `${path}/request-code`, {}, accessToken).expect(202);
+    otpRequestedSchema.parse(sent.body);
+    const code = { code: api.lastCode() };
+    const link = await api.call('post', `${path}/download`, code, accessToken).expect(200);
+    downloadLinkSchema.parse(link.body);
   });
 });

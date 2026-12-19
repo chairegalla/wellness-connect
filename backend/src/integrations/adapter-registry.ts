@@ -1,5 +1,6 @@
 import type { Abstract, Type } from '@nestjs/common';
 import { MockBillingAdapter } from './mock/mock-billing.adapter.js';
+import { MockFileStorageAdapter } from './mock/mock-file-storage.adapter.js';
 import { MockHisPatientAdapter } from './mock/mock-his-patient.adapter.js';
 import { MockInsuranceAdapter } from './mock/mock-insurance.adapter.js';
 import { MockOtpAdapter } from './mock/mock-otp.adapter.js';
@@ -11,6 +12,7 @@ import { MockSchedulingAdapter } from './mock/mock-scheduling.adapter.js';
 import { MockSmsAdapter } from './mock/mock-sms.adapter.js';
 import { MockVideoAdapter } from './mock/mock-video.adapter.js';
 import { BillingPort } from './ports/billing.port.js';
+import { FileStorage } from './ports/file-storage.port.js';
 import { HisPatientPort } from './ports/his-patient.port.js';
 import { InsurancePort } from './ports/insurance.port.js';
 import { OtpSender } from './ports/otp.port.js';
@@ -56,6 +58,7 @@ export const PORT_REGISTRY = {
   otp: register(OtpSender, 'OTP_ADAPTER', { mock: MockOtpAdapter }),
   sms: register(SmsSender, 'SMS_ADAPTER', { mock: MockSmsAdapter }),
   push: register(PushSender, 'PUSH_ADAPTER', { mock: MockPushAdapter }),
+  fileStorage: register(FileStorage, 'FILE_STORAGE_ADAPTER', { mock: MockFileStorageAdapter }),
 } satisfies Record<string, PortRegistration>;
 
 export type PortName = keyof typeof PORT_REGISTRY;

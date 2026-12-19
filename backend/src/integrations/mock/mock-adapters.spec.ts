@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { describeBillingContract } from '../contracts/billing.contract.js';
+import { describeFileStorageContract } from '../contracts/file-storage.contract.js';
 import { describeHisPatientContract } from '../contracts/his-patient.contract.js';
 import { describeInsuranceContract } from '../contracts/insurance.contract.js';
 import {
@@ -28,6 +29,7 @@ import {
   buildSlots,
 } from './fixtures/index.js';
 import { MockBillingAdapter } from './mock-billing.adapter.js';
+import { MockFileStorageAdapter } from './mock-file-storage.adapter.js';
 import { MockHisPatientAdapter } from './mock-his-patient.adapter.js';
 import { MockInsuranceAdapter } from './mock-insurance.adapter.js';
 import { MockOtpAdapter } from './mock-otp.adapter.js';
@@ -115,6 +117,12 @@ describePushContract('mock', () => ({
   validToken: 'ExponentPushToken[valid-device]',
   invalidToken: 'invalid-uninstalled-device',
 }));
+
+describeFileStorageContract('mock', () => {
+  const adapter = new MockFileStorageAdapter();
+  const download = async (link: string) => adapter.open(link.split('/').at(-1)!)?.data ?? null;
+  return { adapter, download };
+});
 
 describe('seeded fixtures', () => {
   const now = new Date();

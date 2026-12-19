@@ -39,7 +39,7 @@ A single API service that the app calls (`/v1/...`, JSON over HTTPS). It owns ap
 - *Alternative:* serverless functions. They were considered, but long-lived webhook handling, job scheduling and adapter connection pools are simpler in one service.
 
 ### 4. Ports and adapters for external systems
-Each external dependency sits behind an interface: `HisPatientPort`, `SchedulingPort`, `RecordsPort`, `BillingPort`, `PharmacyPort`, `InsurancePort`, `PaymentGateway`, `VideoProvider`, `OtpSender`, `SmsSender` and `PushSender`. Each port has a **mock adapter**, seeded with realistic fixture data, and a production adapter. A config setting chooses the adapter for each port. This allows work to proceed before HIS access exists and supports contract tests.
+Each external dependency sits behind an interface: `HisPatientPort`, `SchedulingPort`, `RecordsPort`, `BillingPort`, `PharmacyPort`, `InsurancePort`, `PaymentGateway`, `VideoProvider`, `OtpSender`, `SmsSender`, `PushSender` and `FileStorage`. Each port has a **mock adapter**, seeded with realistic fixture data, and a production adapter. A config setting chooses the adapter for each port. This allows work to proceed before HIS access exists and supports contract tests.
 
 ### 5. Authentication
 - OTP over SMS through `OtpSender`. OTPs are hashed and expire after 5 minutes. The attempt limits are those set in the patient-accounts spec.
@@ -76,7 +76,7 @@ A public `GET /v1/app-config` endpoint returns the minimum supported and recomme
 Each report from `RecordsPort` carries a category. Categories on the configured sensitive list are returned without result values and with status "Awaiting doctor review" until the HIS reports a release flag set by the ordering doctor. If the HIS cannot provide a release flag (to confirm in task 2.5), the fallback is to keep sensitive reports out of the app entirely and show "Collect from your doctor".
 
 ### 14. Data rights jobs
-Data export and account deletion run as BullMQ jobs. Export builds a ZIP of JSON and PDF files in private object storage and serves it through a signed URL that expires after 7 days. Deletion disables the account at once, cancels upcoming bookings and open orders with refunds, removes family links, and a job 30 days later erases app-only data. Audit and payment ledger rows are kept for their legal retention period with the account reference pseudonymized.
+Data export and account deletion run as BullMQ jobs. Export builds a ZIP with a readable HTML page and the same data as JSON, in private object storage. The patient can download it for 7 days. Each download needs an OTP and gets its own signed URL that lasts 10 minutes, because anyone with the URL can open the file. Deletion disables the account at once, cancels upcoming bookings and open orders with refunds, removes family links, and a job 30 days later erases app-only data. Audit and payment ledger rows are kept for their legal retention period with the account reference pseudonymized.
 
 ### 15. Payments with partial amounts
 Because bills can be paid in part, the idempotency key is per payment attempt, not per bill, and the backend allows only one payment attempt in progress per bill at a time. This keeps the "no duplicate payment" rule from the bill-payments spec while allowing several partial payments.

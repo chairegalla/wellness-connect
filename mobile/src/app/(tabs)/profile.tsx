@@ -71,6 +71,11 @@ function Details({ profile }: { profile: Profile }) {
         label={t('profile.changeMobile')}
         onPress={() => router.push('/change-mobile')}
       />
+      <Button
+        variant="secondary"
+        label={t('profile.privacy')}
+        onPress={() => router.push('/privacy')}
+      />
       <Body muted>{t('profile.fromHospital')}</Body>
     </>
   );

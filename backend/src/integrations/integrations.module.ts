@@ -1,6 +1,8 @@
 import { Global, Logger, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
 import { PORT_REGISTRY } from './adapter-registry.js';
 import { selectAdapters, type Environment } from './adapter-selection.js';
+import { MockFileStorageAdapter } from './mock/mock-file-storage.adapter.js';
+import { MockFilesController } from './mock/mock-files.controller.js';
 import { tracePort } from '../telemetry/trace-port.js';
 
 /**
@@ -27,6 +29,9 @@ export class IntegrationsModule implements OnModuleInit {
 
     return {
       module: IntegrationsModule,
+      controllers: selections.some(({ adapter }) => adapter === MockFileStorageAdapter)
+        ? [MockFilesController]
+        : [],
       providers: [...selections.map(({ adapter }) => adapter), ...ports],
       exports: ports.map((provider) => provider.provide),
     };

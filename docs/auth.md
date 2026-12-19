@@ -76,6 +76,24 @@ Every step can be repeated. If the hospital system or the payment gateway is dow
 | `Refund refused: staff must handle it`             | The gateway will not refund this payment. Refund it by hand. The patient was told to expect contact. |
 | `Erasure is overdue: bookings are not settled yet` | Cancelling or refunding has failed for 30 days. Nothing is erased until it succeeds.                 |
 
+## Consents and the data export
+
+The routes are under `/v1/account`, and the code is in `backend/src/privacy/`.
+
+**Consents.** `GET consents` lists every consent the patient has given, with its version and dates. Giving a consent adds a row. Withdrawing it sets a date on that row, so the history stays. `PUT consents/promotions` gives or withdraws the consent to health tips and offers. The terms and the privacy policy are required, so withdrawing one of them means deleting the account: the app explains this and opens the deletion screen. A deletion withdraws every consent.
+
+**Data export.** A patient can ask for a copy of their data:
+
+1. `POST export` records the request. There is one copy at a time: while it is being prepared or can be downloaded, asking again returns the same one.
+2. A background job builds a ZIP with a page to read (`your-data.html`) and the same data as JSON. It covers the patient and their dependants, who are family members under 18 or without a mobile number of their own. Other adults can ask for their own copy.
+3. The patient gets an inbox entry and a push notification. Neither mentions health data.
+4. For every download, `POST export/:id/request-code` sends a code to the patient's number, and `POST export/:id/download` exchanges it for a link. The link works for 10 minutes, because anyone who has it can open the file.
+5. After 7 days the copy can no longer be downloaded, and the hourly sweep deletes the file. The sweep also deletes the files of closed accounts, and restarts exports whose job was lost.
+
+Files are kept through the `FileStorage` port. Its mock keeps them in memory, so a restart of the backend loses them, and the patient can then ask for a new copy. Amazon S3 comes with task 14.1.
+
+The log message `Data export is overdue` needs a person: the patient was promised a copy within 72 hours, and preparing it keeps failing. The failed job's own error says why.
+
 ## Trying it locally
 
 With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an SMS. The [README](../README.md) explains how to start everything.
@@ -84,7 +102,9 @@ With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an S
 | ------------------------------------- | --------------------------------------------------------------------- |
 | API: codes, accounts, sessions        | `backend/src/auth/`                                                   |
 | API: profile, mobile number, deletion | `backend/src/profile/`                                                |
+| API: consents, data export            | `backend/src/privacy/`                                                |
 | App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`         |
+| App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`      |
 | App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                |
 | App: lock                             | `mobile/src/features/lock/`                                           |
-| Response formats shared by both       | `packages/contracts/src/auth.ts`, `packages/contracts/src/profile.ts` |
+| Response formats shared by both       | `auth.ts`, `profile.ts` and `privacy.ts` in `packages/contracts/src/` |

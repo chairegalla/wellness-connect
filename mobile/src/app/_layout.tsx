@@ -64,6 +64,14 @@ export default function RootLayout() {
                 options={{ headerShown: true, title: t('changeMobile.title') }}
               />
               <Stack.Screen
+                name="privacy"
+                options={{ headerShown: true, title: t('privacy.title') }}
+              />
+              <Stack.Screen
+                name="download-data"
+                options={{ headerShown: true, title: t('downloadData.title') }}
+              />
+              <Stack.Screen
                 name="delete-account"
                 options={{ headerShown: true, title: t('deleteAccount.title') }}
               />
