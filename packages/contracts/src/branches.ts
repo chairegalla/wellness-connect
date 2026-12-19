@@ -7,6 +7,9 @@ export const branchSchema = z.object({
   address: z.string(),
   phone: z.string(),
   emergencyPhone: z.string(),
+  /** Null when the exact place is not known: look up the address in the maps app instead. */
+  mapLocation: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
+  departments: z.array(z.string()),
 });
 
 /** Response of GET /v1/branches. */

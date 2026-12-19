@@ -27,7 +27,16 @@ const PROFILE = {
   emergencyContact: null,
 };
 const NOTHING = { upcomingAppointments: [], openOrders: [], familyProfiles: [] };
-const BRANCH = { branchId: 'BR-1', name: 'Kompally', city: 'Kompally', address: 'a', phone: '1' };
+const BRANCH = {
+  branchId: 'BR-1',
+  name: 'Kompally',
+  city: 'Kompally',
+  address: 'a',
+  phone: '1',
+  emergencyPhone: '+914000000108',
+  mapLocation: null,
+  departments: ['Cardiology'],
+};
 
 let server: ReturnType<typeof startFakeServer>;
 
@@ -36,7 +45,7 @@ async function openProfile(routes: Routes = {}) {
   server = startFakeServer({
     'GET /v1/profile': { body: PROFILE },
     'GET /v1/account/deletion': { body: NOTHING },
-    'GET /v1/branches': { body: [{ ...BRANCH, emergencyPhone: '+914000000108' }] },
+    'GET /v1/branches': { body: [BRANCH] },
     'POST /v1/account/deletion': { status: 202, body: { erasedAfter: '2027-01-17T00:00:00Z' } },
     'POST /v1/account/mobile/request-code': { status: 202, body: { expiresInSeconds: 300 } },
     'POST /v1/account/mobile': { status: 204 },

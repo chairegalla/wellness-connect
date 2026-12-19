@@ -5,8 +5,8 @@ import {
   SchedulingPort,
   type Branch,
   type Doctor,
-  type DoctorSearch,
   type HisAppointment,
+  type NextSlotQuery,
   type Slot,
   type SlotHold,
   type SlotQuery,
@@ -34,18 +34,8 @@ export class MockSchedulingAdapter implements SchedulingPort {
     return [...this.branches.values()];
   }
 
-  async searchDoctors(search: DoctorSearch): Promise<Doctor[]> {
-    const text = search.text?.toLowerCase();
-    return [...this.doctors.values()].filter(
-      (doctor) =>
-        (!text ||
-          doctor.name.toLowerCase().includes(text) ||
-          doctor.specialty.toLowerCase().includes(text)) &&
-        (!search.specialty || doctor.specialty === search.specialty) &&
-        (!search.branchId || doctor.branchIds.includes(search.branchId)) &&
-        (!search.language || doctor.languages.includes(search.language)) &&
-        (!search.mode || doctor.fees.some((fee) => fee.mode === search.mode)),
-    );
+  async listDoctors(): Promise<Doctor[]> {
+    return [...this.doctors.values()];
   }
 
   async getDoctor(doctorId: string): Promise<Doctor | null> {
@@ -66,6 +56,18 @@ export class MockSchedulingAdapter implements SchedulingPort {
           !this.isTaken(slot.slotId),
       )
       .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+  }
+
+  async listNextSlots({ doctors, from, to }: NextSlotQuery): Promise<Slot[]> {
+    const next = await Promise.all(
+      doctors.map(async ({ doctorId, places }) => {
+        const slots = await this.listSlots({ doctorId, from, to });
+        return slots.find((slot) =>
+          places.some((place) => place.branchId === slot.branchId && place.mode === slot.mode),
+        );
+      }),
+    );
+    return next.filter((slot) => slot !== undefined);
   }
 
   async holdSlot(slotId: string, patientId: string): Promise<SlotHold> {

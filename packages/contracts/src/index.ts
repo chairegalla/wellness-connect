@@ -4,6 +4,7 @@ export const CONTRACTS_VERSION = '0.1.0';
 export * from './health';
 export * from './auth';
 export * from './branches';
+export * from './doctors';
 export * from './profile';
 export * from './privacy';
 export * from './family';

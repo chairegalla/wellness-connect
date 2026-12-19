@@ -14,7 +14,7 @@ export const BRANCH = {
   sangareddy: 'BR-SGR',
 } as const;
 
-export const BRANCHES: Branch[] = [
+const BRANCH_DETAILS: Omit<Branch, 'mapLocation' | 'departments'>[] = [
   {
     branchId: BRANCH.ameerpet,
     name: 'Wellness Hospitals - Ameerpet',
@@ -100,6 +100,8 @@ const QUALIFICATIONS: Record<string, string[]> = {
 type DoctorRow = [
   doctorId: string,
   name: string,
+  gender: Doctor['gender'],
+  experienceYears: number,
   specialty: string,
   /** The first branch is the doctor's main branch. */
   branchIds: string[],
@@ -119,43 +121,55 @@ const {
 
 // 10 specialties with three doctors each: 30 doctors, at least five at every branch.
 const DOCTOR_ROWS: DoctorRow[] = [
-  ['DR-001', 'Dr. Ananya Rao', 'General Medicine', [AMP, BEG], 600, true],
-  ['DR-002', 'Dr. Vikram Shetty', 'General Medicine', [BEG, LLN], 600, true],
-  ['DR-003', 'Dr. Meena Krishnan', 'General Medicine', [NZB], 500, true],
-  ['DR-004', 'Dr. Arjun Reddy', 'Cardiology', [AMP, HTP], 1200, true],
-  ['DR-005', 'Dr. Kavitha Nair', 'Cardiology', [KMP, SGR], 1200, false],
-  ['DR-006', 'Dr. Suresh Iyer', 'Cardiology', [SGR], 1100, true],
-  ['DR-007', 'Dr. Priya Sharma', 'Paediatrics', [AMP, LLN], 700, true],
-  ['DR-008', 'Dr. Rahul Hegde', 'Paediatrics', [BEG, LLN], 700, true],
-  ['DR-009', 'Dr. Lakshmi Subramanian', 'Paediatrics', [NZB], 650, false],
-  ['DR-010', 'Dr. Sneha Kulkarni', 'Obstetrics and Gynaecology', [AMP, HTP], 900, true],
-  ['DR-011', 'Dr. Deepa Gowda', 'Obstetrics and Gynaecology', [KMP], 900, false],
-  ['DR-012', 'Dr. Revathi Raman', 'Obstetrics and Gynaecology', [SGR], 850, true],
-  ['DR-013', 'Dr. Karthik Varma', 'Orthopaedics', [AMP, LLN], 1000, false],
-  ['DR-014', 'Dr. Manoj Patil', 'Orthopaedics', [BEG, LLN], 1000, false],
-  ['DR-015', 'Dr. Senthil Kumar', 'Orthopaedics', [NZB], 950, false],
-  ['DR-016', 'Dr. Nisha Agarwal', 'Dermatology', [AMP, HTP], 800, true],
-  ['DR-017', 'Dr. Pooja Menon', 'Dermatology', [KMP], 800, true],
-  ['DR-018', 'Dr. Divya Chandran', 'Dermatology', [SGR], 750, true],
-  ['DR-019', 'Dr. Ravi Teja', 'ENT', [AMP, LLN], 700, false],
-  ['DR-020', 'Dr. Shalini Bhat', 'ENT', [BEG], 700, false],
-  ['DR-021', 'Dr. Ganesh Murthy', 'ENT', [NZB, BEG], 650, false],
-  ['DR-022', 'Dr. Farah Siddiqui', 'Endocrinology', [AMP, HTP], 1100, true],
-  ['DR-023', 'Dr. Naveen Prasad', 'Endocrinology', [KMP], 1100, true],
-  ['DR-024', 'Dr. Aishwarya Venkatesh', 'Endocrinology', [SGR], 1000, true],
-  ['DR-025', 'Dr. Sanjay Gupta', 'Neurology', [AMP, NZB], 1300, true],
-  ['DR-026', 'Dr. Rohini Joshi', 'Neurology', [BEG], 1300, false],
-  ['DR-027', 'Dr. Prakash Pillai', 'Neurology', [NZB], 1200, false],
-  ['DR-028', 'Dr. Imran Khan', 'Pulmonology', [AMP, HTP], 900, true],
-  ['DR-029', 'Dr. Harish Rao', 'Pulmonology', [KMP], 900, true],
-  ['DR-030', 'Dr. Uma Sundaram', 'Pulmonology', [SGR], 850, false],
+  ['DR-001', 'Dr. Ananya Rao', 'female', 12, 'General Medicine', [AMP, BEG], 600, true],
+  ['DR-002', 'Dr. Vikram Shetty', 'male', 9, 'General Medicine', [BEG, LLN], 600, true],
+  ['DR-003', 'Dr. Meena Krishnan', 'female', 21, 'General Medicine', [NZB], 500, true],
+  ['DR-004', 'Dr. Arjun Reddy', 'male', 18, 'Cardiology', [AMP, HTP], 1200, true],
+  ['DR-005', 'Dr. Kavitha Nair', 'female', 14, 'Cardiology', [KMP, SGR], 1200, false],
+  ['DR-006', 'Dr. Suresh Iyer', 'male', 25, 'Cardiology', [SGR], 1100, true],
+  ['DR-007', 'Dr. Priya Sharma', 'female', 11, 'Paediatrics', [AMP, LLN], 700, true],
+  ['DR-008', 'Dr. Rahul Hegde', 'male', 7, 'Paediatrics', [BEG, LLN], 700, true],
+  ['DR-009', 'Dr. Lakshmi Subramanian', 'female', 16, 'Paediatrics', [NZB], 650, false],
+  [
+    'DR-010',
+    'Dr. Sneha Kulkarni',
+    'female',
+    13,
+    'Obstetrics and Gynaecology',
+    [AMP, HTP],
+    900,
+    true,
+  ],
+  ['DR-011', 'Dr. Deepa Gowda', 'female', 19, 'Obstetrics and Gynaecology', [KMP], 900, false],
+  ['DR-012', 'Dr. Revathi Raman', 'female', 8, 'Obstetrics and Gynaecology', [SGR], 850, true],
+  ['DR-013', 'Dr. Karthik Varma', 'male', 15, 'Orthopaedics', [AMP, LLN], 1000, false],
+  ['DR-014', 'Dr. Manoj Patil', 'male', 10, 'Orthopaedics', [BEG, LLN], 1000, false],
+  ['DR-015', 'Dr. Senthil Kumar', 'male', 22, 'Orthopaedics', [NZB], 950, false],
+  ['DR-016', 'Dr. Nisha Agarwal', 'female', 6, 'Dermatology', [AMP, HTP], 800, true],
+  ['DR-017', 'Dr. Pooja Menon', 'female', 12, 'Dermatology', [KMP], 800, true],
+  ['DR-018', 'Dr. Divya Chandran', 'female', 9, 'Dermatology', [SGR], 750, true],
+  ['DR-019', 'Dr. Ravi Teja', 'male', 17, 'ENT', [AMP, LLN], 700, false],
+  ['DR-020', 'Dr. Shalini Bhat', 'female', 14, 'ENT', [BEG], 700, false],
+  ['DR-021', 'Dr. Ganesh Murthy', 'male', 20, 'ENT', [NZB, BEG], 650, false],
+  ['DR-022', 'Dr. Farah Siddiqui', 'female', 13, 'Endocrinology', [AMP, HTP], 1100, true],
+  ['DR-023', 'Dr. Naveen Prasad', 'male', 8, 'Endocrinology', [KMP], 1100, true],
+  ['DR-024', 'Dr. Aishwarya Venkatesh', 'female', 11, 'Endocrinology', [SGR], 1000, true],
+  ['DR-025', 'Dr. Sanjay Gupta', 'male', 24, 'Neurology', [AMP, NZB], 1300, true],
+  ['DR-026', 'Dr. Rohini Joshi', 'female', 16, 'Neurology', [BEG], 1300, false],
+  ['DR-027', 'Dr. Prakash Pillai', 'male', 19, 'Neurology', [NZB], 1200, false],
+  ['DR-028', 'Dr. Imran Khan', 'male', 10, 'Pulmonology', [AMP, HTP], 900, true],
+  ['DR-029', 'Dr. Harish Rao', 'male', 15, 'Pulmonology', [KMP], 900, true],
+  ['DR-030', 'Dr. Uma Sundaram', 'female', 23, 'Pulmonology', [SGR], 850, false],
 ];
 
 /** A video consultation costs 80% of the in-person fee at the doctor's main branch. */
 const VIDEO_FEE_SHARE = 0.8;
 
 export const DOCTORS: Doctor[] = DOCTOR_ROWS.map(
-  ([doctorId, name, specialty, branchIds, feeRupees, offersVideo], index) => {
+  (
+    [doctorId, name, gender, experienceYears, specialty, branchIds, feeRupees, offersVideo],
+    index,
+  ) => {
     const mainBranch = branchIds[0] as string;
     const inPersonFees = branchIds.map((branchId) => ({
       branchId,
@@ -174,14 +188,33 @@ export const DOCTORS: Doctor[] = DOCTOR_ROWS.map(
     return {
       doctorId,
       name,
+      photoUrl: null,
+      gender,
       specialty,
       qualifications: QUALIFICATIONS[specialty] ?? ['MBBS'],
+      experienceYears,
       languages: DOCTOR_LANGUAGES[index % DOCTOR_LANGUAGES.length] ?? ['English'],
       branchIds,
       fees: [...inPersonFees, ...videoFees],
     };
   },
 );
+
+/**
+ * The map locations are left empty rather than made up: a wrong one would send a patient to the
+ * wrong place. A branch's departments are the specialties of the doctors who work there.
+ */
+export const BRANCHES: Branch[] = BRANCH_DETAILS.map((branch) => ({
+  ...branch,
+  mapLocation: null,
+  departments: [
+    ...new Set(
+      DOCTORS.filter((doctor) => doctor.branchIds.includes(branch.branchId)).map(
+        (doctor) => doctor.specialty,
+      ),
+    ),
+  ].sort(),
+}));
 
 export const SLOT_MINUTES = 15;
 export const SLOT_DAYS_AHEAD = 14;

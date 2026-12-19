@@ -9,6 +9,9 @@ export interface Branch {
   address: string;
   phone: string;
   emergencyPhone: string;
+  /** Null when the hospital has not given the exact place; the address is used instead. */
+  mapLocation: { latitude: number; longitude: number } | null;
+  departments: string[];
 }
 
 export interface DoctorFee {
@@ -20,19 +23,24 @@ export interface DoctorFee {
 export interface Doctor {
   doctorId: string;
   name: string;
+  /** An https address. Null when the hospital has no photo. */
+  photoUrl: string | null;
+  gender: 'female' | 'male' | 'other';
   specialty: string;
   qualifications: string[];
+  /** Null when the hospital has not recorded it. */
+  experienceYears: number | null;
   languages: string[];
   branchIds: string[];
+  /** One for each branch and consultation type the doctor offers. */
   fees: DoctorFee[];
 }
 
-export interface DoctorSearch {
-  text?: string;
-  specialty?: string;
-  branchId?: string;
-  language?: string;
-  mode?: ConsultationMode;
+/** The doctors to find the next slot for, each with the places that count. */
+export interface NextSlotQuery {
+  doctors: { doctorId: string; places: { branchId: string; mode: ConsultationMode }[] }[];
+  from: IsoDateTime;
+  to: IsoDateTime;
 }
 
 export interface SlotQuery {
@@ -82,11 +90,15 @@ export interface HisAppointment {
 export abstract class SchedulingPort {
   abstract listBranches(): Promise<Branch[]>;
 
-  abstract searchDoctors(search: DoctorSearch): Promise<Doctor[]>;
+  /** Every doctor who sees patients. The backend does the searching and filtering itself. */
+  abstract listDoctors(): Promise<Doctor[]>;
 
   abstract getDoctor(doctorId: string): Promise<Doctor | null>;
 
   abstract listSlots(query: SlotQuery): Promise<Slot[]>;
+
+  /** The earliest free slot of each doctor. Doctors without one are left out. */
+  abstract listNextSlots(query: NextSlotQuery): Promise<Slot[]>;
 
   /** Throws `CONFLICT` if the slot is already held or booked. */
   abstract holdSlot(slotId: string, patientId: string): Promise<SlotHold>;

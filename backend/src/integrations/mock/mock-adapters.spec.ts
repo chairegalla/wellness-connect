@@ -61,7 +61,6 @@ describeSchedulingContract('mock', () => {
     adapter: new MockSchedulingAdapter(),
     patientId: PATIENT.arun,
     doctorId: 'DR-002',
-    specialty: 'General Medicine',
     from: new Date(now).toISOString(),
     to: new Date(now + SLOT_DAYS_AHEAD * 24 * 60 * 60_000).toISOString(),
   };
