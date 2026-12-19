@@ -4,9 +4,18 @@ appId: host.exp.exponent
 ---
 - openLink: ${APP_URL}
 - extendedWaitUntil:
-    visible: 'Mobile number|Home'
+    visible: 'Mobile number|Home|Welcome back|Protect your health data'
     timeout: 120000
 # Start signed out, whatever an earlier run left behind.
+- runFlow:
+    when:
+      visible: 'Protect your health data'
+    file: choose-pin.yaml
+- runFlow:
+    when:
+      visible: 'Welcome back'
+    commands:
+      - tapOn: 'Forgot your PIN.*'
 - runFlow:
     when:
       visible: 'Home'
@@ -45,6 +54,8 @@ appId: host.exp.exponent
 - tapOn:
     text: 'Create account'
     enabled: true
+- runFlow:
+    file: choose-pin.yaml
 - extendedWaitUntil:
     visible: 'Your next appointment.*'
     timeout: 15000
@@ -53,6 +64,8 @@ appId: host.exp.exponent
 - tapOn: 'Sign out'
 - runFlow:
     file: verify-number.yaml
+- runFlow:
+    file: choose-pin.yaml
 - extendedWaitUntil:
     visible: 'Your next appointment.*'
     timeout: 15000

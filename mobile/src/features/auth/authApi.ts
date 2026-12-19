@@ -90,13 +90,13 @@ export async function register(
 }
 
 /** Signs out on the server if it can be reached, and always removes the session from the phone. */
-export async function signOut(): Promise<void> {
+export async function signOut(reason?: 'expired'): Promise<void> {
   try {
     await apiCommand('/v1/auth/sign-out', { method: 'POST', timeoutMs: SIGN_OUT_TIMEOUT_MS });
   } catch {
     // Without its tokens this phone can no longer use the session.
   }
-  await useSessionStore.getState().end();
+  await useSessionStore.getState().end(reason);
 }
 
 export function usePolicyVersions() {

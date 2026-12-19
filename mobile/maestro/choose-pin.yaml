@@ -1,0 +1,16 @@
+# Sets the app lock, which every new session needs.
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: 'Protect your health data'
+    timeout: 15000
+- tapOn: 'Choose a 4-digit PIN'
+- inputText: '2580'
+- tapOn: 'Enter the PIN again'
+- inputText: '2580'
+# Only on a phone with a fingerprint or face set up.
+- runFlow:
+    when:
+      visible: 'Use only the PIN'
+    commands:
+      - tapOn: 'Use only the PIN'
