@@ -9,7 +9,7 @@ import { PaymentGateway } from './ports/payment-gateway.port.js';
 const ALL_PORTS = Object.keys(PORT_REGISTRY) as PortName[];
 
 describe('adapter selection', () => {
-  it('covers all ten ports from design decision 4', () => {
+  it('covers all eleven ports from design decision 4', () => {
     expect(ALL_PORTS).toEqual([
       'hisPatient',
       'scheduling',
@@ -20,6 +20,7 @@ describe('adapter selection', () => {
       'paymentGateway',
       'video',
       'otp',
+      'sms',
       'push',
     ]);
   });

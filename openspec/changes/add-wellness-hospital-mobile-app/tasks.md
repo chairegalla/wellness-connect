@@ -25,7 +25,7 @@
 - [x] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
 - [x] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check
 - [x] 3.6 Mobile: profile screen with edit and delete-account actions; verify with screen tests, and document the auth flow in `docs/auth.md`
-- [ ] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job
+- [x] 3.7 Backend: account deletion side effects (cancel upcoming bookings and open orders with refunds, remove family links) and the 30-day erasure job that keeps audit and payment records with a pseudonymized account reference; verify with integration tests covering bookings, orders, shared family members and the erasure job
 - [ ] 3.8 Backend and mobile: consents screen with withdrawal (withdrawing a required consent leads to deletion), and the data export request, 72-hour export job, OTP check before download and 7-day signed link; verify with integration tests and a screen test of the consents list
 
 ## 4. Family profiles (spec: family-profiles)
@@ -42,7 +42,7 @@
 
 ## 6. Appointment booking (spec: appointment-booking)
 
-- [ ] 6.1 Backend: booking through `SchedulingPort` with slot-taken handling, a 10-minute hold for video slots with a release job, and listing upcoming and past appointments with status; verify with tests covering a booking race and hold expiry
+- [ ] 6.1 Backend: booking through `SchedulingPort` with slot-taken handling, saving the appointment ID on its payment (`PaymentAttempt.appointmentId`) so that a cancellation can refund it, a 10-minute hold for video slots with a release job, and listing upcoming and past appointments with status; verify with tests covering a booking race and hold expiry
 - [ ] 6.2 Backend: reschedule and cancel with the 2-hour cutoff, starting a refund for prepaid bookings, and reminder jobs at 24 hours and 2 hours; verify with tests on cutoff boundaries and reminder scheduling
 - [ ] 6.3 Mobile: slot picker, booking confirmation, appointments list, and reschedule and cancel flows; verify with screen tests and a Maestro booking flow
 - [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify on a physical device with a test push
@@ -52,7 +52,7 @@
 
 ## 7. Bill payments (spec: bill-payments)
 
-- [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling, a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
+- [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling (a payment that arrives after its booking or order was cancelled is refunded), a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
 - [ ] 7.2 Mobile: bills screens, gateway checkout, the "Payment processing" state, receipt download and refund status; verify with screen tests and a sandbox payment on a device
 - [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout; verify end to end that an unpaid hold is released and a paid hold is confirmed
 - [ ] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup

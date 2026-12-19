@@ -64,7 +64,17 @@ Every new session starts with choosing a 4-digit PIN. Fingerprint or face unlock
 
 **Deleting an account.** The app first lists the upcoming appointments, open pharmacy orders and family members that are affected. It cannot be confirmed before that list has loaded. Confirming closes the account, signs out every phone and unlinks every family member at once. Hospital records are kept.
 
-> **Not built yet (task 3.7):** cancelling those appointments and orders, starting refunds, and erasing the app data after 30 days. The app already tells patients that this happens, so task 3.7 must be finished before the first release.
+What follows runs as background jobs in `backend/src/profile/`:
+
+1. **Cancel and refund, right away.** Upcoming appointments and open pharmacy orders are cancelled, for the patient and for family members that no other account manages. Whatever was paid is refunded in full, except for appointments less than 2 hours after the request. An order that is already out for delivery goes ahead. The patient gets an SMS about the refund.
+2. **Erase, after 30 days.** The profile, medicines, dose logs, consents, sessions, push tokens and notifications are deleted. Payments, refunds and the audit log stay, as the law requires. They keep the account's random ID, which no longer leads to a person. A family member's profile stays while another account manages it, and the patient's own profile stays if they registered again.
+
+Every step can be repeated. If the hospital system or the payment gateway is down, the job tries again, and an hourly sweep restarts whatever is still open. Two error messages in the log need a person:
+
+| Log message                                        | What to do                                                                                           |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `Refund refused: staff must handle it`             | The gateway will not refund this payment. Refund it by hand. The patient was told to expect contact. |
+| `Erasure is overdue: bookings are not settled yet` | Cancelling or refunding has failed for 30 days. Nothing is erased until it succeeds.                 |
 
 ## Trying it locally
 

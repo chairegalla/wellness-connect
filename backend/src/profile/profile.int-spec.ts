@@ -248,7 +248,7 @@ describe('profile and account', () => {
         status: 'DISABLED',
         disabledAt: expect.any(Date),
         sessions: [{ endReason: 'ACCOUNT_DELETED' }],
-        dataRequests: [{ type: 'DELETION', status: 'PENDING' }],
+        dataRequests: [{ type: 'DELETION', completedAt: null }],
         profileLinks: [{ endReason: 'ACCOUNT_DELETED' }],
       });
       await expect(

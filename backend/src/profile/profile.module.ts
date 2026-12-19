@@ -1,15 +1,27 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { PaymentsModule } from '../payments/payments.module.js';
+import { AccountDeletionProcessor, DELETION_QUEUE } from './account-deletion.processor.js';
 import { AccountDeletionService } from './account-deletion.service.js';
 import { AccountController } from './account.controller.js';
+import { AccountErasureService } from './account-erasure.service.js';
+import { DeletionSettlementService } from './deletion-settlement.service.js';
 import { MobileChangeService } from './mobile-change.service.js';
 import { ProfileController } from './profile.controller.js';
 import { ProfileService } from './profile.service.js';
 
 /** The patient's own details, mobile number and account deletion. */
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, PaymentsModule, BullModule.registerQueue({ name: DELETION_QUEUE })],
   controllers: [ProfileController, AccountController],
-  providers: [ProfileService, MobileChangeService, AccountDeletionService],
+  providers: [
+    ProfileService,
+    MobileChangeService,
+    AccountDeletionService,
+    AccountDeletionProcessor,
+    DeletionSettlementService,
+    AccountErasureService,
+  ],
 })
 export class ProfileModule {}

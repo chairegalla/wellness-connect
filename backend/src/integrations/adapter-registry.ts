@@ -8,6 +8,7 @@ import { MockPharmacyAdapter } from './mock/mock-pharmacy.adapter.js';
 import { MockPushAdapter } from './mock/mock-push.adapter.js';
 import { MockRecordsAdapter } from './mock/mock-records.adapter.js';
 import { MockSchedulingAdapter } from './mock/mock-scheduling.adapter.js';
+import { MockSmsAdapter } from './mock/mock-sms.adapter.js';
 import { MockVideoAdapter } from './mock/mock-video.adapter.js';
 import { BillingPort } from './ports/billing.port.js';
 import { HisPatientPort } from './ports/his-patient.port.js';
@@ -18,6 +19,7 @@ import { PharmacyPort } from './ports/pharmacy.port.js';
 import { PushSender } from './ports/push.port.js';
 import { RecordsPort } from './ports/records.port.js';
 import { SchedulingPort } from './ports/scheduling.port.js';
+import { SmsSender } from './ports/sms.port.js';
 import { VideoProvider } from './ports/video.port.js';
 
 export const DEFAULT_ADAPTER = 'mock';
@@ -52,6 +54,7 @@ export const PORT_REGISTRY = {
   }),
   video: register(VideoProvider, 'VIDEO_ADAPTER', { mock: MockVideoAdapter }),
   otp: register(OtpSender, 'OTP_ADAPTER', { mock: MockOtpAdapter }),
+  sms: register(SmsSender, 'SMS_ADAPTER', { mock: MockSmsAdapter }),
   push: register(PushSender, 'PUSH_ADAPTER', { mock: MockPushAdapter }),
 } satisfies Record<string, PortRegistration>;
 

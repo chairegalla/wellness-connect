@@ -37,8 +37,13 @@ function Confirmation({ summary }: { summary: DeletionSummary }) {
   const [hasUnderstood, setHasUnderstood] = useState(false);
   const remove = useMutation({ mutationFn: deleteAccount });
   const { upcomingAppointments: appointments, openOrders: orders, familyProfiles } = summary;
-  const hasBookings = appointments.length + orders.length > 0;
+  const onTheWay = orders.filter(({ status }) => status === 'out-for-delivery');
+  const cancelled = orders.filter((order) => !onTheWay.includes(order));
 
+  const describeOrder = ({ orderId, placedAt }: (typeof orders)[number]) => ({
+    id: orderId,
+    text: t('deleteAccount.order', { id: orderId, date: formatDayOf(placedAt) }),
+  });
   const place = ({ mode, branchId }: (typeof appointments)[number]) =>
     mode === 'video'
       ? t('deleteAccount.video')
@@ -49,7 +54,7 @@ function Confirmation({ summary }: { summary: DeletionSummary }) {
       <Text style={styles.heading} accessibilityRole="header">
         {t('deleteAccount.whatHappens')}
       </Text>
-      {!hasBookings && familyProfiles.length === 0 ? (
+      {appointments.length + orders.length + familyProfiles.length === 0 ? (
         <Body>{t('deleteAccount.nothingAffected')}</Body>
       ) : null}
       <Affected
@@ -62,17 +67,20 @@ function Confirmation({ summary }: { summary: DeletionSummary }) {
         }))}
       />
       <Affected
-        title={t('deleteAccount.orders', { count: orders.length })}
-        items={orders.map(({ orderId, placedAt }) => ({
-          id: orderId,
-          text: t('deleteAccount.order', { id: orderId, date: formatDayOf(placedAt) }),
-        }))}
+        title={t('deleteAccount.orders', { count: cancelled.length })}
+        items={cancelled.map(describeOrder)}
+      />
+      <Affected
+        title={t('deleteAccount.ordersOnTheWay', { count: onTheWay.length })}
+        items={onTheWay.map(describeOrder)}
       />
       <Affected
         title={t('deleteAccount.family', { count: familyProfiles.length })}
         items={familyProfiles.map(({ id, fullName }) => ({ id, text: fullName }))}
       />
-      {hasBookings ? <Body>{t('deleteAccount.refunds')}</Body> : null}
+      {appointments.length + cancelled.length > 0 ? (
+        <Body>{t('deleteAccount.refunds')}</Body>
+      ) : null}
       <Body muted>{t('deleteAccount.kept')}</Body>
       <Choice
         kind="checkbox"
