@@ -66,6 +66,8 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: 'Your next appointment.*'
     timeout: 15000
+- runFlow:
+    file: find-doctor.yaml
 
 - tapOn: 'Profile.*'
 # The page moves when the profile has loaded.
