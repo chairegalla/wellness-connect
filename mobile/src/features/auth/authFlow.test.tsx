@@ -1,12 +1,16 @@
+import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
+import { useLockStore } from '@/features/lock/lockStore';
 import { useSessionStore } from '@/store/session';
+import { authenticateAsync, getEnrolledLevelAsync, SecurityLevel } from '@/testing/fakeBiometrics';
 import { stored } from '@/testing/fakeSecureStore';
 import { signedInBody, startFakeServer } from '@/testing/fakeServer';
 import { useRegistrationStore } from './registration';
 
 jest.mock('expo-secure-store', () => jest.requireActual('@/testing/fakeSecureStore'));
-jest.mock('expo-crypto', () => ({ randomUUID: () => '3f0c6f0e-0000-4000-8000-000000000001' }));
+jest.mock('expo-crypto', () => jest.requireActual('@/testing/fakeCrypto'));
+jest.mock('expo-local-authentication', () => jest.requireActual('@/testing/fakeBiometrics'));
 
 // The first test also loads the whole app, which can take longer than the usual 5 seconds.
 jest.setTimeout(60_000);
@@ -75,13 +79,27 @@ async function createAccount() {
   await press('Create account');
 }
 
-const homeIsOpen = () =>
-  waitFor(() => expect(screen.getByText(/Your next appointment/)).toBeOnTheScreen());
+const homeIsOpen = async () =>
+  expect(await screen.findByText(/Your next appointment/)).toBeOnTheScreen();
+
+async function choosePin(pin = '2580') {
+  await type('Choose a 4-digit PIN', pin);
+  await type('Enter the PIN again', pin);
+}
+
+/** A session always starts with choosing a PIN. */
+async function homeOpensAfterPin() {
+  await choosePin();
+  await homeIsOpen();
+}
 
 beforeEach(() => {
   stored.clear();
   useRegistrationStore.getState().clear();
-  useSessionStore.setState({ ...useSessionStore.getInitialState() });
+  useSessionStore.setState(useSessionStore.getInitialState(), true);
+  useLockStore.setState(useLockStore.getInitialState(), true);
+  getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.NONE);
+  authenticateAsync.mockReset().mockResolvedValue({ success: true });
 });
 
 afterEach(() => {
@@ -95,7 +113,7 @@ describe('signing in', () => {
     await enterMobile('+91 98765 43210');
     expect(await screen.findByText(/sent to \+91 98xxx x3210/)).toBeOnTheScreen();
     await enterCode();
-    await homeIsOpen();
+    await homeOpensAfterPin();
 
     expect(server.to('/v1/auth/otp/verify')[0]?.body).toEqual({
       mobile: '+919876543210',
@@ -110,12 +128,12 @@ describe('signing in', () => {
     expect(useRegistrationStore.getState().verificationToken).toBeNull();
   });
 
-  it('opens the home screen at once when there is a saved session', async () => {
+  it('needs no code when there is a saved session', async () => {
     const { accessToken, refreshToken, accountId } = signedInBody;
     const session = { accessToken, refreshToken, accountId, profileId: 'profile-1' };
     stored.set('session', JSON.stringify(session));
     await openApp();
-    await homeIsOpen();
+    await homeOpensAfterPin();
     expect(server.calls).toEqual([]);
   });
 
@@ -147,7 +165,7 @@ describe('signing in', () => {
     await enterCode();
     expect(await screen.findByText(/could not reach the hospital/)).toBeOnTheScreen();
     await press('Try again');
-    await homeIsOpen();
+    await homeOpensAfterPin();
     expect(server.to('/v1/auth/otp/verify')).toHaveLength(1);
   });
 
@@ -179,7 +197,7 @@ describe('registering', () => {
   it('creates an account with the chosen branch and the accepted versions', async () => {
     await reachConsent();
     await createAccount();
-    await homeIsOpen();
+    await homeOpensAfterPin();
     expect(server.to('/v1/auth/register')[0]?.body).toMatchObject({
       verificationToken: 'proof',
       fullName: 'Asha Rao',
@@ -200,7 +218,7 @@ describe('registering', () => {
     await press(/Kompally/, 'radio');
     await press('Continue');
     await createAccount();
-    await homeIsOpen();
+    await homeOpensAfterPin();
     expect(server.to('/v1/auth/register')[0]?.body).toMatchObject({ branchId: 'BR-2' });
   });
 
@@ -251,7 +269,7 @@ describe('registering', () => {
     await createAccount();
     expect(await screen.findByText('Hospital ID: MRN-100234')).toBeOnTheScreen();
     await press('Continue');
-    await homeIsOpen();
+    await homeOpensAfterPin();
   });
 
   it('keeps the details when the number has to be verified again', async () => {
@@ -271,7 +289,7 @@ describe('registering', () => {
       'POST /v1/auth/register': { status: 409, body: { code: 'ACCOUNT_EXISTS' } },
     });
     await createAccount();
-    await homeIsOpen();
+    await homeOpensAfterPin();
   });
 });
 
@@ -280,7 +298,7 @@ describe('the end of a session', () => {
     await openApp(routes);
     await enterMobile();
     await enterCode();
-    await homeIsOpen();
+    await homeOpensAfterPin();
   };
 
   it.each([{ status: 204 }, 'offline'] as const)('signs out (server: %j)', async (reply) => {
@@ -297,4 +315,106 @@ describe('the end of a session', () => {
     await act(() => useSessionStore.getState().end('expired'));
     expect(await screen.findByText(/You have been signed out/)).toBeOnTheScreen();
   });
+});
+
+describe('the app lock', () => {
+  const MINUTES_6 = 6 * 60_000;
+
+  const openWithPin = async (routes: Routes = {}) => {
+    await openApp(routes);
+    await enterMobile();
+    await enterCode();
+    await homeOpensAfterPin();
+  };
+  const beAwayFor = (milliseconds: number) =>
+    act(() => {
+      useLockStore.getState().leave('background', 0);
+      useLockStore.getState().comeBack(milliseconds);
+    });
+
+  it('asks for the same PIN twice and refuses an easy one', async () => {
+    await openApp();
+    await enterMobile();
+    await enterCode();
+    await type('Choose a 4-digit PIN', '1234');
+    expect(await screen.findByText(/too easy to guess/)).toBeOnTheScreen();
+    await type('Choose a 4-digit PIN', '2580');
+    await type('Enter the PIN again', '2581');
+    expect(await screen.findByText(/two PINs were different/)).toBeOnTheScreen();
+    expect(stored.has('app-lock')).toBe(false);
+    await homeOpensAfterPin();
+  });
+
+  it('hides the app until the right PIN is entered', async () => {
+    await openWithPin();
+    await beAwayFor(MINUTES_6);
+    expect(screen.getByText('Welcome back')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Emergency call' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    await type('4-digit PIN', '9999');
+    expect(await screen.findByText(/4 tries left/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    await type('4-digit PIN', '2580');
+    await homeIsOpen();
+  });
+
+  it('hides the app while it is in the background', async () => {
+    await openWithPin();
+    await act(() => useLockStore.getState().leave('background'));
+    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    await act(() => useLockStore.getState().comeBack());
+    await homeIsOpen();
+  });
+
+  it('unlocks with a fingerprint, and with the PIN when that fails', async () => {
+    getEnrolledLevelAsync.mockResolvedValue(SecurityLevel.BIOMETRIC_STRONG);
+    await openApp();
+    await enterMobile();
+    await enterCode();
+    await choosePin();
+    await press('Use fingerprint or face');
+    await homeIsOpen();
+
+    await beAwayFor(MINUTES_6);
+    await homeIsOpen();
+
+    authenticateAsync.mockResolvedValue({ success: false });
+    await beAwayFor(MINUTES_6);
+    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    await type('4-digit PIN', '2580');
+    await homeIsOpen();
+    expect(authenticateAsync).toHaveBeenCalledTimes(3);
+  });
+
+  it('never opens the home screen on launch before the PIN', async () => {
+    await openWithPin();
+    await screen.unmount();
+    useSessionStore.setState(useSessionStore.getInitialState(), true);
+    useLockStore.setState(useLockStore.getInitialState(), true);
+    await openApp();
+    expect(await screen.findByText('Welcome back')).toBeOnTheScreen();
+    expect(screen.queryByText(/Your next appointment/, { includeHiddenElements: true })).toBeNull();
+    await type('4-digit PIN', '2580');
+    await homeIsOpen();
+  });
+
+  it('lets a patient who forgot the PIN sign out', async () => {
+    await openWithPin();
+    await beAwayFor(MINUTES_6);
+    await press(/Forgot your PIN/);
+    expect(await screen.findByLabelText('Mobile number')).toBeOnTheScreen();
+    await waitFor(() => expect(stored.has('app-lock')).toBe(false));
+    expect(stored.has('session')).toBe(false);
+  });
+});
+
+it('removes everything that was fetched when the session ends', async () => {
+  const clear = jest.spyOn(QueryClient.prototype, 'clear');
+  await openApp();
+  await enterMobile();
+  await enterCode();
+  await homeOpensAfterPin();
+  expect(clear).not.toHaveBeenCalled();
+  await act(() => useSessionStore.getState().end());
+  expect(clear).toHaveBeenCalledTimes(1);
 });

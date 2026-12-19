@@ -3,8 +3,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
+import { LockScreen } from '@/features/lock/LockScreen';
+import { useLockStore } from '@/features/lock/lockStore';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { createQueryClient } from '@/lib/queryClient';
+import { colors } from '@/lib/theme';
 import { useSessionStore } from '@/store/session';
 
 // Before anything renders, so that a crash during startup is reported too.
@@ -14,32 +18,60 @@ export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   const status = useSessionStore((state) => state.status);
   const hasFoundRecord = useSessionStore((state) => state.foundRecord !== null);
+  const lockStatus = useLockStore((state) => state.status);
+  const hasOpened = useLockStore((state) => state.hasOpened);
+  const isCovered = useLockStore((state) => state.isCovered);
+
   const isSignedIn = status === 'signedIn';
+  const isLocked = isSignedIn && lockStatus === 'locked';
+  const needsSetup = lockStatus === 'setup';
+  const isLoading = status === 'loading' || (isSignedIn && lockStatus === 'loading');
 
   useEffect(() => {
     void useSessionStore.getState().restore();
     // However a session ends, nothing fetched during it may stay in memory.
-    return useSessionStore.subscribe((state, previous) => {
+    const stopWatching = useSessionStore.subscribe((state, previous) => {
       if (previous.status === 'signedIn' && state.status === 'signedOut') queryClient.clear();
     });
+    const appState = AppState.addEventListener('change', (next) => {
+      const { comeBack, leave } = useLockStore.getState();
+      if (next === 'active') comeBack();
+      else leave(next === 'background' ? 'background' : 'inactive');
+    });
+    return () => {
+      stopWatching();
+      appState.remove();
+    };
   }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
-      {status === 'loading' ? null : (
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={isSignedIn && !hasFoundRecord}>
-            <Stack.Screen name="(tabs)" />
-          </Stack.Protected>
-          <Stack.Protected guard={isSignedIn && hasFoundRecord}>
-            <Stack.Screen name="record-found" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === 'signedOut'}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-        </Stack>
+      {isLoading || (isLocked && !hasOpened) ? null : (
+        // Hidden rather than removed, so that the patient returns to where they were.
+        <View style={isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
+              <Stack.Screen name="(tabs)" />
+            </Stack.Protected>
+            <Stack.Protected guard={isSignedIn && hasFoundRecord}>
+              <Stack.Screen name="record-found" />
+            </Stack.Protected>
+            <Stack.Protected guard={isSignedIn && !hasFoundRecord && needsSetup}>
+              <Stack.Screen name="lock-setup" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === 'signedOut'}>
+              <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+          </Stack>
+        </View>
       )}
+      {isLocked ? <LockScreen /> : null}
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  app: { flex: 1, backgroundColor: colors.background },
+  hidden: { display: 'none' },
+});

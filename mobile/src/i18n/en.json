@@ -107,5 +107,30 @@
     "BRANCH_NOT_FOUND": "That branch is no longer available. Go back and choose another one.",
     "HOSPITAL_UNAVAILABLE": "The hospital's system is not available right now. Please try again in a few minutes.",
     "INVALID_REQUEST": "Some details are not valid. Go back and check them."
+  },
+  "lock": {
+    "title": "Welcome back",
+    "intro": "The app is locked to protect your health data.",
+    "pin": "4-digit PIN",
+    "useBiometrics": "Unlock with fingerprint or face",
+    "usePin": "Use PIN",
+    "prompt": "Unlock Wellness Connect",
+    "wrongPin_one": "That PIN is incorrect. {{count}} try left before you are signed out.",
+    "wrongPin_other": "That PIN is incorrect. {{count}} tries left before you are signed out.",
+    "signOut": "Forgot your PIN, or not you? Sign out"
+  },
+  "lockSetup": {
+    "title": "Protect your health data",
+    "intro": "The app locks when it is closed, or in the background for more than 5 minutes.",
+    "choose": "Choose a 4-digit PIN",
+    "repeat": "Enter the PIN again",
+    "easyPin": "That PIN is too easy to guess. Choose another one.",
+    "different": "The two PINs were different. Choose your PIN again.",
+    "biometrics": "You can also unlock with your fingerprint or face. Your PIN keeps working too.",
+    "useBiometrics": "Use fingerprint or face",
+    "pinOnly": "Use only the PIN",
+    "prompt": "Confirm your fingerprint or face",
+    "cancel": "Cancel",
+    "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN."
   }
 }
