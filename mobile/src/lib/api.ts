@@ -27,7 +27,7 @@ export function errorCode(error: unknown): string | undefined {
 }
 
 type Options = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'PUT';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   /** The person the request is about. Needed by every endpoint about one person's data. */
   profileId?: string;
@@ -135,16 +135,30 @@ async function sendSignedIn(path: string, options: Options): Promise<Response> {
   return send(path, options, isRefreshed ? current.accessToken : await refreshAccessToken());
 }
 
+/** A family member's access can end at any moment. The app must then stop showing that person. */
+async function noteLostProfile<T>({ profileId }: Options, request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (profileId && errorCode(error) === 'PROFILE_NOT_LINKED') {
+      useSessionStore.getState().loseProfile(profileId);
+    }
+    throw error;
+  }
+}
+
 /** Calls an endpoint as the signed-in patient, renewing the access token when it has expired. */
 export async function apiRequest<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
   options: Options = {},
 ): Promise<z.infer<Schema>> {
-  return read(path, await sendSignedIn(path, options), schema);
+  return noteLostProfile(options, async () =>
+    read(path, await sendSignedIn(path, options), schema),
+  );
 }
 
 /** The same, for endpoints that answer with no content. */
 export async function apiCommand(path: string, options: Options = {}): Promise<void> {
-  await checkStatus(path, await sendSignedIn(path, options));
+  await noteLostProfile(options, async () => checkStatus(path, await sendSignedIn(path, options)));
 }

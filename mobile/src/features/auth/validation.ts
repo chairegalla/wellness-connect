@@ -46,16 +46,22 @@ export function isAdult(isoDate: string, now = new Date()): boolean {
 }
 
 // Messages are translation keys.
-export const detailsSchema = z.object({
+export const personSchema = z.object({
   fullName: z.string().trim().min(1, 'details.nameRequired').max(100, 'details.nameTooLong'),
-  dateOfBirth: z.string().superRefine((value, context) => {
+  dateOfBirth: z.string().refine((value) => {
     const date = parseDate(value);
-    if (!date || date < yearsAgo(OLDEST_AGE, new Date()) || date > yearsAgo(0, new Date())) {
-      context.addIssue({ code: 'custom', message: 'details.dateInvalid' });
-    } else if (!isAdult(date)) {
-      context.addIssue({ code: 'custom', message: 'details.under18' });
-    }
-  }),
+    const now = new Date();
+    return date !== null && date >= yearsAgo(OLDEST_AGE, now) && date <= yearsAgo(0, now);
+  }, 'details.dateInvalid'),
   gender: z.enum(['female', 'male', 'other'], 'details.genderRequired'),
   branchId: z.string().optional(),
+});
+
+/** For the account holder, who has to be an adult. */
+export const detailsSchema = personSchema.extend({
+  dateOfBirth: personSchema.shape.dateOfBirth.refine((value) => {
+    const date = parseDate(value);
+    // A date that is not real has its own message.
+    return date === null || isAdult(date);
+  }, 'details.under18'),
 });

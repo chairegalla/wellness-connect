@@ -17,6 +17,7 @@ import { Body, Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
 import { TextField } from '@/components/ui/TextField';
 import { errorText } from '@/features/auth/errorText';
+import { ProfileBanner } from '@/features/family/ProfileBanner';
 import {
   addAllergy,
   editSchema,
@@ -24,23 +25,29 @@ import {
   toUpdate,
   type EditValues,
 } from '@/features/profile/editing';
-import { useOwnProfile, useUpdateProfile } from '@/features/profile/profileApi';
+import { useActiveProfile, useUpdateProfile } from '@/features/profile/profileApi';
 import { colors } from '@/lib/theme';
 
 export default function EditProfileScreen() {
-  const profile = useOwnProfile();
-  if (profile.data) return <EditForm profile={profile.data} />;
+  const profile = useActiveProfile();
   return (
-    <Screen>
-      <QueryStatus query={profile} />
-    </Screen>
+    <View style={styles.page}>
+      <ProfileBanner />
+      {profile.data ? (
+        <EditForm key={profile.data.id} profile={profile.data} />
+      ) : (
+        <Screen>
+          <QueryStatus query={profile} />
+        </Screen>
+      )}
+    </View>
   );
 }
 
 function EditForm({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const save = useUpdateProfile();
+  const save = useUpdateProfile(profile.id);
   const { control, handleSubmit, formState, setValue } = useForm({
     resolver: zodResolver(editSchema),
     defaultValues: toEditValues(profile),
@@ -198,6 +205,7 @@ function FormField({ control, name, ...input }: FormFieldProps) {
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   heading: { fontSize: 15, fontWeight: '600', color: colors.text },
   allergy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   allergyName: { flex: 1, fontSize: 16, color: colors.text },

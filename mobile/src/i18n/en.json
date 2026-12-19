@@ -15,7 +15,8 @@
   "common": {
     "continue": "Continue",
     "tryAgain": "Try again",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "ok": "OK"
   },
   "emergency": {
     "call": "Emergency call",
@@ -43,7 +44,7 @@
     "resendIn": "Resend code in {{time}}",
     "resent": "We sent you a new code.",
     "neverShare": "Never share this code. Hospital staff will never ask for it.",
-    "verified": "Your number is verified."
+    "verified": "The number is verified."
   },
   "steps": {
     "mobile": "Mobile number",
@@ -104,13 +105,19 @@
     "OTP_NOT_SENT": "We could not send the code. Please try again.",
     "VERIFICATION_EXPIRED": "Too much time has passed since you verified your number. Please verify it again.",
     "CONSENT_REQUIRED": "The terms or the privacy policy have changed. Please read and accept the new versions.",
-    "RECORD_NEEDS_REVIEW": "We could not match you to one hospital record. Please contact the hospital to finish registering.",
+    "RECORD_NEEDS_REVIEW": "We could not find one matching hospital record. Please contact the hospital to continue.",
     "BRANCH_NOT_FOUND": "That branch is no longer available. Go back and choose another one.",
     "HOSPITAL_UNAVAILABLE": "The hospital's system is not available right now. Please try again in a few minutes.",
     "INVALID_REQUEST": "Some details are not valid. Please check them.",
     "SAME_MOBILE": "This is already your mobile number.",
     "MOBILE_IN_USE": "Another account already uses this number. Use a different one.",
-    "EXPORT_NOT_AVAILABLE": "This copy of your data is no longer available. Go back and ask for a new one."
+    "EXPORT_NOT_AVAILABLE": "This copy of your data is no longer available. Go back and ask for a new one.",
+    "FAMILY_LIMIT_REACHED": "You have reached the limit of family members. Remove one to add another.",
+    "FAMILY_REQUEST_EXPIRED": "This request is no longer open. Check your family members, and add the person again if they are missing.",
+    "ALREADY_LINKED": "This person is already in your account.",
+    "MEMBER_HAS_MOBILE": "This person has their own mobile number. Enter it so that they can approve.",
+    "MEMBER_NOT_FOUND": "This person is no longer one of your family members.",
+    "PROFILE_NOT_LINKED": "You no longer have access to this person’s records."
   },
   "lock": {
     "title": "Welcome back",
@@ -151,7 +158,11 @@
     "changeMobile": "Change mobile number",
     "deleteAccount": "Delete my account",
     "fromHospital": "Your name, date of birth and gender come from your hospital record. Ask the hospital to correct them.",
-    "privacy": "Privacy and consents"
+    "privacy": "Privacy and consents",
+    "editMember": "Edit details",
+    "account": "Your account",
+    "family": "Family members",
+    "memberFromHospital": "Their name, date of birth and gender come from their hospital record. Ask the hospital to correct them."
   },
   "editProfile": {
     "title": "My details",
@@ -250,5 +261,54 @@
     "download": "Download",
     "again": "Download again",
     "reports": "Lab reports and prescriptions are not part of this copy."
+  },
+  "family": {
+    "title": "Family members",
+    "intro": "You can see the records of these people and manage their care.",
+    "switchTitle": "Whose care are you managing?",
+    "switchFrom": "Switch profile. Now: {{name}}",
+    "you": "You",
+    "manage": "Manage family members",
+    "viewing": "You are viewing {{name}} ({{relationship}})",
+    "lostAccess": "You no longer have access to the records of {{name}}. You are now viewing your own.",
+    "relationships": {
+      "spouse": "Spouse",
+      "child": "Child",
+      "parent": "Parent",
+      "sibling": "Sibling",
+      "other": "Relative"
+    },
+    "age_one": "{{count}} year old",
+    "age_other": "{{count}} years old",
+    "ageUnderOne": "under 1 year old",
+    "full": "You can add up to {{limit}} family members. Remove one to add another.",
+    "add": "Add a family member",
+    "remove": "Remove {{name}}",
+    "removeConfirm": "Yes, remove {{name}}",
+    "keep": "Keep {{name}}",
+    "removeWarning": "You will no longer see the records of {{name}}. Their hospital record stays, and other accounts keep their access.",
+    "members": "{{count}} of {{limit}} family members"
+  },
+  "addMember": {
+    "title": "Add a family member",
+    "relationship": "Their relationship to you",
+    "otherRelative": "Relative",
+    "mobile": "Their mobile number (optional)",
+    "mobileHelp": "We send a code to this number, because adults must approve this themselves. Leave it empty if they have no number.",
+    "childMobile": "Number the hospital has for this child (optional)",
+    "childMobileHelp": "Leave it empty if it is your number. Otherwise its owner, such as the other parent, must approve too.",
+    "branch": "Their nearest branch (optional)",
+    "branchHelp": "Only used if the hospital does not know them yet.",
+    "guardian": "I am the parent or legal guardian of {{name}}, and I agree that this app uses their health data for their care.",
+    "thisChild": "this child",
+    "guardianRequired": "Only a parent or legal guardian can add a child.",
+    "submit": "Continue",
+    "confirmIntro": "Confirm that you want to add {{name}}. The code is on your own phone.",
+    "approveIntro": "The owner of this number must agree that you see the records of {{name}}. Ask them for the code.",
+    "approveNote": "Giving you this code means that they agree. Hospital staff will never ask for it.",
+    "approve": "Add to my family",
+    "nextApproval": "Thank you. The owner of {{mobile}} must now agree that you see the records of {{name}}. We will send them a code, so make sure that you can reach them.",
+    "sendCode": "Send the code",
+    "back": "Change the details"
   }
 }

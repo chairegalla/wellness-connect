@@ -2,6 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import { ProfileBanner } from '@/features/family/ProfileBanner';
+import { SwitchButton } from '@/features/family/SwitchButton';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TabKey = 'home' | 'appointments' | 'records' | 'pharmacy' | 'profile';
@@ -26,7 +29,14 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: ACTIVE_COLOR,
         tabBarInactiveTintColor: INACTIVE_COLOR,
+        headerRight: () => <SwitchButton />,
       }}
+      screenLayout={({ children }) => (
+        <View style={styles.screen}>
+          <ProfileBanner />
+          {children}
+        </View>
+      )}
     >
       {TABS.map(({ name, key, icon }) => (
         <Tabs.Screen
@@ -43,3 +53,5 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({ screen: { flex: 1 } });

@@ -22,13 +22,18 @@ type Props = {
   confirm: (code: string) => Promise<void>;
   /** The code was accepted, but what comes after it failed and can be tried again without one. */
   isVerified?: boolean;
+  /** Says who has to enter the code, and why. */
+  intro?: string;
+  /** Replaces the advice never to share the code. */
+  footnote?: string;
   /** More actions below the form. */
   children?: ReactNode;
 };
 
 /** Asks for the code that was sent to a mobile number. */
 export function CodeForm(props: Props) {
-  const { mobile, submitLabel, sendCode, confirm, isVerified = false, children } = props;
+  const { mobile, submitLabel, sendCode, confirm, isVerified = false } = props;
+  const { intro, footnote, children } = props;
   const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [isInvalid, setIsInvalid] = useState(false);
@@ -74,11 +79,12 @@ export function CodeForm(props: Props) {
   const time = `${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, '0')}`;
 
   return (
-    <Screen footer={<Body muted>{t('verify.neverShare')}</Body>}>
+    <Screen footer={<Body muted>{footnote ?? t('verify.neverShare')}</Body>}>
       {isVerified ? (
         <Body>{t('verify.verified')}</Body>
       ) : (
         <>
+          {intro ? <Body>{intro}</Body> : null}
           <Body>{t('verify.sentTo', { mobile: maskMobile(mobile) })}</Body>
           <TextField
             label={t('verify.code')}

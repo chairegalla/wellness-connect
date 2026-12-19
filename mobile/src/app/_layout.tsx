@@ -64,6 +64,22 @@ export default function RootLayout() {
                 options={{ headerShown: true, title: t('changeMobile.title') }}
               />
               <Stack.Screen
+                name="switch-profile"
+                options={{
+                  headerShown: true,
+                  title: t('family.switchTitle'),
+                  presentation: 'modal',
+                }}
+              />
+              <Stack.Screen
+                name="family"
+                options={{ headerShown: true, title: t('family.title') }}
+              />
+              <Stack.Screen
+                name="add-family-member"
+                options={{ headerShown: true, title: t('addMember.title') }}
+              />
+              <Stack.Screen
                 name="privacy"
                 options={{ headerShown: true, title: t('privacy.title') }}
               />
