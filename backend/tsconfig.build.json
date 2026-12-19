@@ -10,6 +10,7 @@
     "dist",
     "src/**/*.spec.ts",
     "src/**/*.int-spec.ts",
-    "src/**/contracts/**"
+    "src/**/contracts/**",
+    "src/testing/**"
   ]
 }

@@ -2,9 +2,9 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { requireEnv } from '../config/env.js';
+import { isUniqueViolation } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { Prisma, type ConsentType, type Profile } from '../generated/prisma/client.js';
-import { PortError } from '../integrations/ports/common.js';
+import type { ConsentType, Prisma, Profile } from '../generated/prisma/client.js';
 import {
   HisPatientPort,
   type HisPatient,
@@ -12,12 +12,8 @@ import {
 } from '../integrations/ports/his-patient.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import { OtpService } from './otp.service.js';
-import {
-  SessionService,
-  type Device,
-  type RequestInfo,
-  type SessionTokens,
-} from './session.service.js';
+import type { RequestInfo } from './request-info.js';
+import { SessionService, type Device, type SessionTokens } from './session.service.js';
 
 /** The versions in force. Raise one when its text changes; new patients must accept the latest. */
 export const POLICY_VERSIONS = { terms: '1.0', privacy: '1.0' } as const;
@@ -131,35 +127,22 @@ export class AccountService {
     mobile: string,
     { fullName, dateOfBirth, gender, branchId = this.mainBranchId }: Registration,
   ): Promise<{ patient: HisPatient; existing: boolean }> {
-    try {
-      const matches = await this.hisPatients.findByMobileAndDateOfBirth(mobile, dateOfBirth);
-      // Linking the wrong one would show someone else's records, so the hospital has to decide.
-      if (matches.length > 1) throw needsReview();
-      if (matches[0]) return { patient: matches[0], existing: true };
-      const branches = await this.scheduling.listBranches();
-      if (!branches.some((branch) => branch.branchId === branchId)) {
-        throw apiError(
-          HttpStatus.BAD_REQUEST,
-          'BRANCH_NOT_FOUND',
-          'Choose a branch from the list.',
-        );
-      }
-      const patient = await this.hisPatients.createPatient({
-        fullName,
-        dateOfBirth,
-        sex: gender,
-        mobile,
-        branchId,
-      });
-      return { patient, existing: false };
-    } catch (error) {
-      if (!(error instanceof PortError)) throw error;
-      throw apiError(
-        HttpStatus.SERVICE_UNAVAILABLE,
-        'HOSPITAL_UNAVAILABLE',
-        'The hospital system is not available right now. Try again in a few minutes.',
-      );
+    const matches = await this.hisPatients.findByMobileAndDateOfBirth(mobile, dateOfBirth);
+    // Linking the wrong one would show someone else's records, so the hospital has to decide.
+    if (matches.length > 1) throw needsReview();
+    if (matches[0]) return { patient: matches[0], existing: true };
+    const branches = await this.scheduling.listBranches();
+    if (!branches.some((branch) => branch.branchId === branchId)) {
+      throw apiError(HttpStatus.BAD_REQUEST, 'BRANCH_NOT_FOUND', 'Choose a branch from the list.');
     }
+    const patient = await this.hisPatients.createPatient({
+      fullName,
+      dateOfBirth,
+      sex: gender,
+      mobile,
+      branchId,
+    });
+    return { patient, existing: false };
   }
 
   private async saveAccount(
@@ -221,10 +204,6 @@ export class AccountService {
 function result(accountId: string, profile: Profile, tokens: SessionTokens): SignInResult {
   const { id, hisPatientId, fullName } = profile;
   return { ...tokens, accountId, profile: { id, hisPatientId, fullName } };
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
 const accountExists = () =>

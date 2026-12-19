@@ -5,7 +5,8 @@ import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { requireEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { Platform, Prisma } from '../generated/prisma/client.js';
+import type { Platform, Prisma, SessionEndReason } from '../generated/prisma/client.js';
+import type { RequestInfo } from './request-info.js';
 
 export const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const SESSION_DAYS = 30;
@@ -23,12 +24,6 @@ export interface Device {
   deviceId: string;
   deviceModel: string;
   platform: Platform;
-}
-
-/** Where a request came from, for the audit log. */
-export interface RequestInfo {
-  requestId?: string;
-  ipAddress?: string;
 }
 
 export interface SessionTokens {
@@ -174,16 +169,25 @@ export class SessionService {
     });
   }
 
+  /** Signs every device out, in the caller's transaction. */
+  async endAll(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+    endReason: SessionEndReason,
+  ): Promise<void> {
+    await tx.session.updateMany({
+      where: { accountId, endedAt: null },
+      data: { endedAt: new Date(), endReason },
+    });
+  }
+
   private async endAllAfterReuse(
     { accountId, sessionId }: SignedIn,
     info: RequestInfo,
   ): Promise<void> {
     this.logger.warn({ accountId, sessionId }, 'Used refresh token presented again');
     await this.prisma.$transaction(async (tx) => {
-      await tx.session.updateMany({
-        where: { accountId, endedAt: null },
-        data: { endedAt: new Date(), endReason: 'TOKEN_REUSED' },
-      });
+      await this.endAll(tx, accountId, 'TOKEN_REUSED');
       await this.auditSession('session.token_reused', accountId, sessionId, info, tx, 'DENIED');
     });
   }

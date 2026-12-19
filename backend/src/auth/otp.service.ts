@@ -91,11 +91,17 @@ export class OtpService {
     }
   }
 
-  /**
-   * Checks a code and returns a single-use token for the step that follows, such as registration.
-   * The attempt limit is per mobile number, so asking for a new code does not reset it.
-   */
+  /** Checks a code and returns a single-use token for the step that follows, such as registration. */
   async verify(mobile: string, purpose: OtpPurpose, code: string): Promise<string> {
+    await this.check(mobile, purpose, code);
+    return this.issueVerification({ mobile, purpose });
+  }
+
+  /**
+   * Uses up a code, or throws if it is wrong. The attempt limit is per mobile number, so asking for
+   * a new code does not reset it.
+   */
+  async check(mobile: string, purpose: OtpPurpose, code: string): Promise<void> {
     const keys = this.keysFor(mobile, purpose);
     const [outcome, value] = (await this.redis.eval(
       CHECK_CODE,
@@ -111,7 +117,7 @@ export class OtpService {
 
     switch (outcome) {
       case 'correct':
-        return this.issueVerification({ mobile, purpose });
+        return;
       case 'incorrect':
         throw new OtpIncorrectException(value);
       case 'expired':

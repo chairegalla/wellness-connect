@@ -71,6 +71,7 @@ model Profile {
   gender                       Gender
   /// The person's own number. Null for a dependent without one.
   mobile                       String?          @db.VarChar(16)
+  email                        String?          @db.VarChar(254)
   address                      String?
   bloodGroup                   String?          @map("blood_group") @db.VarChar(3)
   allergies                    String[]         @default([])

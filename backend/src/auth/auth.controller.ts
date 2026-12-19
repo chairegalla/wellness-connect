@@ -1,11 +1,11 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { AccountService, POLICY_VERSIONS } from './account.service.js';
 import { CurrentUser } from './auth.guard.js';
 import { Public } from './public.decorator.js';
-import { SessionService, type RequestInfo, type SignedIn } from './session.service.js';
+import { FromRequest, type RequestInfo } from './request-info.js';
+import { SessionService, type SignedIn } from './session.service.js';
 
 const ADULT_AGE = 18;
 const OLDEST_AGE = 130;
@@ -38,11 +38,6 @@ const registerSchema = signInSchema.extend({
 });
 const refreshSchema = z.object({ refreshToken: tokenSchema });
 
-function infoFrom(request: Request): RequestInfo {
-  const { id } = request as { id?: unknown };
-  return { requestId: typeof id === 'string' ? id : undefined, ipAddress: request.ip };
-}
-
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -61,9 +56,9 @@ export class AuthController {
   @Post('register')
   register(
     @Body(new ZodBodyPipe(registerSchema)) body: z.infer<typeof registerSchema>,
-    @Req() request: Request,
+    @FromRequest() info: RequestInfo,
   ) {
-    return this.accounts.register(body, infoFrom(request));
+    return this.accounts.register(body, info);
   }
 
   @Public()
@@ -71,9 +66,9 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   signIn(
     @Body(new ZodBodyPipe(signInSchema)) body: z.infer<typeof signInSchema>,
-    @Req() request: Request,
+    @FromRequest() info: RequestInfo,
   ) {
-    return this.accounts.signIn(body.verificationToken, body.device, infoFrom(request));
+    return this.accounts.signIn(body.verificationToken, body.device, info);
   }
 
   @Public()
@@ -81,14 +76,14 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   refresh(
     @Body(new ZodBodyPipe(refreshSchema)) body: z.infer<typeof refreshSchema>,
-    @Req() request: Request,
+    @FromRequest() info: RequestInfo,
   ) {
-    return this.sessions.refresh(body.refreshToken, infoFrom(request));
+    return this.sessions.refresh(body.refreshToken, info);
   }
 
   @Post('sign-out')
   @HttpCode(HttpStatus.NO_CONTENT)
-  signOut(@CurrentUser() user: SignedIn, @Req() request: Request): Promise<void> {
-    return this.sessions.signOut(user, infoFrom(request));
+  signOut(@CurrentUser() user: SignedIn, @FromRequest() info: RequestInfo): Promise<void> {
+    return this.sessions.signOut(user, info);
   }
 }
