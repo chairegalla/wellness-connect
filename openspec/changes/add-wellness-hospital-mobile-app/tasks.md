@@ -33,7 +33,7 @@
 - [x] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; withdrawing a family consent on the consents screen ends that link; verify with tests, including a cross-account access attempt that returns 403
 - [x] 4.2 Mobile: family management screens, a profile switcher in the header and the active-profile banner, with every query keyed by active profile; verify with tests that switching profiles refetches data and shows the banner
 - [x] 4.3 Backend: family members shared between accounts (linking works since 4.1; notify the existing holder), member-side "who can see my data" and revoke, and the turning-18 job (notify, 90-day OTP consent window, remove the link and invite by SMS, or keep it when the member has no mobile; children have no number saved in the app, so the notice asks the holder for the member's own number); verify with tests for each case, including that one holder's removal leaves the other link intact
-- [ ] 4.4 Mobile: shared-member indicator, the "Who can see my data" screen with revoke, and the turning-18 consent prompt (asks for the member's number if the app does not know it, then for their code); verify with screen tests
+- [x] 4.4 Mobile: shared-member indicator, the "Who can see my data" screen with revoke, and the turning-18 consent prompt (asks for the member's number if the app does not know it, then for their code); verify with screen tests
 
 ## 5. Doctor directory (spec: doctor-directory)
 

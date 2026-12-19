@@ -117,7 +117,10 @@
     "ALREADY_LINKED": "This person is already in your account.",
     "MEMBER_HAS_MOBILE": "This person has their own mobile number. Enter it so that they can approve.",
     "MEMBER_NOT_FOUND": "This person is no longer one of your family members.",
-    "PROFILE_NOT_LINKED": "You no longer have access to this person’s records."
+    "PROFILE_NOT_LINKED": "You no longer have access to this person’s records.",
+    "CONSENT_NOT_NEEDED": "This person does not have to agree any more.",
+    "NOT_THEIR_NUMBER": "Enter their own number, not yours or that of another parent or guardian.",
+    "ACCESS_NOT_FOUND": "This person no longer has access to your data."
   },
   "lock": {
     "title": "Welcome back",
@@ -287,7 +290,11 @@
     "removeConfirm": "Yes, remove {{name}}",
     "keep": "Keep {{name}}",
     "removeWarning": "You will no longer see the records of {{name}}. Their hospital record stays, and other accounts keep their access.",
-    "members": "{{count}} of {{limit}} family members"
+    "members": "{{count}} of {{limit}} family members",
+    "shared": "Shared: another account manages their care too",
+    "needsConsent": "{{name}} is 18 now. They must agree before {{date}}, or your access ends.",
+    "needsNumber": "{{name}} is 18 now. When they have their own mobile number, ask them to agree that you keep your access.",
+    "askConsent": "Ask {{name}} to agree"
   },
   "addMember": {
     "title": "Add a family member",
@@ -310,5 +317,27 @@
     "nextApproval": "Thank you. The owner of {{mobile}} must now agree that you see the records of {{name}}. We will send them a code, so make sure that you can reach them.",
     "sendCode": "Send the code",
     "back": "Change the details"
+  },
+  "adultConsent": {
+    "title": "Ask for their consent",
+    "intro": "{{name}} is an adult now and decides who can see their records. We send a code to their own mobile number. They agree by telling you the code.",
+    "deadline": "Without their consent, your access ends on {{date}}.",
+    "noDeadlineYet": "Once we have their number, they have a limited time to agree. Without their consent, your access ends after that.",
+    "mobile": "Mobile number of {{name}}",
+    "sendCode": "Send the code",
+    "codeIntro": "Ask {{name}} for the code if they agree that you keep seeing their records.",
+    "submit": "Confirm their consent",
+    "notNeeded": "This person does not have to agree any more."
+  },
+  "dataAccess": {
+    "title": "Who can see my data",
+    "intro": "These people can see your records, appointments and bills, and manage your care.",
+    "nobody": "Nobody else can see your data in this app.",
+    "description": "You are their {{relationship}} · since {{date}}",
+    "note": "If you end the access of someone, we notify them. They need a new code from you to get it back.",
+    "revoke": "End access of {{name}}",
+    "warning": "{{name}} will no longer see your records or manage your care. This takes effect at once.",
+    "confirm": "Yes, end their access",
+    "keep": "Keep their access"
   }
 }

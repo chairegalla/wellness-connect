@@ -116,6 +116,8 @@ To agree, the member reads a code to the account holder. `POST /v1/family/:profi
 
 Load data about one person with `useActiveProfileQuery` (`mobile/src/features/profile/profileQuery.ts`). It sends the active profile and makes it part of the cache key, so switching loads new data and never shows someone else's. Put `<ProfileBanner />` on every new screen about one person. If the server answers `PROFILE_NOT_LINKED`, the app goes back to the patient's own profile and says why.
 
+The family list marks shared members, and leads to asking a member who turned 18 for their consent (`adult-consent.tsx`). "Who can see my data" (`data-access.tsx`) opens from the privacy screen.
+
 ## Consents and the data export
 
 The routes are under `/v1/account`, and the code is in `backend/src/privacy/`.
@@ -138,15 +140,15 @@ The log message `Data export is overdue` needs a person: the patient was promise
 
 With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an SMS. The [README](../README.md) explains how to start everything.
 
-| What                                  | Where                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------- |
-| API: codes, accounts, sessions        | `backend/src/auth/`                                                                           |
-| API: profile, mobile number, deletion | `backend/src/profile/`                                                                        |
-| API: family members                   | `backend/src/family/`, `backend/src/auth/profile-access.guard.ts`                             |
-| API: consents, data export            | `backend/src/privacy/`                                                                        |
-| App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`                                 |
-| App: family members                   | `mobile/src/app/{family,add-family-member,switch-profile}.tsx`, `mobile/src/features/family/` |
-| App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`                              |
-| App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                                        |
-| App: lock                             | `mobile/src/features/lock/`                                                                   |
-| Response formats shared by both       | `auth.ts`, `profile.ts`, `privacy.ts` and `family.ts` in `packages/contracts/src/`            |
+| What                                  | Where                                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| API: codes, accounts, sessions        | `backend/src/auth/`                                                                                                     |
+| API: profile, mobile number, deletion | `backend/src/profile/`                                                                                                  |
+| API: family members                   | `backend/src/family/`, `backend/src/auth/profile-access.guard.ts`                                                       |
+| API: consents, data export            | `backend/src/privacy/`                                                                                                  |
+| App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`                                                           |
+| App: family members                   | `mobile/src/app/{family,add-family-member,switch-profile,adult-consent,data-access}.tsx`, `mobile/src/features/family/` |
+| App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`                                                        |
+| App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                                                                  |
+| App: lock                             | `mobile/src/features/lock/`                                                                                             |
+| Response formats shared by both       | `auth.ts`, `profile.ts`, `privacy.ts` and `family.ts` in `packages/contracts/src/`                                      |

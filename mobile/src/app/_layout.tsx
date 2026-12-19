@@ -80,6 +80,14 @@ export default function RootLayout() {
                 options={{ headerShown: true, title: t('addMember.title') }}
               />
               <Stack.Screen
+                name="adult-consent"
+                options={{ headerShown: true, title: t('adultConsent.title') }}
+              />
+              <Stack.Screen
+                name="data-access"
+                options={{ headerShown: true, title: t('dataAccess.title') }}
+              />
+              <Stack.Screen
                 name="privacy"
                 options={{ headerShown: true, title: t('privacy.title') }}
               />
