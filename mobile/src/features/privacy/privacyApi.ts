@@ -30,6 +30,15 @@ export function useSetPromotions() {
   });
 }
 
+/** Withdraws the consent about a family member, which removes them from the account. */
+export function useWithdrawFamilyConsent(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiCommand(`/v1/account/consents/${id}/withdraw`, { method: 'POST' }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CONSENTS_KEY }),
+  });
+}
+
 /** The current copy of the patient's data, or null. Checked again while it is being prepared. */
 export function useDataExport() {
   return useQuery({

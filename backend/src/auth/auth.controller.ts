@@ -1,20 +1,12 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { z } from 'zod';
+import { isAdult, isBirthDate } from '../config/age.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { AccountService, POLICY_VERSIONS } from './account.service.js';
 import { CurrentUser } from './auth.guard.js';
 import { Public } from './public.decorator.js';
 import { FromRequest, type RequestInfo } from './request-info.js';
 import { SessionService, type SignedIn } from './session.service.js';
-
-const ADULT_AGE = 18;
-const OLDEST_AGE = 130;
-
-/** The date `years` years ago in India, as an ISO date. */
-function yearsAgo(years: number): string {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
-  return `${Number(today.slice(0, 4)) - years}${today.slice(4)}`;
-}
 
 const tokenSchema = z.string().min(1).max(200);
 const deviceSchema = z.object({
@@ -27,9 +19,7 @@ const signInSchema = z.object({ verificationToken: tokenSchema, device: deviceSc
 const registerSchema = signInSchema.extend({
   fullName: z.string().trim().min(1).max(100),
   /** Account holders are adults. A child is added to a parent's account, with their consent. */
-  dateOfBirth: z.iso
-    .date()
-    .refine((date) => date <= yearsAgo(ADULT_AGE) && date >= yearsAgo(OLDEST_AGE)),
+  dateOfBirth: z.iso.date().refine((date) => isAdult(date) && isBirthDate(date)),
   gender: z.enum(['female', 'male', 'other']),
   branchId: z.string().min(1).max(50).optional(),
   acceptedTermsVersion: z.string().max(20).optional(),

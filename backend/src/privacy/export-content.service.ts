@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { isAdult } from '../config/age.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Consent, Profile } from '../generated/prisma/client.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import type { ExportContent, ExportSection } from './export-archive.js';
-
-const ADULT_AGE = 18;
 
 /**
  * Gathers the personal data the app holds about a patient and their dependants: family members who
@@ -134,9 +133,7 @@ export class ExportContentService {
 }
 
 function isDependant({ dateOfBirth, mobile }: Profile): boolean {
-  const adultFrom = new Date(dateOfBirth);
-  adultFrom.setUTCFullYear(adultFrom.getUTCFullYear() + ADULT_AGE);
-  return !mobile || adultFrom > new Date();
+  return !mobile || !isAdult(isoDay(dateOfBirth));
 }
 
 function detailsRow(person: Profile & { relationship: string }) {

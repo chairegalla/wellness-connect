@@ -36,8 +36,9 @@ describe('profile and account', () => {
     profileId = registered.profile.id;
   });
 
-  const getProfile = async () => (await api.call('get', 'profile', undefined, token)).body;
-  const patch = (body: object) => api.call('patch', 'profile', body, token);
+  const getProfile = async () =>
+    (await api.call('get', 'profile', undefined, token, profileId)).body;
+  const patch = (body: object) => api.call('patch', 'profile', body, token, profileId);
   const requestCode = (mobile: string) =>
     api.call('post', 'account/mobile/request-code', { mobile }, token);
   const changeMobile = (mobile: string, code: string) =>
@@ -239,7 +240,7 @@ describe('profile and account', () => {
       const days = (Date.parse(body.erasedAfter) - Date.now()) / DAY_MS;
       expect(days).toBeGreaterThan(29.9);
       expect(days).toBeLessThanOrEqual(30);
-      await api.call('get', 'profile', undefined, token).expect(401);
+      await api.call('get', 'profile', undefined, token, profileId).expect(401);
       const account = await prisma.account.findUniqueOrThrow({
         where: { id: accountId },
         include: { sessions: true, dataRequests: true, profileLinks: true },

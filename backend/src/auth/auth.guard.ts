@@ -9,7 +9,7 @@ import type { Request } from 'express';
 import { PUBLIC_ROUTE } from './public.decorator.js';
 import { SessionService, sessionEnded, type SignedIn } from './session.service.js';
 
-type AuthenticatedRequest = Request & { signedIn?: SignedIn };
+export type AuthenticatedRequest = Request & { signedIn?: SignedIn };
 
 /** The account and session that made the request. */
 export const CurrentUser = createParamDecorator((_data: unknown, context: ExecutionContext) => {

@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
+import { HospitalRecordService } from './hospital-record.service.js';
 import { OtpController } from './otp.controller.js';
 import { OtpService } from './otp.service.js';
 import { SessionService } from './session.service.js';
@@ -17,8 +18,9 @@ import { SessionService } from './session.service.js';
     OtpService,
     SessionService,
     AccountService,
+    HospitalRecordService,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [OtpService, SessionService],
+  exports: [OtpService, SessionService, HospitalRecordService],
 })
 export class AuthModule {}

@@ -1,4 +1,12 @@
-export type OtpPurpose = 'sign-in' | 'registration' | 'mobile-change' | 're-authentication';
+export type OtpPurpose =
+  | 'sign-in'
+  | 'registration'
+  | 'mobile-change'
+  | 're-authentication'
+  /** The account holder confirms adding a family member. */
+  | 'family-confirm'
+  /** The owner of a number lets another account see a record kept under it. */
+  | 'family-link';
 
 export interface OtpMessage {
   /** Mobile number in E.164 form. */

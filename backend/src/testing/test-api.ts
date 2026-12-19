@@ -87,19 +87,26 @@ export class TestApi {
 
   /** A request under `/v1`, signed in when an access token is given. */
   call(
-    method: 'get' | 'post' | 'patch' | 'put',
+    method: 'get' | 'post' | 'patch' | 'put' | 'delete',
     path: string,
     body?: object,
     accessToken?: string,
+    profileId?: string,
   ) {
     const call = request(this.app.getHttpServer())[method](`/v1/${path}`);
     if (accessToken) call.set('Authorization', `Bearer ${accessToken}`);
+    if (profileId) call.set('X-Profile-Id', profileId);
     return body ? call.send(body) : call;
   }
 
   /** The service messages sent by SMS, without the codes. */
   get texts() {
     return this.app.get(MockSmsAdapter).sent;
+  }
+
+  /** The codes sent by SMS, oldest first. */
+  get codes() {
+    return this.sms.sent;
   }
 
   /** The code in the last SMS. */

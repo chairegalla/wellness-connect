@@ -145,6 +145,39 @@ describe('the consents list', () => {
   });
 });
 
+describe('the consent about a family member', () => {
+  const child = consent('GUARDIAN', { personName: 'Anya Rao' });
+  const path = '/v1/account/consents/GUARDIAN/withdraw';
+
+  it('is withdrawn only after the consequences are confirmed', async () => {
+    await open('/privacy', {
+      'GET /v1/account/consents': [
+        { body: [...REQUIRED, child] },
+        { body: [...REQUIRED, { ...child, withdrawnAt: '2026-12-18T05:00:00Z' }] },
+      ],
+      [`POST ${path}`]: { status: 204 },
+    });
+    await press('Withdraw consent for Anya Rao');
+    await see(/no longer see the records of Anya Rao/);
+    expect(server.to(path)).toEqual([]);
+
+    await press('Remove Anya Rao');
+    await see(/withdrawn 18 Dec 2026/);
+    expect(server.to(path)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Anya Rao/ })).toBeNull();
+  });
+
+  it('stays when withdrawing fails', async () => {
+    await open('/privacy', {
+      'GET /v1/account/consents': { body: [...REQUIRED, child] },
+      [`POST ${path}`]: 'offline',
+    });
+    await press('Withdraw consent for Anya Rao');
+    await press('Remove Anya Rao');
+    await see(/could not reach the hospital/);
+  });
+});
+
 describe('downloading the data', () => {
   const openURL = jest.spyOn(Linking, 'openURL');
   const enterCode = async () => {

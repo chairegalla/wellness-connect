@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
-/** Response of GET and PATCH /v1/profile: the account holder's own profile. */
+/** Response of GET and PATCH /v1/profile: the person named in the `X-Profile-Id` header. */
 export const profileSchema = z.object({
   id: z.string(),
   hisPatientId: z.string(),

@@ -1,7 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
-import { requireEnv } from '../config/env.js';
 import { isUniqueViolation } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { ConsentType, Prisma, Profile } from '../generated/prisma/client.js';
@@ -10,15 +9,13 @@ import {
   type HisPatient,
   type Sex,
 } from '../integrations/ports/his-patient.port.js';
-import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
+import { GENDER, HospitalRecordService, needsReview } from './hospital-record.service.js';
 import { OtpService } from './otp.service.js';
 import type { RequestInfo } from './request-info.js';
 import { SessionService, type Device, type SessionTokens } from './session.service.js';
 
 /** The versions in force. Raise one when its text changes; new patients must accept the latest. */
 export const POLICY_VERSIONS = { terms: '1.0', privacy: '1.0' } as const;
-
-const GENDER = { female: 'FEMALE', male: 'MALE', other: 'OTHER' } as const;
 
 export interface Registration {
   verificationToken: string;
@@ -42,15 +39,13 @@ export interface SignInResult extends SessionTokens {
 /** Creates accounts and signs patients in, once their mobile number has been verified by OTP. */
 @Injectable()
 export class AccountService {
-  private readonly mainBranchId = requireEnv('MAIN_BRANCH_ID');
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly otp: OtpService,
     private readonly sessions: SessionService,
     private readonly hisPatients: HisPatientPort,
-    private readonly scheduling: SchedulingPort,
+    private readonly records: HospitalRecordService,
   ) {}
 
   async signIn(
@@ -125,17 +120,12 @@ export class AccountService {
    */
   private async findOrCreatePatient(
     mobile: string,
-    { fullName, dateOfBirth, gender, branchId = this.mainBranchId }: Registration,
+    { fullName, dateOfBirth, gender, branchId }: Registration,
   ): Promise<{ patient: HisPatient; existing: boolean }> {
     const matches = await this.hisPatients.findByMobileAndDateOfBirth(mobile, dateOfBirth);
-    // Linking the wrong one would show someone else's records, so the hospital has to decide.
     if (matches.length > 1) throw needsReview();
     if (matches[0]) return { patient: matches[0], existing: true };
-    const branches = await this.scheduling.listBranches();
-    if (!branches.some((branch) => branch.branchId === branchId)) {
-      throw apiError(HttpStatus.BAD_REQUEST, 'BRANCH_NOT_FOUND', 'Choose a branch from the list.');
-    }
-    const patient = await this.hisPatients.createPatient({
+    const patient = await this.records.create({
       fullName,
       dateOfBirth,
       sex: gender,
@@ -211,11 +201,4 @@ const accountExists = () =>
     HttpStatus.CONFLICT,
     'ACCOUNT_EXISTS',
     'This number already has an account. Sign in instead.',
-  );
-
-const needsReview = () =>
-  apiError(
-    HttpStatus.CONFLICT,
-    'RECORD_NEEDS_REVIEW',
-    'We could not match you to one hospital record. Contact the hospital to finish registration.',
   );

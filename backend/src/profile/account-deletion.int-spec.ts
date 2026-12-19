@@ -404,7 +404,7 @@ describe('what follows an account deletion', () => {
 
       await erase();
 
-      await api.call('get', 'profile', undefined, again.accessToken).expect(200);
+      await api.call('get', 'profile', undefined, again.accessToken, again.profile.id).expect(200);
       // The old payment no longer leads to the person.
       await expect(
         prisma.paymentAttempt.findUnique({ where: { id: payment } }),

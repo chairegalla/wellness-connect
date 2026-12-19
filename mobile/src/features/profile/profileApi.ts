@@ -9,6 +9,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiCommand, apiRequest } from '@/lib/api';
 import { useSessionStore } from '@/store/session';
 
+function ownProfileId(): string | undefined {
+  return useSessionStore.getState().session?.profileId;
+}
+
 function useOwnProfileKey() {
   return ['own-profile', useSessionStore((state) => state.session?.accountId)];
 }
@@ -17,7 +21,7 @@ function useOwnProfileKey() {
 export function useOwnProfile() {
   return useQuery({
     queryKey: useOwnProfileKey(),
-    queryFn: () => apiRequest('/v1/profile', profileSchema),
+    queryFn: () => apiRequest('/v1/profile', profileSchema, { profileId: ownProfileId() }),
   });
 }
 
@@ -26,7 +30,11 @@ export function useUpdateProfile() {
   const queryKey = useOwnProfileKey();
   return useMutation({
     mutationFn: (update: ProfileUpdate) =>
-      apiRequest('/v1/profile', profileSchema, { method: 'PATCH', body: update }),
+      apiRequest('/v1/profile', profileSchema, {
+        method: 'PATCH',
+        body: update,
+        profileId: ownProfileId(),
+      }),
     // Nothing is kept if the patient signed out, and so emptied the cache, in the meantime.
     onSuccess: (saved) =>
       queryClient.setQueryData<Profile>(queryKey, (current) => current && saved),

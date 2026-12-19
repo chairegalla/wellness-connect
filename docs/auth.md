@@ -76,6 +76,28 @@ Every step can be repeated. If the hospital system or the payment gateway is dow
 | `Refund refused: staff must handle it`             | The gateway will not refund this payment. Refund it by hand. The patient was told to expect contact. |
 | `Erasure is overdue: bookings are not settled yet` | Cancelling or refunding has failed for 30 days. Nothing is erased until it succeeds.                 |
 
+## Family members
+
+An account can have up to 6 family members besides the patient. The code is in `backend/src/family/`.
+
+**Whose data a request is about.** Every route about one person's data needs an `X-Profile-Id` header. Mark such a route `@ProfileScoped()` and read the ID with `@CurrentProfile()`. The guard checks on each request that the account is linked to that profile right now. Anything else gets the same 403 `PROFILE_NOT_LINKED`, whether or not the profile exists, and is recorded in the audit log. Without the header the answer is 400: the API never guesses the person.
+
+**Adding someone.** Knowing a person's name, birth date and number must not be enough to see their records. So a hospital record is only searched for by the account holder's own number, and by a number whose owner has entered a code:
+
+| Who is added                   | Who enters a code                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| An adult with their own number | That person                                                                                                               |
+| An adult without a number      | The account holder                                                                                                        |
+| A child                        | The account holder, as parent or guardian. If the hospital has the child under another number, its owner too, afterwards. |
+
+1. `POST /v1/family/requests` takes the details and says who has to approve first. They are kept for 10 minutes.
+2. `POST /v1/family/requests/:id/send-code` sends the code, and `POST /v1/family/requests/:id/approve` takes it. The answer names the next person to approve, or holds the new family member.
+3. If the hospital system fails after the last code, `approve` can be repeated without a code.
+
+A record is linked if its name fits too, so that twins are not mixed up. If nothing is found, the hospital gets a new patient. If it is unclear, the answer is `RECORD_NEEDS_REVIEW`. If the person turns out to have another number of their own, it is `MEMBER_HAS_MOBILE`.
+
+**Removing someone.** `DELETE /v1/family/:profileId` ends the access at once and withdraws the consent behind it. Withdrawing that consent with `POST /v1/account/consents/:id/withdraw` does the same. Other accounts linked to the person keep their access, and the hospital record stays.
+
 ## Consents and the data export
 
 The routes are under `/v1/account`, and the code is in `backend/src/privacy/`.
@@ -98,13 +120,14 @@ The log message `Data export is overdue` needs a person: the patient was promise
 
 With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an SMS. The [README](../README.md) explains how to start everything.
 
-| What                                  | Where                                                                 |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| API: codes, accounts, sessions        | `backend/src/auth/`                                                   |
-| API: profile, mobile number, deletion | `backend/src/profile/`                                                |
-| API: consents, data export            | `backend/src/privacy/`                                                |
-| App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`         |
-| App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`      |
-| App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                |
-| App: lock                             | `mobile/src/features/lock/`                                           |
-| Response formats shared by both       | `auth.ts`, `profile.ts` and `privacy.ts` in `packages/contracts/src/` |
+| What                                  | Where                                                                              |
+| ------------------------------------- | ---------------------------------------------------------------------------------- |
+| API: codes, accounts, sessions        | `backend/src/auth/`                                                                |
+| API: profile, mobile number, deletion | `backend/src/profile/`                                                             |
+| API: family members                   | `backend/src/family/`, `backend/src/auth/profile-access.guard.ts`                  |
+| API: consents, data export            | `backend/src/privacy/`                                                             |
+| App: screens                          | `mobile/src/app/(auth)/`, `mobile/src/app/(tabs)/profile.tsx`                      |
+| App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`                   |
+| App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                             |
+| App: lock                             | `mobile/src/features/lock/`                                                        |
+| Response formats shared by both       | `auth.ts`, `profile.ts`, `privacy.ts` and `family.ts` in `packages/contracts/src/` |
