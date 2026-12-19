@@ -8,6 +8,7 @@ import {
   OtpIncorrectException,
   OtpLockedException,
   OtpNotSentException,
+  VerificationExpiredException,
 } from './otp.errors.js';
 
 const CODE_DIGITS = 6;
@@ -18,6 +19,9 @@ export const LOCK_SECONDS = 15 * 60;
 const FAILURE_MEMORY_SECONDS = 60 * 60;
 /** Long enough to fill in the registration form. */
 export const VERIFICATION_TTL_SECONDS = 15 * 60;
+
+/** Either one can be used to sign in or to register: the patient may not know which they need. */
+const SIGN_IN_PURPOSES = new Set<OtpPurpose>(['sign-in', 'registration']);
 
 /**
  * Checks a code in one step, so that guesses sent at the same moment are all counted.
@@ -120,10 +124,27 @@ export class OtpService {
     }
   }
 
-  /** Uses up a token from `verify`. Returns null when it is unknown, expired or already used. */
-  async consumeVerification(token: string): Promise<VerifiedMobile | null> {
-    const stored = await this.redis.getdel(verificationKey(token));
-    return stored ? (JSON.parse(stored) as VerifiedMobile) : null;
+  /**
+   * Uses up a token from `verify` to sign in or register. If `action` fails the token works again
+   * for the rest of its time, so the patient can correct a detail without needing another SMS.
+   */
+  async useVerification<T>(
+    token: string,
+    action: (verified: VerifiedMobile) => Promise<T>,
+  ): Promise<T> {
+    const key = verificationKey(token);
+    const results = await this.redis.multi().ttl(key).getdel(key).exec();
+    const [ttl, stored] = (results ?? []).map(([, value]) => value) as [number, string | null];
+    const verified = stored ? (JSON.parse(stored) as VerifiedMobile) : null;
+    if (!stored || !verified || !SIGN_IN_PURPOSES.has(verified.purpose)) {
+      throw new VerificationExpiredException();
+    }
+    try {
+      return await action(verified);
+    } catch (error) {
+      if (ttl > 0) await this.redis.set(key, stored, 'EX', ttl);
+      throw error;
+    }
   }
 
   private async issueVerification(verified: VerifiedMobile): Promise<string> {

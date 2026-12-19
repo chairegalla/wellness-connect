@@ -44,7 +44,7 @@ describeHisPatientContract('mock', () => ({
     dateOfBirth: '1995-05-05',
     sex: 'other',
     mobile: '+919000000999',
-    branchId: BRANCH.chennai,
+    branchId: BRANCH.nizamabad,
   },
 }));
 
@@ -75,7 +75,7 @@ describeBillingContract('mock', () => ({
 describePharmacyContract('mock', () => ({
   adapter: new MockPharmacyAdapter(),
   patientId: PATIENT.lakshmi,
-  branchId: BRANCH.hyderabad,
+  branchId: BRANCH.ameerpet,
   searchText: 'metformin',
   orderableMedicineId: 'MED-007',
   restrictedMedicineId: 'MED-020',
@@ -112,10 +112,10 @@ describePushContract('mock', () => ({
 describe('seeded fixtures', () => {
   const now = new Date();
 
-  it('has 3 branches and 30 doctors, each doctor at a real branch with a fee there', () => {
+  it('has 7 branches and 30 doctors, each doctor at a real branch with a fee there', () => {
     const branchIds = BRANCHES.map((branch) => branch.branchId);
 
-    expect(BRANCHES).toHaveLength(3);
+    expect(BRANCHES).toHaveLength(7);
     expect(DOCTORS).toHaveLength(30);
     expect(new Set(DOCTORS.map((doctor) => doctor.doctorId)).size).toBe(30);
     for (const doctor of DOCTORS) {
@@ -125,6 +125,19 @@ describe('seeded fixtures', () => {
           doctor.fees.some((fee) => fee.branchId === branchId && fee.mode === 'in-person'),
         ).toBe(true);
       }
+    }
+  });
+
+  it('has at least 5 doctors at every branch, and appointments only where the doctor works', () => {
+    const worksAt = (doctorId: string, branchId: string) =>
+      DOCTORS.some((doctor) => doctor.doctorId === doctorId && doctor.branchIds.includes(branchId));
+
+    for (const { branchId } of BRANCHES) {
+      const doctors = DOCTORS.filter((doctor) => doctor.branchIds.includes(branchId));
+      expect(doctors.length).toBeGreaterThanOrEqual(5);
+    }
+    for (const { doctorId, branchId } of buildAppointments(now)) {
+      expect(worksAt(doctorId, branchId), `${doctorId} at ${branchId}`).toBe(true);
     }
   });
 

@@ -9,7 +9,7 @@ import {
   nextDayOffset,
   type ClockTime,
 } from './clock.js';
-import { BRANCH, BRANCH_GSTIN } from './organisation.js';
+import { BRANCH, HOSPITAL_GSTIN } from './organisation.js';
 
 // All people here are made up. The Rao family covers the family-profile cases.
 
@@ -24,7 +24,7 @@ export const PATIENT = {
   diya: 'MRN-100004',
   /** Lakshmi's mother, a senior currently admitted as an inpatient. */
   kamala: 'MRN-100005',
-  /** A patient at the Bengaluru branch, in no family. */
+  /** A patient at the Begumpet branch, in no family. */
   arun: 'MRN-200001',
   /** Two HIS records with the same mobile and date of birth, a duplicate the linking flow must handle. */
   meenakshiA: 'MRN-300001',
@@ -32,7 +32,7 @@ export const PATIENT = {
 } as const;
 
 export function buildPatients(now: Date): HisPatient[] {
-  const { hyderabad: HYD, bengaluru: BLR, chennai: CHN } = BRANCH;
+  const { ameerpet: AMP, begumpet: BEG, nizamabad: NZB } = BRANCH;
   return [
     {
       patientId: PATIENT.lakshmi,
@@ -40,7 +40,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1986-03-14',
       sex: 'female',
       mobile: '+919000000001',
-      registeredBranchId: HYD,
+      registeredBranchId: AMP,
     },
     {
       patientId: PATIENT.venkat,
@@ -48,7 +48,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1983-11-02',
       sex: 'male',
       mobile: '+919000000002',
-      registeredBranchId: HYD,
+      registeredBranchId: AMP,
     },
     {
       patientId: PATIENT.aarav,
@@ -56,7 +56,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '2015-06-20',
       sex: 'male',
       mobile: '+919000000001',
-      registeredBranchId: HYD,
+      registeredBranchId: AMP,
     },
     {
       patientId: PATIENT.diya,
@@ -64,7 +64,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: birthDateForAge(now, 18, 20),
       sex: 'female',
       mobile: '+919000000001',
-      registeredBranchId: HYD,
+      registeredBranchId: AMP,
     },
     {
       patientId: PATIENT.kamala,
@@ -72,7 +72,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1952-08-09',
       sex: 'female',
       mobile: '+919000000005',
-      registeredBranchId: HYD,
+      registeredBranchId: AMP,
     },
     {
       patientId: PATIENT.arun,
@@ -80,7 +80,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1990-01-25',
       sex: 'male',
       mobile: '+919000000011',
-      registeredBranchId: BLR,
+      registeredBranchId: BEG,
     },
     {
       patientId: PATIENT.meenakshiA,
@@ -88,7 +88,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1978-07-30',
       sex: 'female',
       mobile: '+919000000021',
-      registeredBranchId: CHN,
+      registeredBranchId: NZB,
     },
     {
       patientId: PATIENT.meenakshiB,
@@ -96,7 +96,7 @@ export function buildPatients(now: Date): HisPatient[] {
       dateOfBirth: '1978-07-30',
       sex: 'female',
       mobile: '+919000000021',
-      registeredBranchId: CHN,
+      registeredBranchId: NZB,
     },
   ];
 }
@@ -119,7 +119,7 @@ function appointment(
 
 /** Upcoming appointments sit on generated slots, so those slots show as taken. */
 export function buildAppointments(now: Date): HisAppointment[] {
-  const HYD = BRANCH.hyderabad;
+  const AMP = BRANCH.ameerpet;
   const inPersonDay = nextDayOffset(now, 2, MONDAY_TO_SATURDAY);
   const videoDay = nextDayOffset(now, 1, VIDEO_DAYS);
   const cancelledDay = nextDayOffset(now, 3, MONDAY_TO_SATURDAY);
@@ -130,7 +130,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7001',
         patientId: PATIENT.lakshmi,
         doctorId: 'DR-022',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'in-person',
         status: 'booked',
       },
@@ -143,7 +143,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7002',
         patientId: PATIENT.lakshmi,
         doctorId: 'DR-016',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'video',
         status: 'booked',
       },
@@ -156,7 +156,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7003',
         patientId: PATIENT.lakshmi,
         doctorId: 'DR-004',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'in-person',
         status: 'cancelled',
         hospitalChangeReason: 'The doctor is on emergency leave. Please choose another time.',
@@ -170,7 +170,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7004',
         patientId: PATIENT.lakshmi,
         doctorId: 'DR-001',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'in-person',
         status: 'completed',
       },
@@ -183,7 +183,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7005',
         patientId: PATIENT.aarav,
         doctorId: 'DR-007',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'in-person',
         status: 'no-show',
       },
@@ -196,7 +196,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
         appointmentId: 'AP-7006',
         patientId: PATIENT.kamala,
         doctorId: 'DR-001',
-        branchId: HYD,
+        branchId: AMP,
         mode: 'in-person',
         status: 'checked-in',
         queueNumber: 7,
@@ -208,12 +208,12 @@ export function buildAppointments(now: Date): HisAppointment[] {
 }
 
 export function buildReports(now: Date): LabReport[] {
-  const HYD = BRANCH.hyderabad;
+  const AMP = BRANCH.ameerpet;
   return [
     {
       reportId: 'RPT-1001',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Complete Blood Count',
       category: 'haematology',
       orderedByDoctorId: 'DR-001',
@@ -248,7 +248,7 @@ export function buildReports(now: Date): LabReport[] {
     {
       reportId: 'RPT-1002',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Lipid Profile',
       category: 'biochemistry',
       orderedByDoctorId: 'DR-001',
@@ -290,7 +290,7 @@ export function buildReports(now: Date): LabReport[] {
     {
       reportId: 'RPT-1003',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       title: 'HbA1c',
       category: 'biochemistry',
       orderedByDoctorId: 'DR-022',
@@ -303,7 +303,7 @@ export function buildReports(now: Date): LabReport[] {
     {
       reportId: 'RPT-1004',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Thyroid Profile',
       category: 'biochemistry',
       orderedByDoctorId: 'DR-022',
@@ -316,7 +316,7 @@ export function buildReports(now: Date): LabReport[] {
       // A sensitive report the doctor has not released yet: the app must hold back the result.
       reportId: 'RPT-1005',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Breast Biopsy',
       category: 'histopathology',
       orderedByDoctorId: 'DR-010',
@@ -329,7 +329,7 @@ export function buildReports(now: Date): LabReport[] {
     {
       reportId: 'RPT-1101',
       patientId: PATIENT.aarav,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Complete Blood Count',
       category: 'haematology',
       orderedByDoctorId: 'DR-007',
@@ -350,7 +350,7 @@ export function buildReports(now: Date): LabReport[] {
     {
       reportId: 'RPT-1201',
       patientId: PATIENT.kamala,
-      branchId: HYD,
+      branchId: AMP,
       title: 'Serum Creatinine',
       category: 'biochemistry',
       orderedByDoctorId: 'DR-028',
@@ -372,13 +372,13 @@ export function buildReports(now: Date): LabReport[] {
 }
 
 export function buildPrescriptions(now: Date): Prescription[] {
-  const HYD = BRANCH.hyderabad;
+  const AMP = BRANCH.ameerpet;
   return [
     {
       prescriptionId: 'RX-5001',
       patientId: PATIENT.lakshmi,
       doctorId: 'DR-022',
-      branchId: HYD,
+      branchId: AMP,
       issuedAt: istDateTime(now, -60, '10:20'),
       items: [
         {
@@ -401,7 +401,7 @@ export function buildPrescriptions(now: Date): Prescription[] {
       prescriptionId: 'RX-5002',
       patientId: PATIENT.lakshmi,
       doctorId: 'DR-001',
-      branchId: HYD,
+      branchId: AMP,
       issuedAt: istDateTime(now, -30, '10:20'),
       items: [
         {
@@ -423,7 +423,7 @@ export function buildPrescriptions(now: Date): Prescription[] {
       prescriptionId: 'RX-5101',
       patientId: PATIENT.aarav,
       doctorId: 'DR-007',
-      branchId: HYD,
+      branchId: AMP,
       issuedAt: istDateTime(now, -40, '11:40'),
       items: [
         {
@@ -440,12 +440,12 @@ export function buildPrescriptions(now: Date): Prescription[] {
 export const ADMISSION_ID = 'ADM-7001';
 
 export function buildVisits(now: Date): Visit[] {
-  const HYD = BRANCH.hyderabad;
+  const AMP = BRANCH.ameerpet;
   return [
     {
       visitId: 'V-9001',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       doctorId: 'DR-001',
       type: 'outpatient',
       startedAt: istDateTime(now, -30, '10:00'),
@@ -455,7 +455,7 @@ export function buildVisits(now: Date): Visit[] {
     {
       visitId: 'V-9002',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       doctorId: 'DR-022',
       type: 'outpatient',
       startedAt: istDateTime(now, -60, '10:00'),
@@ -465,7 +465,7 @@ export function buildVisits(now: Date): Visit[] {
     {
       visitId: ADMISSION_ID,
       patientId: PATIENT.kamala,
-      branchId: HYD,
+      branchId: AMP,
       doctorId: 'DR-028',
       type: 'inpatient',
       startedAt: istDateTime(now, -3, '22:15'),
@@ -483,7 +483,7 @@ function bill(
     balancePaise === 0 ? 'paid' : fields.paidPaise > 0 ? 'part-paid' : 'open';
   return {
     ...fields,
-    gstin: BRANCH_GSTIN[fields.branchId] ?? '',
+    gstin: HOSPITAL_GSTIN,
     totalPaise,
     balancePaise,
     status,
@@ -492,12 +492,12 @@ function bill(
 
 // Consultations and diagnostics are GST-exempt healthcare services; medicines carry GST.
 export function buildBills(now: Date): Bill[] {
-  const HYD = BRANCH.hyderabad;
+  const AMP = BRANCH.ameerpet;
   return [
     bill({
       billId: 'BILL-8001',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       kind: 'outpatient',
       issuedAt: istDateTime(now, -30, '10:25'),
       lines: [{ description: 'Consultation – General Medicine', amountPaise: 60_000, gstPaise: 0 }],
@@ -507,7 +507,7 @@ export function buildBills(now: Date): Bill[] {
     bill({
       billId: 'BILL-8002',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       kind: 'lab',
       issuedAt: istDateTime(now, -5, '08:40'),
       lines: [
@@ -521,7 +521,7 @@ export function buildBills(now: Date): Bill[] {
     bill({
       billId: 'BILL-8003',
       patientId: PATIENT.kamala,
-      branchId: HYD,
+      branchId: AMP,
       kind: 'inpatient',
       issuedAt: istDateTime(now, 0, '08:00'),
       lines: [
@@ -536,7 +536,7 @@ export function buildBills(now: Date): Bill[] {
     bill({
       billId: 'BILL-8004',
       patientId: PATIENT.lakshmi,
-      branchId: HYD,
+      branchId: AMP,
       kind: 'pharmacy',
       issuedAt: istDateTime(now, -30, '10:40'),
       lines: [
@@ -554,7 +554,7 @@ export function buildDeposits(now: Date): AdvanceDeposit[] {
     {
       depositId: 'DEP-6001',
       patientId: PATIENT.kamala,
-      branchId: BRANCH.hyderabad,
+      branchId: BRANCH.ameerpet,
       admissionId: ADMISSION_ID,
       requestedPaise: 1_000_000,
       paidPaise: 500_000,

@@ -11,7 +11,7 @@
 ## 2. Backend foundations
 
 - [x] 2.1 Define the port interfaces (HIS patient, scheduling, records, billing, pharmacy, insurance, payment gateway, video, OTP, push) and the config-based adapter selection; verify with a unit test that the mock adapters are chosen by default
-- [x] 2.2 Build the mock adapters with seeded fixtures: 3 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
+- [x] 2.2 Build the mock adapters with seeded fixtures: 7 branches, 30 doctors, slots, reports, bills, pharmacy catalog and insurers; verify that the contract tests for each port pass against the mocks
 - [x] 2.3 Using Prisma and Prisma Migrate, add the database schema and migrations for accounts, profiles, family links, consents, sessions, device tokens, medications, dose logs, the payment ledger, notifications, notification preferences, data requests and the audit log; verify that the migrations run up and down cleanly
 - [x] 2.4 Add the BullMQ job infrastructure and the append-only audit-log service, with PHI redaction in structured logs; verify with tests that audit entries are written and that redacted fields never appear in log output
 - [ ] 2.5 Run a spike on the real HIS interfaces (FHIR, REST or DB views) and record the findings in `docs/his-integration.md`, and request the VPN link to the hospital data centre from the hospital IT team; verify that the document lists the endpoint mapping for each port and the VPN request is logged
@@ -20,7 +20,7 @@
 ## 3. Patient accounts (spec: patient-accounts)
 
 - [x] 3.1 Backend: OTP request and verify, with hashing, 5-minute expiry and a 5-attempt lockout of 15 minutes; verify with tests covering success, wrong OTP and lockout
-- [ ] 3.2 Backend: registration with consent recording and HIS record linking by mobile number and date of birth, plus JWT and rotating refresh tokens, sign-out revocation and the 30-day expiry; verify with integration tests for new, linked and expired-session cases
+- [x] 3.2 Backend: registration with consent recording and HIS record linking by mobile number and date of birth, plus JWT and rotating refresh tokens, sign-out revocation and the 30-day expiry; verify with integration tests for new, linked and expired-session cases
 - [ ] 3.3 Backend: profile read and update (allergies, blood group, emergency contact), mobile number change with OTP re-verification, and an account deletion request; verify with integration tests
 - [ ] 3.4 Mobile: sign-in, registration, OTP and consent screens, with tokens in SecureStore; verify with React Native Testing Library tests and a Maestro registration flow
 - [ ] 3.5 Mobile: app lock with biometrics and PIN fallback after 5 minutes in the background, and clearing the cache on sign-out; verify with unit tests on the lock timer and a manual device check

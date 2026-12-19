@@ -4,6 +4,8 @@
 
 The repository is greenfield: it holds only the empty monorepo structure. See proposal.md (Why) for motivation, and the specs under `specs/` for the required behavior. The app must serve several hospital branches whose source of truth is an existing hospital information system (HIS). We do not yet know what interfaces that HIS exposes; candidates are HL7 FHIR, a vendor REST API and database views. The app handles protected health information (PHI) and payments, and has to run on iOS and Android from one codebase.
 
+Wellness Hospitals is based in Hyderabad. Its website lists 7 hospitals, all in Telangana: Ameerpet (Lal Bungalow, the main branch), Ameerpet (Leela Nagar), Begumpet, Hastinapuram, Kompally, Nizamabad and Sangareddy. Emergency care is open 24 hours at each. The HIS stays the source of the branch list, so a new branch needs no app release.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -184,7 +186,11 @@ Rollback: Expo OTA updates can revert JS-only changes. Per-capability feature fl
 - What is the delivery radius for each branch pharmacy? It is configuration data.
 - Which app languages are needed beyond English? The internationalization (i18n) setup is included, so adding translations later does not change the plan.
 - Which report categories count as sensitive, and does the HIS record a doctor's release of a report? The answer decides between the release flag and the fallback in decision 13.
-- Is the no-refund rule for patient no-shows acceptable to the hospital group? The specs keep the fee by default.
+- Is the no-refund rule for patient no-shows acceptable to the hospital group? The specs keep the fee by default, which fits the website's terms: a missed slot counts as used.
 - What are each branch's delivery fee, free-delivery threshold and minimum order value, and the minimum partial payment amount? These are configuration data.
-- Who is the grievance officer, and what response time is promised? This is needed for the help section before launch.
-- What emergency and ambulance number should the app dial: one for the whole group, or one per city? The app bundles the number and the config endpoint can update it.
+- What is the grievance officer's name? The website's privacy policy gives the role (Head of Patient Relations & Data Privacy), the email address, and a reply within 48 hours with a resolution within 30 days. The help section also has to show the name.
+- What emergency number should the app dial? The website gives one group number, a separate number for Sangareddy, and 108 for the public ambulance service. The app bundles the number and the config endpoint can update it.
+- Should the app support the Wellness ONE family health card? The website offers members discounts on consultations, tests, pharmacy and inpatient bills, for up to 8 family members. The specs cover neither membership nor its discounts, and limit an account to 6 family members.
+- Should the app cover government and employer health schemes (the website lists 20, such as CGHS and EHS) as well as insurers? The insurance spec covers insurers only.
+- Should an account holder be able to nominate someone to use their data rights after death or incapacity? The website's privacy policy promises this, and the specs do not cover it.
+- How should app and website bookings work together? The website already takes bookings with an OTP, including video consultations, so both must use the same slots.

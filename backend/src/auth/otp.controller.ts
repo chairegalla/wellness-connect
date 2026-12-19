@@ -2,6 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CODE_TTL_SECONDS, OtpService, VERIFICATION_TTL_SECONDS } from './otp.service.js';
+import { Public } from './public.decorator.js';
 
 const requestSchema = z.object({
   /** Indian mobile numbers only. Codes sent abroad are costly and a common target for fraud. */
@@ -11,6 +12,7 @@ const requestSchema = z.object({
 });
 const verifySchema = requestSchema.extend({ code: z.string().regex(/^\d{6}$/) });
 
+@Public()
 @Controller('auth/otp')
 export class OtpController {
   constructor(private readonly otp: OtpService) {}

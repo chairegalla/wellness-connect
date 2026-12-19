@@ -130,7 +130,7 @@ describe('database rules', () => {
     return db.paymentAttempt.create({
       data: {
         accountId,
-        branchId: 'BR-HYD',
+        branchId: 'BR-AMP',
         purpose: 'BILL',
         targetId,
         amountPaise,

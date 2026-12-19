@@ -1,49 +1,88 @@
 import type { Branch, ConsultationMode, Doctor, Slot } from '../../ports/scheduling.port.js';
 import { addMinutes, istDate, istDateTime, istWeekday, type ClockTime } from './clock.js';
 
-// All names, numbers and addresses here are made up for local development and tests.
+// The branches are the hospital's own. Their IDs, phone numbers and GST number, and every doctor,
+// are made up for local development and tests.
 
-export const BRANCH = { hyderabad: 'BR-HYD', bengaluru: 'BR-BLR', chennai: 'BR-CHN' } as const;
+export const BRANCH = {
+  ameerpet: 'BR-AMP',
+  begumpet: 'BR-BEG',
+  hastinapuram: 'BR-HTP',
+  kompally: 'BR-KMP',
+  leelaNagar: 'BR-LLN',
+  nizamabad: 'BR-NZB',
+  sangareddy: 'BR-SGR',
+} as const;
 
 export const BRANCHES: Branch[] = [
   {
-    branchId: BRANCH.hyderabad,
-    name: 'Wellness Hospital, Banjara Hills',
+    branchId: BRANCH.ameerpet,
+    name: 'Wellness Hospitals - Ameerpet',
     city: 'Hyderabad',
-    address: 'Road No. 12, Banjara Hills, Hyderabad, Telangana 500034',
+    address: 'Opposite Lal Bungalow, Ameerpet, Hyderabad, Telangana 500016',
     phone: '+914000000100',
     emergencyPhone: '+914000000108',
   },
   {
-    branchId: BRANCH.bengaluru,
-    name: 'Wellness Hospital, Whitefield',
-    city: 'Bengaluru',
-    address: 'ITPL Main Road, Whitefield, Bengaluru, Karnataka 560066',
-    phone: '+918000000100',
-    emergencyPhone: '+918000000108',
+    branchId: BRANCH.begumpet,
+    name: 'Wellness Hospitals - Begumpet',
+    city: 'Hyderabad',
+    address:
+      'Railway Station Road, opposite the Metro Station, Begumpet, Hyderabad, Telangana 500016',
+    phone: '+914000000200',
+    emergencyPhone: '+914000000208',
   },
   {
-    branchId: BRANCH.chennai,
-    name: 'Wellness Hospital, Adyar',
-    city: 'Chennai',
-    address: 'LB Road, Adyar, Chennai, Tamil Nadu 600020',
-    phone: '+914400000100',
-    emergencyPhone: '+914400000108',
+    branchId: BRANCH.hastinapuram,
+    name: 'Wellness Hospitals - Hastinapuram',
+    city: 'Hyderabad',
+    address:
+      'State Highway 19, opposite the RTC Bus Stop, Hastinapuram, Hyderabad, Telangana 500070',
+    phone: '+914000000300',
+    emergencyPhone: '+914000000308',
+  },
+  {
+    branchId: BRANCH.kompally,
+    name: 'Wellness Hospitals - Kompally',
+    city: 'Hyderabad',
+    address: 'Suchitra X Road, Petbasheerabad, Kompally, Hyderabad, Telangana 500067',
+    phone: '+914000000400',
+    emergencyPhone: '+914000000408',
+  },
+  {
+    branchId: BRANCH.leelaNagar,
+    name: 'Wellness Hospitals - Ameerpet, Leela Nagar',
+    city: 'Hyderabad',
+    address: 'Shyam Karan Road, Leela Nagar, Ameerpet, Hyderabad, Telangana 500016',
+    phone: '+914000000700',
+    emergencyPhone: '+914000000708',
+  },
+  {
+    branchId: BRANCH.nizamabad,
+    name: 'Wellness Hospitals - Nizamabad',
+    city: 'Nizamabad',
+    address: 'Opposite Rajiv Gandhi Auditorium, Khaleelwadi, Nizamabad, Telangana 503003',
+    phone: '+914000000500',
+    emergencyPhone: '+914000000508',
+  },
+  {
+    branchId: BRANCH.sangareddy,
+    name: 'Wellness Hospitals - Sangareddy',
+    city: 'Sangareddy',
+    address: 'Sangareddy X Road, Mumbai Highway, Sangareddy, Telangana 502295',
+    phone: '+914000000600',
+    emergencyPhone: '+914000000608',
   },
 ];
 
-/** Each branch's GST number, printed on its tax invoices. */
-export const BRANCH_GSTIN: Record<string, string> = {
-  [BRANCH.hyderabad]: '36AAACW1234F1Z5',
-  [BRANCH.bengaluru]: '29AAACW1234F1Z1',
-  [BRANCH.chennai]: '33AAACW1234F1Z8',
-};
+/** Printed on tax invoices. One number here, as every branch is in Telangana (state code 36). */
+export const HOSPITAL_GSTIN = '36AAACW1234F1Z5';
 
-const BRANCH_LANGUAGES: Record<string, string[]> = {
-  [BRANCH.hyderabad]: ['English', 'Hindi', 'Telugu'],
-  [BRANCH.bengaluru]: ['English', 'Hindi', 'Kannada'],
-  [BRANCH.chennai]: ['English', 'Tamil'],
-};
+const DOCTOR_LANGUAGES = [
+  ['English', 'Hindi', 'Telugu'],
+  ['English', 'Telugu'],
+  ['English', 'Telugu', 'Urdu'],
+];
 
 const QUALIFICATIONS: Record<string, string[]> = {
   'General Medicine': ['MBBS', 'MD (General Medicine)'],
@@ -68,47 +107,55 @@ type DoctorRow = [
   offersVideo: boolean,
 ];
 
-const { hyderabad: HYD, bengaluru: BLR, chennai: CHN } = BRANCH;
+const {
+  ameerpet: AMP,
+  begumpet: BEG,
+  hastinapuram: HTP,
+  kompally: KMP,
+  leelaNagar: LLN,
+  nizamabad: NZB,
+  sangareddy: SGR,
+} = BRANCH;
 
-// 10 specialties, one doctor per branch each: 30 doctors.
+// 10 specialties with three doctors each: 30 doctors, at least five at every branch.
 const DOCTOR_ROWS: DoctorRow[] = [
-  ['DR-001', 'Dr. Ananya Rao', 'General Medicine', [HYD, BLR], 600, true],
-  ['DR-002', 'Dr. Vikram Shetty', 'General Medicine', [BLR], 600, true],
-  ['DR-003', 'Dr. Meena Krishnan', 'General Medicine', [CHN], 500, true],
-  ['DR-004', 'Dr. Arjun Reddy', 'Cardiology', [HYD], 1200, true],
-  ['DR-005', 'Dr. Kavitha Nair', 'Cardiology', [BLR, CHN], 1200, false],
-  ['DR-006', 'Dr. Suresh Iyer', 'Cardiology', [CHN], 1100, true],
-  ['DR-007', 'Dr. Priya Sharma', 'Paediatrics', [HYD], 700, true],
-  ['DR-008', 'Dr. Rahul Hegde', 'Paediatrics', [BLR], 700, true],
-  ['DR-009', 'Dr. Lakshmi Subramanian', 'Paediatrics', [CHN], 650, false],
-  ['DR-010', 'Dr. Sneha Kulkarni', 'Obstetrics and Gynaecology', [HYD, BLR], 900, true],
-  ['DR-011', 'Dr. Deepa Gowda', 'Obstetrics and Gynaecology', [BLR], 900, false],
-  ['DR-012', 'Dr. Revathi Raman', 'Obstetrics and Gynaecology', [CHN], 850, true],
-  ['DR-013', 'Dr. Karthik Varma', 'Orthopaedics', [HYD], 1000, false],
-  ['DR-014', 'Dr. Manoj Patil', 'Orthopaedics', [BLR], 1000, false],
-  ['DR-015', 'Dr. Senthil Kumar', 'Orthopaedics', [CHN], 950, false],
-  ['DR-016', 'Dr. Nisha Agarwal', 'Dermatology', [HYD], 800, true],
-  ['DR-017', 'Dr. Pooja Menon', 'Dermatology', [BLR], 800, true],
-  ['DR-018', 'Dr. Divya Chandran', 'Dermatology', [CHN], 750, true],
-  ['DR-019', 'Dr. Ravi Teja', 'ENT', [HYD], 700, false],
-  ['DR-020', 'Dr. Shalini Bhat', 'ENT', [BLR], 700, false],
-  ['DR-021', 'Dr. Ganesh Murthy', 'ENT', [CHN, BLR], 650, false],
-  ['DR-022', 'Dr. Farah Siddiqui', 'Endocrinology', [HYD], 1100, true],
-  ['DR-023', 'Dr. Naveen Prasad', 'Endocrinology', [BLR], 1100, true],
-  ['DR-024', 'Dr. Aishwarya Venkatesh', 'Endocrinology', [CHN], 1000, true],
-  ['DR-025', 'Dr. Sanjay Gupta', 'Neurology', [HYD, CHN], 1300, true],
-  ['DR-026', 'Dr. Rohini Joshi', 'Neurology', [BLR], 1300, false],
-  ['DR-027', 'Dr. Prakash Pillai', 'Neurology', [CHN], 1200, false],
-  ['DR-028', 'Dr. Imran Khan', 'Pulmonology', [HYD], 900, true],
-  ['DR-029', 'Dr. Harish Rao', 'Pulmonology', [BLR], 900, true],
-  ['DR-030', 'Dr. Uma Sundaram', 'Pulmonology', [CHN], 850, false],
+  ['DR-001', 'Dr. Ananya Rao', 'General Medicine', [AMP, BEG], 600, true],
+  ['DR-002', 'Dr. Vikram Shetty', 'General Medicine', [BEG, LLN], 600, true],
+  ['DR-003', 'Dr. Meena Krishnan', 'General Medicine', [NZB], 500, true],
+  ['DR-004', 'Dr. Arjun Reddy', 'Cardiology', [AMP, HTP], 1200, true],
+  ['DR-005', 'Dr. Kavitha Nair', 'Cardiology', [KMP, SGR], 1200, false],
+  ['DR-006', 'Dr. Suresh Iyer', 'Cardiology', [SGR], 1100, true],
+  ['DR-007', 'Dr. Priya Sharma', 'Paediatrics', [AMP, LLN], 700, true],
+  ['DR-008', 'Dr. Rahul Hegde', 'Paediatrics', [BEG, LLN], 700, true],
+  ['DR-009', 'Dr. Lakshmi Subramanian', 'Paediatrics', [NZB], 650, false],
+  ['DR-010', 'Dr. Sneha Kulkarni', 'Obstetrics and Gynaecology', [AMP, HTP], 900, true],
+  ['DR-011', 'Dr. Deepa Gowda', 'Obstetrics and Gynaecology', [KMP], 900, false],
+  ['DR-012', 'Dr. Revathi Raman', 'Obstetrics and Gynaecology', [SGR], 850, true],
+  ['DR-013', 'Dr. Karthik Varma', 'Orthopaedics', [AMP, LLN], 1000, false],
+  ['DR-014', 'Dr. Manoj Patil', 'Orthopaedics', [BEG, LLN], 1000, false],
+  ['DR-015', 'Dr. Senthil Kumar', 'Orthopaedics', [NZB], 950, false],
+  ['DR-016', 'Dr. Nisha Agarwal', 'Dermatology', [AMP, HTP], 800, true],
+  ['DR-017', 'Dr. Pooja Menon', 'Dermatology', [KMP], 800, true],
+  ['DR-018', 'Dr. Divya Chandran', 'Dermatology', [SGR], 750, true],
+  ['DR-019', 'Dr. Ravi Teja', 'ENT', [AMP, LLN], 700, false],
+  ['DR-020', 'Dr. Shalini Bhat', 'ENT', [BEG], 700, false],
+  ['DR-021', 'Dr. Ganesh Murthy', 'ENT', [NZB, BEG], 650, false],
+  ['DR-022', 'Dr. Farah Siddiqui', 'Endocrinology', [AMP, HTP], 1100, true],
+  ['DR-023', 'Dr. Naveen Prasad', 'Endocrinology', [KMP], 1100, true],
+  ['DR-024', 'Dr. Aishwarya Venkatesh', 'Endocrinology', [SGR], 1000, true],
+  ['DR-025', 'Dr. Sanjay Gupta', 'Neurology', [AMP, NZB], 1300, true],
+  ['DR-026', 'Dr. Rohini Joshi', 'Neurology', [BEG], 1300, false],
+  ['DR-027', 'Dr. Prakash Pillai', 'Neurology', [NZB], 1200, false],
+  ['DR-028', 'Dr. Imran Khan', 'Pulmonology', [AMP, HTP], 900, true],
+  ['DR-029', 'Dr. Harish Rao', 'Pulmonology', [KMP], 900, true],
+  ['DR-030', 'Dr. Uma Sundaram', 'Pulmonology', [SGR], 850, false],
 ];
 
 /** A video consultation costs 80% of the in-person fee at the doctor's main branch. */
 const VIDEO_FEE_SHARE = 0.8;
 
 export const DOCTORS: Doctor[] = DOCTOR_ROWS.map(
-  ([doctorId, name, specialty, branchIds, feeRupees, offersVideo]) => {
+  ([doctorId, name, specialty, branchIds, feeRupees, offersVideo], index) => {
     const mainBranch = branchIds[0] as string;
     const inPersonFees = branchIds.map((branchId) => ({
       branchId,
@@ -129,7 +176,7 @@ export const DOCTORS: Doctor[] = DOCTOR_ROWS.map(
       name,
       specialty,
       qualifications: QUALIFICATIONS[specialty] ?? ['MBBS'],
-      languages: BRANCH_LANGUAGES[mainBranch] ?? ['English'],
+      languages: DOCTOR_LANGUAGES[index % DOCTOR_LANGUAGES.length] ?? ['English'],
       branchIds,
       fees: [...inPersonFees, ...videoFees],
     };

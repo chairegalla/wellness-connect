@@ -44,6 +44,7 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 8. Does the HIS record that a doctor has released a report to the patient?
 9. Can it notify us when a report, bill or claim changes, or must we check regularly?
 10. Are pharmacy stock, orders, insurance and claims in the HIS, or in separate systems?
+11. The hospital's website already takes bookings, including video consultations. Its pages mention a Frappe system that supplies the branch list. Does that system also hold doctors, slots and bookings, is it connected to the HIS, and can our backend use its API?
 
 ## Findings
 

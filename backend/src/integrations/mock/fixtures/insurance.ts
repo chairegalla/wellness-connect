@@ -3,7 +3,8 @@ import { istDate, istDateTime } from './clock.js';
 import { BRANCH } from './organisation.js';
 import { PATIENT } from './patients.js';
 
-const { hyderabad: HYD, bengaluru: BLR, chennai: CHN } = BRANCH;
+const { ameerpet: AMP, begumpet: BEG, nizamabad: NZB } = BRANCH;
+const EVERY_BRANCH = Object.values(BRANCH);
 
 // Made-up insurers. Empanelment differs by branch, so cashless is not available everywhere.
 export const INSURERS: Insurer[] = [
@@ -11,31 +12,31 @@ export const INSURERS: Insurer[] = [
     insurerId: 'INS-01',
     name: 'Suraksha General Insurance',
     kind: 'insurer',
-    cashlessBranchIds: [HYD, BLR, CHN],
+    cashlessBranchIds: EVERY_BRANCH,
   },
   {
     insurerId: 'INS-02',
     name: 'Niramaya Health Insurance',
     kind: 'insurer',
-    cashlessBranchIds: [HYD, BLR],
+    cashlessBranchIds: [AMP, BEG],
   },
   {
     insurerId: 'INS-03',
     name: 'Sahayog TPA Services',
     kind: 'tpa',
-    cashlessBranchIds: [HYD, BLR, CHN],
+    cashlessBranchIds: EVERY_BRANCH,
   },
   {
     insurerId: 'INS-04',
     name: 'Arogya Shield Insurance',
     kind: 'insurer',
-    cashlessBranchIds: [CHN],
+    cashlessBranchIds: [NZB],
   },
   {
     insurerId: 'INS-05',
     name: 'State Employees Health Scheme',
     kind: 'government-scheme',
-    cashlessBranchIds: [HYD],
+    cashlessBranchIds: [AMP],
   },
 ];
 
