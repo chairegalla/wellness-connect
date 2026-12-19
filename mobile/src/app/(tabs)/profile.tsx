@@ -8,14 +8,15 @@ import { Button } from '@/components/ui/Button';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { signOut } from '@/features/auth/authApi';
 import { maskMobile } from '@/features/auth/validation';
-import { useOwnProfile } from '@/features/profile/profileApi';
+import { useActiveProfile } from '@/features/profile/profileApi';
 import { formatDate } from '@/lib/dates';
 import { colors } from '@/lib/theme';
+import { useSessionStore } from '@/store/session';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const profile = useOwnProfile();
+  const profile = useActiveProfile();
   const leave = useMutation({ mutationFn: () => signOut() });
 
   return (
@@ -37,6 +38,7 @@ export default function ProfileScreen() {
       }
     >
       {profile.data ? <Details profile={profile.data} /> : <QueryStatus query={profile} />}
+      <AccountLinks />
     </Screen>
   );
 }
@@ -44,6 +46,7 @@ export default function ProfileScreen() {
 function Details({ profile }: { profile: Profile }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const isOwn = useSessionStore((state) => state.session?.profileId === profile.id);
   const { emergencyContact: contact } = profile;
   return (
     <>
@@ -65,7 +68,29 @@ function Details({ profile }: { profile: Profile }) {
           value={contact && t('profile.contact', contact)}
         />
       </View>
-      <Button label={t('profile.edit')} onPress={() => router.push('/edit-profile')} />
+      <Body muted>{t(isOwn ? 'profile.fromHospital' : 'profile.memberFromHospital')}</Body>
+      <Button
+        label={t(isOwn ? 'profile.edit' : 'profile.editMember')}
+        onPress={() => router.push('/edit-profile')}
+      />
+    </>
+  );
+}
+
+/** These are about the patient's own account, whichever profile is active. */
+function AccountLinks() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  return (
+    <>
+      <Text style={styles.heading} accessibilityRole="header">
+        {t('profile.account')}
+      </Text>
+      <Button
+        variant="secondary"
+        label={t('profile.family')}
+        onPress={() => router.push('/family')}
+      />
       <Button
         variant="secondary"
         label={t('profile.changeMobile')}
@@ -76,7 +101,6 @@ function Details({ profile }: { profile: Profile }) {
         label={t('profile.privacy')}
         onPress={() => router.push('/privacy')}
       />
-      <Body muted>{t('profile.fromHospital')}</Body>
     </>
   );
 }
@@ -92,6 +116,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
 }
 
 const styles = StyleSheet.create({
+  heading: { fontSize: 18, fontWeight: '700', color: colors.text },
   row: {
     paddingVertical: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,

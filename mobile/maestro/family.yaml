@@ -1,0 +1,73 @@
+# From the own profile: adds a child, switches to them, switches back and removes them.
+appId: host.exp.exponent
+---
+# Expo Go's floating button covers the profile switcher. The real app does not have it.
+- swipe:
+    start: '90%, 5%'
+    end: '90%, 55%'
+    duration: 800
+- scrollUntilVisible:
+    element: 'Family members'
+- tapOn: 'Family members'
+- extendedWaitUntil:
+    visible: '0 of 6 family members'
+    timeout: 15000
+- tapOn: 'Add a family member'
+- extendedWaitUntil:
+    visible: 'Full name'
+    timeout: 15000
+- tapOn: 'Full name'
+- inputText: 'Anya Test'
+- tapOn: 'Date of birth'
+- inputText: '01022019'
+- hideKeyboard
+- tapOn: 'Female'
+- tapOn: 'Child'
+- takeScreenshot: add-member
+- scrollUntilVisible:
+    element: 'I am the parent or legal guardian of Anya Test.*'
+- tapOn: 'I am the parent or legal guardian of Anya Test.*'
+- takeScreenshot: add-member-guardian
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'Enter the 6-digit code.*'
+    timeout: 15000
+- takeScreenshot: approve
+- evalScript: ${output.code = http.get(CODE_URL).body}
+- tapOn: '6-digit code'
+- inputText: ${output.code}
+- tapOn: 'Add to my family'
+- extendedWaitUntil:
+    visible: '1 of 6 family members'
+    timeout: 15000
+- takeScreenshot: family
+- back
+- tapOn: 'Switch profile.*'
+- extendedWaitUntil:
+    visible: 'Anya Test.*'
+    timeout: 15000
+- takeScreenshot: switch
+- tapOn: 'Anya Test.*'
+- extendedWaitUntil:
+    visible: 'You are viewing Anya Test \(child\)'
+    timeout: 15000
+- extendedWaitUntil:
+    visible: '1 February 2019.*'
+    timeout: 15000
+- takeScreenshot: member-profile
+- tapOn: 'Records.*'
+- assertVisible: 'You are viewing Anya Test \(child\)'
+- takeScreenshot: member-records
+- tapOn: 'Profile, tab.*|Profile'
+- scrollUntilVisible:
+    element: 'Family members'
+- tapOn: 'Family members'
+- tapOn: 'Remove Anya Test'
+- tapOn: 'Yes, remove Anya Test'
+- extendedWaitUntil:
+    visible: '0 of 6 family members'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    notVisible: 'You are viewing.*'
+    timeout: 15000

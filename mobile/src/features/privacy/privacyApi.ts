@@ -5,6 +5,8 @@ import {
   otpRequestedSchema,
 } from '@wellness/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { FAMILY_KEY } from '@/features/family/familyApi';
+import { profileKey } from '@/features/profile/profileQuery';
 import { apiCommand, apiRequest, errorCode } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/config';
 
@@ -35,7 +37,13 @@ export function useWithdrawFamilyConsent(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiCommand(`/v1/account/consents/${id}/withdraw`, { method: 'POST' }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CONSENTS_KEY }),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CONSENTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: FAMILY_KEY }),
+        // If this person is active, the refusal of this request leads back to the own profile.
+        queryClient.invalidateQueries({ queryKey: profileKey(undefined).slice(0, 1) }),
+      ]),
   });
 }
 

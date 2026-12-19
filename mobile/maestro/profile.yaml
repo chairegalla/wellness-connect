@@ -1,4 +1,4 @@
-# From the home screen: edits the profile, downloads the data, then deletes the account, so that no test patient stays.
+# From the home screen: edits the profile, adds a child, downloads the data, then deletes the account, so that no test patient stays.
 appId: host.exp.exponent
 ---
 - tapOn: 'Profile, tab.*|Profile'
@@ -23,6 +23,8 @@ appId: host.exp.exponent
     visible: '.*Penicillin.*'
     timeout: 15000
 - takeScreenshot: profile
+- runFlow:
+    file: family.yaml
 - scrollUntilVisible:
     element: 'Privacy and consents'
 - tapOn: 'Privacy and consents'
@@ -57,10 +59,11 @@ appId: host.exp.exponent
     notVisible: '6-digit code'
     timeout: 15000
 - takeScreenshot: browser
-# The browser is in front now. Going back leads to the app, then to the profile.
+# The browser is in front now. Going back leads to the app, then to the profile, which
+# may be scrolled down, so this looks for the tabs.
 - repeat:
     while:
-      notVisible: 'Hospital ID.*'
+      notVisible: 'Pharmacy, tab.*|Pharmacy'
     times: 5
     commands:
       - back
