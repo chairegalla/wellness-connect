@@ -1,5 +1,11 @@
 type Reply = { status?: number; body?: unknown } | 'offline';
-type Call = { method: string; path: string; body: unknown; authorization?: string };
+type Call = {
+  method: string;
+  path: string;
+  body: unknown;
+  authorization?: string;
+  profileId?: string;
+};
 type Handler = Reply | ((call: Call) => Reply | Promise<Reply>);
 
 /**
@@ -15,11 +21,13 @@ export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
     const path = new URL(url).pathname;
     const method = init.method ?? 'GET';
     const route = `${method} ${path}`;
+    const headers = init.headers as Record<string, string>;
     const call: Call = {
       method,
       path,
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
-      authorization: (init.headers as Record<string, string>).Authorization,
+      authorization: headers.Authorization,
+      profileId: headers['X-Profile-Id'],
     };
     calls.push(call);
     const count = served.get(route) ?? 0;

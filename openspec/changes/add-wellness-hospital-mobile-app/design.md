@@ -45,7 +45,8 @@ Each external dependency sits behind an interface: `HisPatientPort`, `Scheduling
 - OTP over SMS through `OtpSender`. OTPs are hashed and expire after 5 minutes. The attempt limits are those set in the patient-accounts spec.
 - Sessions: a short-lived JWT access token (15 minutes) and a rotating refresh token (30-day sliding window) stored in Expo SecureStore. Refresh tokens are revocable on the server.
 - The app lock (biometrics or PIN) runs on the device only, using expo-local-authentication. The PIN is stored as a salted hash in SecureStore.
-- Every request names the active profile in an `X-Profile-Id` header. The backend checks that the profile belongs to the account on every request, in a guard. Profile checks never rely on the client.
+- Every request names the active profile in an `X-Profile-Id` header. The backend checks that the profile belongs to the account on every request, in a guard. Profile checks never rely on the client. A request for any other profile gets a 403 that does not say whether the profile exists.
+- Adding a family member looks up hospital records only by numbers that were proven: the account holder's, and a number whose owner entered an OTP. A child also needs the account holder's OTP as guardian consent.
 
 ### 6. Payments
 Hosted checkout with a gateway that supports UPI, cards, net banking and wallets. Razorpay is the default choice for an Indian hospital group; it sits behind `PaymentGateway`, so it can be swapped. The flow is: the server creates the order, the app opens the gateway SDK, the gateway sends a signed webhook to the backend, and only then is the payment marked paid. Idempotency keys prevent duplicate payment (see decision 15). The app never sees card data, which keeps it out of PCI DSS scope.

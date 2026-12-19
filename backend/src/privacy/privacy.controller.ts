@@ -5,15 +5,13 @@ import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
 import { FromRequest, type RequestInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
 import { otpCodeSchema } from '../config/mobile.schema.js';
+import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { ConsentsService, type ConsentView } from './consents.service.js';
 import { DataExportService, type DataExportView } from './data-export.service.js';
 
 const promotionsSchema = z.object({ accepted: z.boolean() });
 const downloadSchema = z.object({ code: otpCodeSchema });
-/** An ID that is not a UUID cannot exist, so it is looked up as this one, which does not either. */
-const NO_ID = '00000000-0000-0000-0000-000000000000';
-const idPipe = { transform: (id: string) => z.uuid().safeParse(id).data ?? NO_ID };
 
 /** What the patient agreed to, and the copy of their data they can ask for. */
 @Controller('account')
@@ -38,6 +36,17 @@ export class PrivacyController {
     return this.consents.setPromotions(user.accountId, accepted, info);
   }
 
+  /** For a consent about a family member. It ends the account's access to that person. */
+  @Post('consents/:id/withdraw')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  withdrawFamilyConsent(
+    @CurrentUser() user: SignedIn,
+    @Param('id', uuidPipe) id: string,
+    @FromRequest() info: RequestInfo,
+  ): Promise<void> {
+    return this.consents.withdrawFamilyConsent(user.accountId, id, info);
+  }
+
   @Get('export')
   async currentExport(@CurrentUser() user: SignedIn): Promise<{ export: DataExportView | null }> {
     return { export: await this.exports.current(user.accountId) };
@@ -56,7 +65,7 @@ export class PrivacyController {
   @HttpCode(HttpStatus.ACCEPTED)
   async requestCode(
     @CurrentUser() user: SignedIn,
-    @Param('id', idPipe) id: string,
+    @Param('id', uuidPipe) id: string,
   ): Promise<{ expiresInSeconds: number }> {
     await this.exports.requestCode(user.accountId, id);
     return { expiresInSeconds: CODE_TTL_SECONDS };
@@ -67,7 +76,7 @@ export class PrivacyController {
   @HttpCode(HttpStatus.OK)
   download(
     @CurrentUser() user: SignedIn,
-    @Param('id', idPipe) id: string,
+    @Param('id', uuidPipe) id: string,
     @Body(new ZodBodyPipe(downloadSchema)) { code }: z.infer<typeof downloadSchema>,
     @FromRequest() info: RequestInfo,
   ): Promise<{ url: string; expiresInSeconds: number }> {

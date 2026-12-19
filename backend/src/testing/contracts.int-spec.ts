@@ -6,6 +6,9 @@ import {
   dataExportSchema,
   deletionSummarySchema,
   downloadLinkSchema,
+  familyApprovalSchema,
+  familyRequestSchema,
+  familySchema,
   otpRequestedSchema,
   otpVerifiedSchema,
   policyVersionsSchema,
@@ -17,6 +20,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PHONE, TestApi } from './test-api.js';
 import { BranchesModule } from '../branches/branches.module.js';
+import { FamilyModule } from '../family/family.module.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
 import { PrivacyModule } from '../privacy/privacy.module.js';
@@ -29,7 +33,7 @@ describe('responses match the contracts shared with the app', () => {
   let api: TestApi;
 
   beforeAll(async () => {
-    api = await TestApi.start([BranchesModule, ProfileModule, PrivacyModule]);
+    api = await TestApi.start([BranchesModule, ProfileModule, PrivacyModule, FamilyModule]);
   }, 180_000);
 
   afterAll(() => api?.stop());
@@ -67,7 +71,7 @@ describe('responses match the contracts shared with the app', () => {
 
   it('matches for the profile, a mobile change and an account deletion', async () => {
     // A patient the mock hospital knows, with an upcoming appointment.
-    const { accessToken } = await api.register({
+    const { accessToken, profile: own } = await api.register({
       mobile: '+919000000001',
       dateOfBirth: '1986-03-14',
     });
@@ -78,10 +82,12 @@ describe('responses match the contracts shared with the app', () => {
       fulfilment: 'pickup',
       prescriptionIds: [],
     });
-    const profile = await api.call('get', 'profile', undefined, accessToken).expect(200);
+    const profile = await api.call('get', 'profile', undefined, accessToken, own.id).expect(200);
     profileSchema.parse(profile.body);
     for (const bloodGroup of BLOOD_GROUPS) {
-      const changed = await api.call('patch', 'profile', { bloodGroup }, accessToken).expect(200);
+      const changed = await api
+        .call('patch', 'profile', { bloodGroup }, accessToken, own.id)
+        .expect(200);
       expect(profileSchema.parse(changed.body).bloodGroup).toBe(bloodGroup);
     }
     const body = { mobile: '+919333300002' };
@@ -121,5 +127,34 @@ describe('responses match the contracts shared with the app', () => {
     const code = { code: api.lastCode() };
     const link = await api.call('post', `${path}/download`, code, accessToken).expect(200);
     downloadLinkSchema.parse(link.body);
+  });
+
+  it('matches for the family members', async () => {
+    const { accessToken } = await api.register({
+      mobile: '+919333300004',
+      dateOfBirth: '1990-01-15',
+    });
+    const getFamily = async () =>
+      familySchema.parse((await api.call('get', 'family', undefined, accessToken)).body);
+    const { guardianConsentVersion } = await getFamily();
+    const child = {
+      fullName: 'A Child',
+      dateOfBirth: '2018-05-05',
+      gender: 'female',
+      relationship: 'child',
+      mobile: '+919333300005',
+      guardianConsentVersion,
+    };
+    const started = await api.call('post', 'family/requests', child, accessToken).expect(201);
+    const { id } = familyRequestSchema.parse(started.body);
+    for (const isLast of [false, true]) {
+      const path = `family/requests/${id}`;
+      const sent = await api.call('post', `${path}/send-code`, {}, accessToken).expect(202);
+      otpRequestedSchema.parse(sent.body);
+      const code = { code: api.lastCode() };
+      const approved = await api.call('post', `${path}/approve`, code, accessToken).expect(200);
+      expect(familyApprovalSchema.parse(approved.body).member !== null).toBe(isLast);
+    }
+    expect((await getFamily()).members).toHaveLength(1);
   });
 });

@@ -6,3 +6,4 @@ export * from './auth';
 export * from './branches';
 export * from './profile';
 export * from './privacy';
+export * from './family';

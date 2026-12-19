@@ -74,6 +74,7 @@ describe('the profile', () => {
     await see('9 July 1988 · Female');
     await see('+91 98xxx x3210');
     await see('Penicillin');
+    expect(server.to('/v1/profile')[0]?.profileId).toBe('profile-1');
     expect(screen.getAllByText('Not added')).toHaveLength(3);
   });
 

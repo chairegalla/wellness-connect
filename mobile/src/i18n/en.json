@@ -231,7 +231,11 @@
     "withdraw": "Withdraw {{name}}",
     "withdrawRequired": "You cannot use the app without this consent. Withdrawing it means deleting your account.",
     "continueToDelete": "Continue to delete my account",
-    "keep": "Keep my consent"
+    "keep": "Keep my consent",
+    "withdrawFor": "Withdraw consent for {{person}}",
+    "withdrawFamily": "You will no longer see the records of {{person}}, and they are removed from your account. Their hospital record stays.",
+    "removePerson": "Remove {{person}}",
+    "thisPerson": "this person"
   },
   "downloadData": {
     "title": "Download my data",

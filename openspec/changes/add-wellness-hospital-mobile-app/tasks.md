@@ -30,9 +30,9 @@
 
 ## 4. Family profiles (spec: family-profiles)
 
-- [ ] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; withdrawing a family consent on the consents screen ends that link; verify with tests, including a cross-account access attempt that returns 403
+- [x] 4.1 Backend: add, list and remove family members with the limit of 6, adult OTP consent linking, and an `X-Profile-Id` ownership guard on all profile-scoped routes; withdrawing a family consent on the consents screen ends that link; verify with tests, including a cross-account access attempt that returns 403
 - [ ] 4.2 Mobile: family management screens, a profile switcher in the header and the active-profile banner, with every query keyed by active profile; verify with tests that switching profiles refetches data and shows the banner
-- [ ] 4.3 Backend: family members shared between accounts (notify the existing holder), member-side "who can see my data" and revoke, and the turning-18 job (notify, 90-day OTP consent window, remove the link and invite by SMS, or keep it when the member has no mobile); verify with tests for each case, including that one holder's removal leaves the other link intact
+- [ ] 4.3 Backend: family members shared between accounts (linking works since 4.1; notify the existing holder), member-side "who can see my data" and revoke, and the turning-18 job (notify, 90-day OTP consent window, remove the link and invite by SMS, or keep it when the member has no mobile; children have no number saved in the app, so the notice asks the holder for the member's own number); verify with tests for each case, including that one holder's removal leaves the other link intact
 - [ ] 4.4 Mobile: shared-member indicator, the "Who can see my data" screen with revoke, and the turning-18 consent prompt; verify with screen tests
 
 ## 5. Doctor directory (spec: doctor-directory)
@@ -119,8 +119,8 @@
 - [ ] 15.5 Backend and mobile: OTP rate limits per number, device and IP address, bulk-request blocking, the "never share" OTP text and SMS auto-read; verify with tests for the sixth request in an hour and for bulk requests from one device
 - [ ] 15.6 Mobile and backend: Play Integrity and App Attest checks, the rooted or jailbroken device restrictions, EAS Update code signing and verified App Links and Universal Links; verify on test devices that a modified build is rejected, a rooted device is restricted and an unsigned update is refused
 - [ ] 15.7 Backend: the upload quarantine bucket, ClamAV scanning worker, metadata stripping, and file type and size limits; verify with tests using the EICAR test file and a photo with GPS data
-- [ ] 15.8 Backend: audit log streaming to the Object Lock bucket with 3-year retention and a separate read role, and the nightly retention job; verify that an audit object cannot be deleted and that expired OTP and inbox rows are removed
-- [ ] 15.9 Mobile and backend: parental consent with OTP when adding a family member under 18, and the first-time share warning; verify with screen tests and an integration test that a child profile cannot be created without consent
+- [ ] 15.8 Backend: audit log streaming to the Object Lock bucket with 3-year retention and a separate read role, and the nightly retention job, which also erases profiles that no account has been linked to for 30 days; verify that an audit object cannot be deleted and that expired OTP and inbox rows are removed
+- [ ] 15.9 Mobile and backend: parental consent with OTP when adding a family member under 18 (backend done in 4.1), and the first-time share warning; verify with screen tests and an integration test that a child profile cannot be created without consent
 - [ ] 15.10 Infrastructure: KMS keys, yearly JWT key rotation with key IDs, CloudTrail, GuardDuty, Security Hub, security event alarms, IAM Identity Center with multi-factor sign-in and time-limited production access; verify with a key rotation drill and a test alarm
 - [ ] 15.11 Write the incident response runbook in `docs/incident-response.md`, covering the 6-hour CERT-In report, DPDP breach notifications and patient messages; verify with a tabletop exercise and record the results
 

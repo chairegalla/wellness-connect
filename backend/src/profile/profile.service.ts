@@ -54,7 +54,7 @@ function withoutRepeats(items: string[]): string[] {
   });
 }
 
-/** The account holder's own profile. */
+/** A patient's details. The caller has checked that the account may access the profile. */
 @Injectable()
 export class ProfileService {
   constructor(
@@ -62,12 +62,16 @@ export class ProfileService {
     private readonly audit: AuditService,
   ) {}
 
-  async get(accountId: string): Promise<ProfileView> {
-    return view(await this.findOwn(accountId));
+  async get(profileId: string): Promise<ProfileView> {
+    return view(await this.prisma.profile.findUniqueOrThrow({ where: { id: profileId } }));
   }
 
-  async update(accountId: string, update: ProfileUpdate, info: RequestInfo): Promise<ProfileView> {
-    const { id } = await this.findOwn(accountId);
+  async update(
+    accountId: string,
+    id: string,
+    update: ProfileUpdate,
+    info: RequestInfo,
+  ): Promise<ProfileView> {
     const { emergencyContact, ...fields } = update;
     const data: Prisma.ProfileUpdateInput = { ...fields };
     if (emergencyContact !== undefined) {
@@ -90,14 +94,6 @@ export class ProfileService {
       );
       return view(saved);
     });
-  }
-
-  private async findOwn(accountId: string): Promise<Profile> {
-    const link = await this.prisma.profileLink.findFirstOrThrow({
-      where: { accountId, relationship: 'SELF', endedAt: null },
-      include: { profile: true },
-    });
-    return link.profile;
   }
 }
 

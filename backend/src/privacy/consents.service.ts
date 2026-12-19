@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { POLICY_VERSIONS } from '../auth/account.service.js';
 import type { RequestInfo } from '../auth/request-info.js';
+import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { FAMILY_CONSENTS, FamilyService } from '../family/family.service.js';
 import type { ConsentType } from '../generated/prisma/client.js';
 
 export interface ConsentView {
@@ -20,6 +22,7 @@ export class ConsentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly family: FamilyService,
   ) {}
 
   /** Every consent the patient has given, newest first. */
@@ -67,5 +70,20 @@ export class ConsentsService {
         tx,
       );
     });
+  }
+
+  /** Withdraws the consent behind a family link, which ends the link. */
+  async withdrawFamilyConsent(accountId: string, id: string, info: RequestInfo): Promise<void> {
+    const consent = await this.prisma.consent.findFirst({
+      where: { id, accountId, type: { in: FAMILY_CONSENTS }, withdrawnAt: null },
+    });
+    if (!consent?.profileId) {
+      throw apiError(
+        HttpStatus.NOT_FOUND,
+        'CONSENT_NOT_FOUND',
+        'This consent cannot be withdrawn here, or already was.',
+      );
+    }
+    await this.family.remove(accountId, consent.profileId, info);
   }
 }

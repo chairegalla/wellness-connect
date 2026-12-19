@@ -9,12 +9,17 @@ import { Choice } from '@/components/ui/Choice';
 import { Notice } from '@/components/ui/Notice';
 import { Body, Screen } from '@/components/ui/Screen';
 import { errorText } from '@/features/auth/errorText';
-import { useConsents, useSetPromotions } from '@/features/privacy/privacyApi';
+import {
+  useConsents,
+  useSetPromotions,
+  useWithdrawFamilyConsent,
+} from '@/features/privacy/privacyApi';
 import { formatDayOf } from '@/lib/dates';
 import { colors } from '@/lib/theme';
 
 const REQUIRED = ['TERMS_OF_USE', 'PRIVACY_POLICY'];
-const NAMED = [...REQUIRED, 'PROMOTIONS', 'TELEMEDICINE', 'GUARDIAN', 'FAMILY_LINK'];
+const FAMILY = ['GUARDIAN', 'FAMILY_LINK'];
+const NAMED = [...REQUIRED, ...FAMILY, 'PROMOTIONS', 'TELEMEDICINE'];
 
 export default function PrivacyScreen() {
   const { t } = useTranslation();
@@ -53,9 +58,13 @@ function Consents({ consents }: { consents: ConsentItem[] }) {
       <Heading text={t('privacy.optional')} />
       <Promotions consent={promotions} />
       {others.length > 0 ? <Heading text={t('privacy.others')} /> : null}
-      {others.map((consent) => (
-        <Details key={consent.id} consent={consent} />
-      ))}
+      {others.map((consent) =>
+        isCurrent(consent) && FAMILY.includes(consent.type) ? (
+          <FamilyConsent key={consent.id} consent={consent} />
+        ) : (
+          <Details key={consent.id} consent={consent} />
+        ),
+      )}
     </>
   );
 }
@@ -86,6 +95,38 @@ function RequiredConsent({ consent }: { consent: ConsentItem }) {
         <Button
           variant="secondary"
           label={t('privacy.withdraw', { name })}
+          onPress={() => setIsAsking(true)}
+        />
+      )}
+    </View>
+  );
+}
+
+/** Withdrawing this ends the access to the family member. */
+function FamilyConsent({ consent }: { consent: ConsentItem }) {
+  const { t } = useTranslation();
+  const [isAsking, setIsAsking] = useState(false);
+  const withdraw = useWithdrawFamilyConsent(consent.id);
+  const person = consent.personName ?? t('privacy.thisPerson');
+  return (
+    <View style={styles.consent}>
+      <Details consent={consent} />
+      {withdraw.error ? <Notice tone="danger" text={errorText(t, withdraw.error)} /> : null}
+      {isAsking ? (
+        <>
+          <Notice tone="danger" text={t('privacy.withdrawFamily', { person })} />
+          <Button
+            variant="danger"
+            label={t('privacy.removePerson', { person })}
+            onPress={() => withdraw.mutate()}
+            busy={withdraw.isPending}
+          />
+          <Button label={t('privacy.keep')} onPress={() => setIsAsking(false)} />
+        </>
+      ) : (
+        <Button
+          variant="secondary"
+          label={t('privacy.withdrawFor', { person })}
           onPress={() => setIsAsking(true)}
         />
       )}
