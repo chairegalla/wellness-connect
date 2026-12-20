@@ -5,7 +5,7 @@ import {
   type Profile,
   type ProfileUpdate,
 } from '@wellness/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileKey, useActiveProfileQuery, useProfileQuery } from './profileQuery';
 import { apiCommand, apiRequest } from '@/lib/api';
 import { useSessionStore } from '@/store/session';
@@ -24,6 +24,12 @@ export function useOwnProfile() {
     ...PROFILE,
   );
 }
+
+export const ownProfileQuery = (profileId: string) =>
+  queryOptions({
+    queryKey: profileKey(profileId, PROFILE[0]),
+    queryFn: () => apiRequest(PROFILE[1], PROFILE[2], { profileId }),
+  });
 
 export function useUpdateProfile(profileId: string) {
   const queryClient = useQueryClient();

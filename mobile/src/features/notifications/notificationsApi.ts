@@ -14,10 +14,9 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { familyQuery } from '@/features/family/familyApi';
+import { switchProfile } from '@/features/family/familyApi';
 import { profileKey } from '@/features/profile/profileQuery';
-import { ApiError, apiRequest } from '@/lib/api';
-import { useSessionStore } from '@/store/session';
+import { apiRequest } from '@/lib/api';
 import { screenOf } from './screenOf';
 
 const PATH = '/v1/notifications';
@@ -69,24 +68,12 @@ export function useOpenNotification() {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  async function switchTo(profileId: string): Promise<void> {
-    const { session, activeProfileId, setActiveMember } = useSessionStore.getState();
-    if (profileId === activeProfileId) return;
-    if (profileId === session?.profileId) return setActiveMember(null);
-    const { members } = await queryClient.fetchQuery(familyQuery);
-    const member = members.find(({ id }) => id === profileId);
-    if (!member) {
-      throw new ApiError('Not a family member', 404, { code: 'MEMBER_NOT_FOUND' });
-    }
-    setActiveMember(member);
-  }
-
   return useMutation({
     mutationFn: async ({ deepLink, profileId }: AppNotification) => {
       const screen = screenOf(deepLink);
       if (!screen) return;
       if (profileId) {
-        await switchTo(profileId);
+        await switchProfile(queryClient, profileId);
         // The message may be newer than what was loaded about this person.
         void queryClient.invalidateQueries({ queryKey: profileKey(profileId) });
       }

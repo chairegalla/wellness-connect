@@ -9,6 +9,8 @@ import { useAppConfigStore } from '@/features/app-config/appConfigStore';
 import { GateScreen } from '@/features/app-config/GateScreen';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
+import { MedicineReminders } from '@/features/medicines/MedicineReminders';
+import { stopReminders } from '@/features/medicines/refreshReminders';
 import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { createQueryClient } from '@/lib/queryClient';
@@ -45,6 +47,7 @@ export default function RootLayout() {
       if (previous.status !== 'signedIn' || state.status !== 'signedOut') return;
       queryClient.clear();
       removeDocuments();
+      void stopReminders();
     });
     const stopWatchingLock = useLockStore.subscribe((state, previous) => {
       if (previous.status === 'unlocked' && state.status === 'locked') removeDocuments();
@@ -121,6 +124,18 @@ export default function RootLayout() {
                 options={{ headerShown: true, title: t('records.visit') }}
               />
               <Stack.Screen
+                name="medicines"
+                options={{ headerShown: true, title: t('medicines.title') }}
+              />
+              <Stack.Screen
+                name="medicine"
+                options={{ headerShown: true, title: t('medicines.one') }}
+              />
+              <Stack.Screen
+                name="edit-medicine"
+                options={{ headerShown: true, title: t('editMedicine.title') }}
+              />
+              <Stack.Screen
                 name="notifications"
                 options={{ headerShown: true, title: t('inbox.title') }}
               />
@@ -185,6 +200,7 @@ export default function RootLayout() {
           </Stack>
         </View>
       )}
+      {isSignedIn ? <MedicineReminders /> : null}
       {gate ? <GateScreen gate={gate} /> : isLocked ? <LockScreen /> : null}
     </QueryClientProvider>
   );

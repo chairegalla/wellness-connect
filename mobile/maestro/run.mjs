@@ -1,5 +1,6 @@
-// Runs a Maestro flow (registration, or the one named on the command line) on a running Android emulator. It starts the backend itself, to read the
-// one-time passwords that the mock SMS sender prints, and stops it afterwards.
+// Runs a Maestro flow (registration, or the one named on the command line) on a running Android
+// emulator. It starts the backend itself, to read the one-time passwords that the mock SMS sender
+// prints, and stops it afterwards.
 //
 // Before running it:
 //   1. Start PostgreSQL and Redis (`docker compose up -d --wait`) and an emulator with Expo Go.
@@ -60,9 +61,23 @@ async function startBackend() {
   return backend;
 }
 
-/** Maestro flows cannot read another program's output, so they ask this for the code. */
+/** Lets the emulator reach a port of this computer, or no longer. */
+function connect(port, isOn = true) {
+  const change = isOn
+    ? ['reverse', `tcp:${port}`, `tcp:${port}`]
+    : ['reverse', '--remove', `tcp:${port}`];
+  return spawnSync(adb, change, { stdio: 'inherit' }).status === 0;
+}
+
+/**
+ * Maestro flows cannot read another program's output, so they ask this for the code. With /offline
+ * and /online they cut the app off from the backend, and connect it again.
+ */
 async function serveCode() {
-  const server = createServer((_request, response) => response.end(latestCode));
+  const server = createServer(({ url }, response) => {
+    if (url === '/offline' || url === '/online') connect(API_PORT, url === '/online');
+    response.end(latestCode);
+  });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   return server;
 }
@@ -91,10 +106,7 @@ const build = spawnSync('npm run build --workspace backend', {
 if (build.status !== 0) throw new Error('The backend did not build.');
 // The emulator reaches this computer's ports through these.
 for (const port of [APP_PORT, API_PORT]) {
-  const { status } = spawnSync(adb, ['reverse', `tcp:${port}`, `tcp:${port}`], {
-    stdio: 'inherit',
-  });
-  if (status !== 0) throw new Error('No emulator found. Start one first.');
+  if (!connect(port)) throw new Error('No emulator found. Start one first.');
 }
 
 const backend = await startBackend();

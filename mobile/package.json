@@ -15,6 +15,7 @@
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@hookform/resolvers": "^7.0.22",
+    "@react-native-community/datetimepicker": "^9.2.1",
     "@sentry/react-native": "~8.28.1",
     "@tanstack/react-query": "^5.108.7",
     "@wellness/contracts": "^0.1.0",
@@ -27,6 +28,7 @@
     "expo-linking": "~58.0.17",
     "expo-local-authentication": "~58.0.3",
     "expo-localization": "~58.0.5",
+    "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.1",
     "expo-screen-capture": "~58.0.6",
     "expo-secure-store": "~58.0.4",
