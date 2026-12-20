@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { OpenScheduleService } from '../app-config/open-schedule.service.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { AppointmentHold } from '../generated/prisma/client.js';
@@ -24,6 +25,7 @@ export class BookingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scheduling: SchedulingPort,
+    private readonly schedule: OpenScheduleService,
     private readonly slots: SlotService,
     private readonly holds: HoldService,
     private readonly limits: LimitService,
@@ -42,7 +44,7 @@ export class BookingService {
   ): Promise<BookingResult> {
     const { doctorId, branchId, mode, slotId } = request;
     const isPaidNow = request.payment === 'now';
-    const doctor = await this.scheduling.getDoctor(doctorId);
+    const doctor = await this.schedule.getDoctor(doctorId);
     if (!doctor) {
       throw apiError(HttpStatus.NOT_FOUND, 'DOCTOR_NOT_FOUND', 'This doctor was not found.');
     }

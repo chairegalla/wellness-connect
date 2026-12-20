@@ -48,20 +48,20 @@
 - [x] 6.3 Mobile: slot picker (opened by "Book appointment" on the doctor profile, which only shows a "not ready yet" notice until then), booking confirmation, appointments list, and reschedule and cancel flows, with an `/appointment?id=` screen for one appointment, which reminders link to; verify with screen tests and a Maestro booking flow
 - [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify with a test push on the Android emulator (a development build, as Expo Go cannot receive pushes); physical phones are checked in 16.5
 - [x] 6.5 Backend: booking limits (5 upcoming per profile, 1 per doctor per day, configurable; slots held for payment count too), the "Pay now" or "Pay at branch" choice for in-person bookings, check-in status and queue token sync from the HIS, and patient no-show marking (in-person from the HIS, video when the join window closes) with no refund; verify with tests on each limit, payment choice and no-show path
-- [ ] 6.6 Backend: hospital-initiated cancel and move from the HIS, reminders (`ReminderService.plan`) for appointments booked outside the app, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
-- [ ] 6.7 Mobile: limit messages (`BOOKING_LIMIT_REACHED` and `DOCTOR_DAY_LIMIT_REACHED`, also when moving an appointment), payment choice at booking (`payment` in the booking request; "Pay now" needs the checkout of 7.3), check-in and queue token display, no-show "Book again" action and the accept-or-cancel screen for a moved appointment; verify with screen tests
+- [x] 6.6 Backend: hospital-initiated cancel and move from the HIS, reminders (`ReminderService.plan`) for appointments booked outside the app, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
+- [x] 6.7 Mobile: limit messages (`BOOKING_LIMIT_REACHED` and `DOCTOR_DAY_LIMIT_REACHED`, also when moving an appointment), check-in and queue token display, no-show "Book again" action and the accept-or-cancel screen for a moved appointment; verify with screen tests
 
 ## 7. Bill payments (spec: bill-payments)
 
 - [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling (a payment that arrives after its booking or order was cancelled is refunded), a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
 - [ ] 7.2 Mobile: bills screens, gateway checkout, the "Payment processing" state, receipt download and refund status; verify with screen tests and a sandbox payment on a device
-- [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout: the payment's `targetId` is the `holdId`, the confirmed payment calls `HoldService.confirmPaid`, "Confirm booking" in `book.tsx` works for video slots too (it is off until then), and the patient is told when it came too late and is refunded; verify end to end that an unpaid hold is released and a paid hold is confirmed
+- [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout: the payment's `targetId` is the `holdId`, the confirmed payment calls `HoldService.confirmPaid`, "Confirm booking" in `book.tsx` works for video slots too (it is off until then), the patient can choose "Pay now" or "Pay at branch" for a visit in person (`payment` in the booking request), and is told when a payment came too late and is refunded; verify end to end that an unpaid hold is released and a paid hold is confirmed
 - [ ] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup
 - [ ] 7.5 Mobile: amount entry for partial payment, the deposit request screen and invoice download; verify with screen tests and a sandbox partial payment
 
 ## 8. Medical records (spec: medical-records)
 
-- [ ] 8.1 Backend: lab reports with status and out-of-range flags, prescriptions, visit history and discharge summaries, PDF download endpoints, audit logging on every view and download, and a report-final notification job with no result values in the payload; verify with integration tests and an assertion on the push payload
+- [x] 8.1 Backend: lab reports with status and out-of-range flags, prescriptions, visit history and discharge summaries, PDF download endpoints, audit logging on every view and download, and a report-final notification job with no result values in the payload; verify with integration tests and an assertion on the push payload
 - [ ] 8.2 Mobile: records screens, a PDF viewer, the share sheet and the "Order from pharmacy" and "Add to my medicines" actions; record screens use FLAG_SECURE on Android and are blurred in the iOS app switcher. Verify with screen tests and a manual screenshot check
 - [ ] 8.3 Backend and mobile: sensitive report categories (configurable) held as "Awaiting doctor review" with no result values until the release flag is set, with the notification sent on release, or the fallback from design decision 13 if task 2.5 finds no release flag; verify with integration tests that no result values are returned before release
 
@@ -80,7 +80,7 @@
 
 ## 11. Medication management (spec: medication-management)
 
-- [ ] 11.1 Backend: medication list CRUD for each profile, the dose-log sync endpoint and an allergy-match check; verify with unit tests, including a case-insensitive ingredient match
+- [x] 11.1 Backend: medication list CRUD for each profile, the dose-log sync endpoint and an allergy-match check; verify with unit tests, including a case-insensitive ingredient match
 - [ ] 11.2 Mobile: medication list screens, adding from a prescription, and local scheduled dose reminders with "Taken" and "Skip" actions that are rescheduled whenever the list changes and stop after the end date; verify with unit tests on the scheduling logic and an offline reminder check on a device
 - [ ] 11.3 Mobile: 30-day adherence view and the low-supply refill alert (3 days or fewer) that links to a pharmacy order; verify with unit tests on the supply calculation
 
@@ -92,9 +92,9 @@
 
 ## 13. App platform (spec: app-platform)
 
-- [ ] 13.1 Backend: the `GET /v1/app-config` endpoint (minimum and recommended versions, maintenance window, feature flags per capability, pilot branch list, emergency number) and branch filtering for the pilot in search and booking; verify with tests that turning off telehealth hides it without a new build and that a non-pilot branch's doctors are not returned
+- [x] 13.1 Backend: the `GET /v1/app-config` endpoint (minimum and recommended versions, maintenance window, feature flags per capability, pilot branch list, emergency number) and branch filtering for the pilot in search and booking; verify with tests that turning off telehealth hides it without a new build and that a non-pilot branch's doctors are not returned
 - [ ] 13.2 Mobile: app-config check at launch and on foreground with a cached copy, the forced-update and maintenance screens, the dismissible update suggestion, and the emergency call action on the sign-in and home screens using the bundled number; verify with screen tests and a manual offline check that the emergency action opens the dialer
-- [ ] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
+- [x] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
 - [ ] 13.4 Mobile: the notification inbox with unread count and deep links that switch to the right profile, and the notification preferences screen; verify with screen tests
 - [ ] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
 - [ ] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter

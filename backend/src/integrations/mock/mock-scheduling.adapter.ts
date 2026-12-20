@@ -6,6 +6,7 @@ import {
   type Branch,
   type Doctor,
   type HisAppointment,
+  type HospitalChangeReason,
   type NextSlotQuery,
   type Slot,
   type SlotHold,
@@ -25,11 +26,14 @@ export class MockSchedulingAdapter implements SchedulingPort {
   /** The booking that each confirmed hold became. */
   protected readonly confirmed = new Map<string, string>();
   protected readonly appointments: Map<string, HisAppointment>;
+  /** When each appointment was booked or last changed. */
+  protected readonly changedAt = new Map<string, number>();
 
   constructor() {
     const now = new Date();
     this.slots = mapById(buildSlots(now), 'slotId');
     this.appointments = mapById(buildAppointments(now), 'appointmentId');
+    for (const id of this.appointments.keys()) this.changedAt.set(id, now.getTime());
   }
 
   async listBranches(): Promise<Branch[]> {
@@ -109,7 +113,7 @@ export class MockSchedulingAdapter implements SchedulingPort {
       endsAt: slot.endsAt,
       status: 'booked',
     };
-    this.appointments.set(appointment.appointmentId, appointment);
+    this.save(appointment);
     this.confirmed.set(holdId, appointment.appointmentId);
     return appointment;
   }
@@ -126,7 +130,7 @@ export class MockSchedulingAdapter implements SchedulingPort {
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
     };
-    this.appointments.set(appointmentId, moved);
+    this.save(moved);
     return moved;
   }
 
@@ -135,7 +139,7 @@ export class MockSchedulingAdapter implements SchedulingPort {
       ...this.requireAppointment(appointmentId),
       status: 'cancelled',
     };
-    this.appointments.set(appointmentId, cancelled);
+    this.save(cancelled);
     return cancelled;
   }
 
@@ -145,7 +149,7 @@ export class MockSchedulingAdapter implements SchedulingPort {
       throw new PortError('CONFLICT', `Appointment ${appointmentId} is ${appointment.status}`);
     }
     const missed: HisAppointment = { ...appointment, status: 'no-show' };
-    this.appointments.set(appointmentId, missed);
+    this.save(missed);
     return missed;
   }
 
@@ -153,10 +157,48 @@ export class MockSchedulingAdapter implements SchedulingPort {
     return this.appointments.get(appointmentId) ?? null;
   }
 
+  async listChangedAppointments(since: string): Promise<HisAppointment[]> {
+    return [...this.appointments.values()].filter(
+      ({ appointmentId }) => (this.changedAt.get(appointmentId) ?? 0) >= Date.parse(since),
+    );
+  }
+
+  /** For tests and demos: the hospital cancels an appointment. */
+  simulateHospitalCancel(
+    appointmentId: string,
+    reason: HospitalChangeReason = 'doctor-unavailable',
+  ): HisAppointment {
+    return this.save({
+      ...this.requireAppointment(appointmentId),
+      status: 'cancelled',
+      hospitalChange: { kind: 'cancelled', reason, changedAt: new Date().toISOString() },
+    });
+  }
+
+  /** For tests and demos: the hospital moves an appointment to another time. */
+  simulateHospitalMove(
+    appointmentId: string,
+    { startsAt, endsAt }: Pick<Slot, 'startsAt' | 'endsAt'>,
+    reason: HospitalChangeReason = 'doctor-unavailable',
+  ): HisAppointment {
+    return this.save({
+      ...this.requireAppointment(appointmentId),
+      startsAt,
+      endsAt,
+      hospitalChange: { kind: 'moved', reason, changedAt: new Date().toISOString() },
+    });
+  }
+
   async listAppointments(patientId: string): Promise<HisAppointment[]> {
     return [...this.appointments.values()].filter(
       (appointment) => appointment.patientId === patientId,
     );
+  }
+
+  private save(appointment: HisAppointment): HisAppointment {
+    this.appointments.set(appointment.appointmentId, appointment);
+    this.changedAt.set(appointment.appointmentId, Date.now());
+    return appointment;
   }
 
   private isTaken(slotId: string): boolean {

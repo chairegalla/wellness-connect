@@ -55,7 +55,7 @@ export class NoticeService {
 }
 
 /** In India, for example "Mon, 21 Dec, 9:30 am". */
-function formatTime(startsAt: string): string {
+export function formatTime(startsAt: string): string {
   return new Intl.DateTimeFormat('en-IN', {
     timeZone: 'Asia/Kolkata',
     weekday: 'short',

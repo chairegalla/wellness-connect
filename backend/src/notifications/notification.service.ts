@@ -15,6 +15,9 @@ export interface NewNotification {
   deepLink?: string;
 }
 
+/** Promotions are off until the patient turns them on. */
+export const isOnByDefault = (category: NotificationCategory) => category !== 'PROMOTIONS';
+
 /** Messages to patients: an entry in the app's inbox, and a push notification to their phones. */
 @Injectable()
 export class NotificationService {
@@ -33,10 +36,11 @@ export class NotificationService {
     await client.notification.create({ data: notification });
   }
 
-  /** Sends a push. The inbox already has the message, so a failure is logged and not repeated. */
+  /** Sends a push, unless the patient has turned off this kind. The inbox already has the message, so a failure is logged and not repeated. */
   async sendPush(notification: NewNotification): Promise<void> {
-    const { accountId, profileId, title, body, deepLink } = notification;
+    const { accountId, profileId, category, title, body, deepLink } = notification;
     try {
+      if (!(await this.isWanted(accountId, category))) return;
       const devices = await this.prisma.deviceToken.findMany({ where: { accountId } });
       if (devices.length === 0) return;
       const data = deepLink ? { deepLink, ...(profileId && { profileId }) } : undefined;
@@ -50,5 +54,19 @@ export class NotificationService {
     } catch (error) {
       this.logger.error({ err: error }, 'Push notification not sent');
     }
+  }
+
+  private async isWanted(accountId: string, category: NotificationCategory): Promise<boolean> {
+    if (category === 'ACCOUNT_SECURITY') return true;
+    const preference = await this.prisma.notificationPreference.findUnique({
+      where: { accountId_category: { accountId, category } },
+    });
+    if (!(preference?.pushEnabled ?? isOnByDefault(category))) return false;
+    if (category !== 'PROMOTIONS') return true;
+    // The law asks for a consent, which the patient can withdraw on another screen.
+    const consents = await this.prisma.consent.count({
+      where: { accountId, type: 'PROMOTIONS', withdrawnAt: null },
+    });
+    return consents > 0;
   }
 }

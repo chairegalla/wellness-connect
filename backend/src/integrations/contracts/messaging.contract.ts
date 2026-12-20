@@ -45,6 +45,18 @@ export function describeSmsContract(label: string, setup: Setup<SmsContractSetup
       expect(result.messageId).toBeTruthy();
     });
 
+    it.each(['appointment-cancelled', 'appointment-moved'] as const)(
+      'sends %s',
+      async (template) => {
+        const { adapter, mobile } = await setup();
+        const values = { doctor: 'Dr. Ananya Rao', time: 'Mon, 21 Dec, 9:30 am' };
+
+        const result = await adapter.send({ mobile, template, values });
+
+        expect(result.messageId).toBeTruthy();
+      },
+    );
+
     it('sends manage-own-records', async () => {
       const { adapter, mobile } = await setup();
 

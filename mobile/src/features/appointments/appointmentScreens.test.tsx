@@ -66,6 +66,7 @@ const appointment = (changes: object = {}) => ({
   branch: AMEERPET,
   refund: null,
   queueNumber: null,
+  hospitalChange: null,
   ...changes,
 });
 const startingIn = (hours: number) => {
@@ -324,7 +325,151 @@ describe('cancelling an appointment', () => {
   });
 });
 
+describe('booking limits', () => {
+  const held = { limit: 5, heldSlots: 0 };
+
+  it('shows the appointments when there are too many', async () => {
+    const appointments = [1, 2, 3, 4, 5].map((day) =>
+      appointment({ appointmentId: `AP-${day}`, ...startingIn(day * 24) }),
+    );
+    await open('/book?doctorId=DR-004', {
+      [BOOK]: refused('BOOKING_LIMIT_REACHED', { ...held, appointments }),
+    });
+    await press('9:00 am', 'radio');
+    await press('Confirm booking');
+
+    await see(/^You can have 5 upcoming appointments at a time/);
+    expect(screen.getAllByRole('button', { name: /Dr. Arjun Reddy. Cardiology/ })).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /^Change the time/ })).toBeNull();
+
+    await press('Choose another time');
+    expect(await screen.findByRole('radio', { name: '9:15 am' })).toBeOnTheScreen();
+  });
+
+  it('offers to move the one with the same doctor on that day', async () => {
+    const mine = appointment();
+    await open('/book?doctorId=DR-004', {
+      [BOOK]: refused('DOCTOR_DAY_LIMIT_REACHED', { ...held, limit: 1, appointments: [mine] }),
+    });
+    await press('9:15 am', 'radio');
+    await press('Confirm booking');
+
+    await see('You can have 1 appointment with the same doctor on one day.');
+    await press('Change the time of that appointment');
+
+    await see('Current time');
+    await see(formatDateTime(mine.startsAt));
+  });
+
+  it('explains a time that is still waiting for a payment', async () => {
+    const body = { limit: 1, heldSlots: 1, appointments: [] };
+    await open('/book?doctorId=DR-004', { [BOOK]: refused('DOCTOR_DAY_LIMIT_REACHED', body) });
+    await press('9:15 am', 'radio');
+    await press('Confirm booking');
+    await see(/^A time that is still waiting for your payment counts too/);
+  });
+
+  it('applies to a move, without offering to move yet another one', async () => {
+    const other = appointment({ appointmentId: 'AP-2' });
+    await open('/book?doctorId=DR-004&appointmentId=AP-1', {
+      [MOVE]: refused('DOCTOR_DAY_LIMIT_REACHED', { ...held, limit: 1, appointments: [other] }),
+    });
+    await press('9:15 am', 'radio');
+    await press('Move my appointment');
+
+    await see('You can have 1 appointment with the same doctor on one day.');
+    expect(screen.queryByRole('button', { name: /^Change the time/ })).toBeNull();
+  });
+});
+
+describe('changes made by the hospital', () => {
+  const ACCEPT = 'POST /v1/appointments/AP-1/accept';
+  const OTHERS = 'GET /v1/appointments/AP-1/alternatives';
+  const change = (kind: string) => ({ hospitalChange: { kind, reason: 'doctor-unavailable' } });
+
+  it('lets the patient accept a new time', async () => {
+    const moved = appointment(change('moved'));
+    await open('/appointments', {
+      [LIST]: [list([moved]), list([appointment()])],
+      [ACCEPT]: { body: appointment() },
+    });
+    await press(/New time: please accept or cancel$/);
+    await see(/^The doctor is not available at your original time/);
+
+    await press('Accept the new time');
+
+    await see('Confirmed');
+    expect(screen.queryByRole('button', { name: 'Accept the new time' })).toBeNull();
+    expect(sent(ACCEPT).map(({ body }) => body)).toEqual([{ startsAt: at('09:00') }]);
+  });
+
+  it('lets the patient cancel a moved one when less than 2 hours are left', async () => {
+    const soon = { ...startingIn(1), ...change('moved') };
+    const cancelled = appointment({ ...soon, status: 'cancelled', hospitalChange: null });
+    await open('/appointment?id=AP-1', {
+      [LIST]: [list([appointment(soon)]), list([], [cancelled])],
+      [CANCEL]: { body: cancelled },
+    });
+    await press('Cancel appointment');
+    expect(screen.queryByRole('button', { name: 'Change the time' })).toBeNull();
+    await press('Yes, cancel it');
+    await see('Cancelled');
+  });
+
+  it('shows the latest time when the hospital moved it again', async () => {
+    const again = appointment({ ...change('moved'), startsAt: at('18:00') });
+    await open('/appointment?id=AP-1', {
+      [LIST]: [list([appointment(change('moved'))]), list([again])],
+      [ACCEPT]: refused('APPOINTMENT_CHANGED'),
+    });
+    await press('Accept the new time');
+
+    await see(/^The hospital has changed this appointment again/);
+    await see(formatDateTime(at('18:00')));
+  });
+
+  it('suggests other times for a cancelled one, and opens the chosen one', async () => {
+    const cancelled = appointment({ status: 'cancelled', ...change('cancelled') });
+    const other = { doctorId: 'DR-005', name: 'Dr. Meera Nair', specialty: 'Cardiology' };
+    await open('/appointment?id=AP-1', {
+      [LIST]: list([], [cancelled]),
+      [OTHERS]: {
+        body: {
+          sameDoctor: [slot('09:15')],
+          otherDoctors: [{ doctor: other, nextSlot: { ...slot('11:30'), slotId: 'SL-X' } }],
+        },
+      },
+    });
+    await see('Cancelled by the hospital');
+    expect(
+      await screen.findByRole('button', { name: 'Tomorrow, 11:30 am · Dr. Meera Nair' }),
+    ).toBeOnTheScreen();
+
+    await press('Tomorrow, 9:15 am · Dr. Arjun Reddy');
+
+    expect(await screen.findByRole('button', { name: 'Confirm booking' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: '9:15 am' })).toBeChecked();
+  });
+});
+
 describe('one appointment', () => {
+  it('shows the queue number after the check-in', async () => {
+    const waiting = appointment({ status: 'checked-in', queueNumber: 12 });
+    await open('/appointments', { [LIST]: list([waiting]) });
+    await press(/Checked in · number 12 in the queue$/);
+    await see('Booking ID');
+    expect(screen.getAllByText('Checked in · number 12 in the queue').length).toBeGreaterThan(0);
+  });
+
+  it('offers to book again after a missed one', async () => {
+    await open('/appointment?id=AP-1', {
+      [LIST]: list([], [appointment({ status: 'no-show', ...startingIn(-5) })]),
+    });
+    await see('Missed');
+    await press('Book again');
+    expect(await screen.findByRole('radio', { name: '9:00 am' })).toBeOnTheScreen();
+  });
+
   it.each(['checked-in', 'completed', 'cancelled', 'no-show'])(
     'cannot be changed when it is %s',
     async (status) => {

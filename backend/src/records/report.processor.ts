@@ -1,6 +1,7 @@
 import { InjectQueue, Processor } from '@nestjs/bullmq';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
+import { AppConfigService } from '../app-config/app-config.service.js';
 import { JobProcessor } from '../jobs/job-processor.js';
 import { ReportAnnouncementService } from './report-announcement.service.js';
 
@@ -13,6 +14,7 @@ export class ReportProcessor extends JobProcessor implements OnApplicationBootst
   constructor(
     @InjectQueue(REPORT_QUEUE) private readonly queue: Queue,
     private readonly announcements: ReportAnnouncementService,
+    private readonly config: AppConfigService,
   ) {
     super();
   }
@@ -28,6 +30,7 @@ export class ReportProcessor extends JobProcessor implements OnApplicationBootst
 
   protected async run(job: Job): Promise<void> {
     if (job.name !== 'sync') throw new Error(`Unknown job ${job.name}`);
-    await this.announcements.announceNew();
+    // The app could not open them.
+    if (this.config.isOn('records')) await this.announcements.announceNew();
   }
 }

@@ -1,7 +1,8 @@
 import { HttpStatus, Injectable, type HttpException } from '@nestjs/common';
+import { OpenScheduleService } from '../app-config/open-schedule.service.js';
 import { apiError } from '../config/api-error.js';
 import { slotWindow } from '../doctors/slot-window.js';
-import { SchedulingPort, type Slot } from '../integrations/ports/scheduling.port.js';
+import type { Slot } from '../integrations/ports/scheduling.port.js';
 
 const MAX_NEXT_SLOTS = 5;
 
@@ -10,7 +11,7 @@ export type Place = Pick<Slot, 'doctorId' | 'branchId' | 'mode'>;
 
 @Injectable()
 export class SlotService {
-  constructor(private readonly scheduling: SchedulingPort) {}
+  constructor(private readonly schedule: OpenScheduleService) {}
 
   /** The slot if it is free, at this place and within the time that can be booked. */
   async findFree(place: Place, slotId: string): Promise<Slot | undefined> {
@@ -26,6 +27,6 @@ export class SlotService {
   }
 
   private listFree({ doctorId, branchId, mode }: Place): Promise<Slot[]> {
-    return this.scheduling.listSlots({ doctorId, branchId, mode, ...slotWindow() });
+    return this.schedule.listSlots({ doctorId, branchId, mode, ...slotWindow() });
   }
 }

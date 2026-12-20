@@ -11,3 +11,5 @@ export * from './medications';
 export * from './profile';
 export * from './privacy';
 export * from './family';
+export * from './app-config';
+export * from './notifications';

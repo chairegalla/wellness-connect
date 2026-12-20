@@ -1,7 +1,9 @@
 import {
+  alternativesSchema,
   appointmentListSchema,
   appointmentSchema,
   bookingSchema,
+  type AcceptMove,
   type Appointment,
   type AppointmentList,
   type NewBooking,
@@ -18,6 +20,15 @@ const NAME = 'appointments';
 /** The appointments of the active profile. */
 export function useAppointments() {
   return useActiveProfileQuery(NAME, PATH, appointmentListSchema);
+}
+
+/** Other times for one that the hospital cancelled. */
+export function useAlternatives(appointmentId: string) {
+  return useActiveProfileQuery(
+    `alternatives ${appointmentId}`,
+    `${PATH}/${encodeURIComponent(appointmentId)}/alternatives`,
+    alternativesSchema,
+  );
 }
 
 /** Changes the list at once. The fresh list from the hospital follows. */
@@ -87,6 +98,21 @@ export function useCancel() {
     mutationFn: (appointmentId: string) =>
       apiRequest(`${PATH}/${encodeURIComponent(appointmentId)}/cancel`, appointmentSchema, {
         method: 'POST',
+        profileId,
+      }),
+    onSuccess: save,
+    onSettled: refresh,
+  });
+}
+
+/** Agrees to the time that the hospital moved it to. */
+export function useAcceptMove() {
+  const { profileId, save, refresh } = useAppointmentCache();
+  return useMutation({
+    mutationFn: ({ appointmentId, ...body }: AcceptMove & { appointmentId: string }) =>
+      apiRequest(`${PATH}/${encodeURIComponent(appointmentId)}/accept`, appointmentSchema, {
+        method: 'POST',
+        body,
         profileId,
       }),
     onSuccess: save,

@@ -159,7 +159,11 @@ export function buildAppointments(now: Date): HisAppointment[] {
         branchId: AMP,
         mode: 'in-person',
         status: 'cancelled',
-        hospitalChangeReason: 'The doctor is on emergency leave. Please choose another time.',
+        hospitalChange: {
+          kind: 'cancelled',
+          reason: 'doctor-unavailable',
+          changedAt: new Date(now.getTime() - 60 * 60_000).toISOString(),
+        },
       },
       cancelledDay,
       '10:00',

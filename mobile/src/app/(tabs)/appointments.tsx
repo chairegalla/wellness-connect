@@ -1,5 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { QueryStatus } from '@/components/QueryStatus';
@@ -8,6 +7,7 @@ import { Heading } from '@/components/ui/DetailRow';
 import { Body, Screen } from '@/components/ui/Screen';
 import { AppointmentRow } from '@/features/appointments/AppointmentRow';
 import { useAppointments } from '@/features/appointments/appointmentsApi';
+import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 
 export default function AppointmentsScreen() {
   const { t } = useTranslation();
@@ -15,12 +15,7 @@ export default function AppointmentsScreen() {
   const appointments = useAppointments();
   const { data, refetch } = appointments;
 
-  // The tab stays open in the background, while the hospital can change an appointment.
-  useFocusEffect(
-    useCallback(() => {
-      void refetch({ cancelRefetch: false });
-    }, [refetch]),
-  );
+  useRefetchOnFocus(refetch);
 
   return (
     <Screen>
