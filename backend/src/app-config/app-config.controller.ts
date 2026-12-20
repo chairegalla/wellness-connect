@@ -1,4 +1,4 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { Public } from '../auth/public.decorator.js';
 import { AppConfigService, type AppConfig } from './app-config.service.js';
 
@@ -9,7 +9,6 @@ export class AppConfigController {
   /** Public: the app asks before anyone signs in. */
   @Public()
   @Get()
-  @Header('Cache-Control', 'no-store')
   get(): AppConfig {
     return this.config.get();
   }
