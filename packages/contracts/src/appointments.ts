@@ -21,6 +21,16 @@ export const appointmentSchema = z.object({
   refund: z
     .object({ amountPaise: z.number(), status: z.enum(['started', 'processed', 'failed']) })
     .nullable(),
+  /**
+   * Set when the hospital itself cancelled it, or moved it and the patient has not accepted the new
+   * time yet. Until then the patient can cancel it at any time before the start.
+   */
+  hospitalChange: z
+    .object({
+      kind: z.enum(['cancelled', 'moved']),
+      reason: z.enum(['doctor-unavailable', 'branch-closed', 'other']),
+    })
+    .nullable(),
 });
 
 /** Response of GET /v1/appointments: upcoming ones soonest first, past ones latest first. */
@@ -79,9 +89,31 @@ export interface NewBooking {
  */
 export type Reschedule = Pick<NewBooking, 'branchId' | 'slotId'>;
 
+/**
+ * Body of POST /v1/appointments/:appointmentId/accept, for one that the hospital moved: the time
+ * the patient has seen. Answers with the `Appointment`, or with the error APPOINTMENT_CHANGED when
+ * the hospital has changed it again meanwhile.
+ */
+export type AcceptMove = Pick<Appointment, 'startsAt'>;
+
+/**
+ * Response of GET /v1/appointments/:appointmentId/alternatives: free times of the same type with
+ * the same doctor, and the next one of other doctors of the specialty. The same branch comes first.
+ */
+export const alternativesSchema = z.object({
+  sameDoctor: z.array(slotSchema),
+  otherDoctors: z.array(
+    z.object({
+      doctor: z.object({ doctorId: z.string(), name: z.string(), specialty: z.string() }),
+      nextSlot: slotSchema,
+    }),
+  ),
+});
+
 /** Comes with the error TOO_LATE_TO_CHANGE, less than 2 hours before the start. */
 export const tooLateSchema = z.object({ branchPhone: z.string().nullable() });
 
 export type Appointment = z.infer<typeof appointmentSchema>;
+export type Alternatives = z.infer<typeof alternativesSchema>;
 export type AppointmentList = z.infer<typeof appointmentListSchema>;
 export type Booking = z.infer<typeof bookingSchema>;

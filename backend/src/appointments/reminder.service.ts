@@ -36,6 +36,19 @@ export class ReminderService {
     await client.appointmentReminder.createMany({ data, skipDuplicates: true });
   }
 
+  /**
+   * Plans them for an appointment that may have been booked outside the app, or been moved. Those
+   * that are right already stay, as one of them may be just about to be sent.
+   */
+  async follow(profileId: string, appointment: HisAppointment): Promise<void> {
+    const { appointmentId, startsAt } = appointment;
+    const planned = await this.prisma.appointmentReminder.findMany({ where: { appointmentId } });
+    const isRight = ({ kind, dueAt }: (typeof planned)[number]) =>
+      dueAt.getTime() === dueTime(startsAt, kind).getTime();
+    if (planned.length > 0 && planned.every(isRight)) return;
+    await this.prisma.$transaction((tx) => this.plan(profileId, appointment, tx));
+  }
+
   async drop(appointmentId: string, client: Prisma.TransactionClient = this.prisma): Promise<void> {
     await client.appointmentReminder.deleteMany({ where: { appointmentId } });
   }

@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { isInTimeToChange } from '../config/change-cutoff.js';
 import { PrismaService } from '../database/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PortError } from '../integrations/ports/common.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { RefundService } from '../payments/refund.service.js';
@@ -20,7 +21,10 @@ const BATCH_PREFIX = 'cancel:';
 /** Long enough for any cancellation that is still running to have finished. */
 const STUCK_AFTER_MS = 10 * 60_000;
 
-/** Moving and cancelling appointments, until 2 hours before they start. */
+/**
+ * Moving and cancelling appointments, until 2 hours before they start. One that the hospital moved
+ * can be cancelled until it starts, unless the patient has accepted the new time.
+ */
 @Injectable()
 export class ChangeService {
   private readonly logger = new Logger(ChangeService.name);
@@ -64,6 +68,7 @@ export class ChangeService {
     await this.prisma.$transaction(async (tx) => {
       await this.reminders.plan(profileId, moved, tx);
       await this.noShows.plan(profileId, moved, tx);
+      await this.answerMove(profileId, moved, tx);
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },
@@ -88,7 +93,9 @@ export class ChangeService {
   ): Promise<AppointmentDetails> {
     const appointment = await this.ownAppointment(profileId, appointmentId);
     if (appointment.status === 'cancelled') return this.details(appointment);
-    await this.requireChangeable(appointment);
+    const moves = await this.appointments.unansweredMoves([appointment]);
+    const isOpenMove = moves.size > 0 && Date.parse(appointment.startsAt) > Date.now();
+    if (!isOpenMove) await this.requireChangeable(appointment);
 
     const batch = BATCH_PREFIX + appointmentId;
     const item = { type: 'appointment' as const, id: appointmentId };
@@ -115,11 +122,38 @@ export class ChangeService {
         tx,
       );
     });
-    // Not awaited: the sweep sends what is missed here.
-    this.addSettleJob(appointmentId).catch((error: unknown) => {
-      this.logger.error({ err: error }, 'Could not queue a refund');
-    });
+    this.settleSoon(appointmentId);
     return this.details(cancelled);
+  }
+
+  /** Refunds in full what was paid for an appointment that the hospital cancelled. */
+  async refundCancelled(appointmentId: string): Promise<void> {
+    const item = { type: 'appointment' as const, id: appointmentId };
+    await this.refunds.prepare(BATCH_PREFIX + appointmentId, item, 'Cancelled by the hospital');
+    this.settleSoon(appointmentId);
+  }
+
+  /**
+   * Saves that the patient has accepted the time the hospital chose, or has chosen another one.
+   * Returns whether that is new. Does nothing for an appointment the hospital has not moved.
+   */
+  async answerMove(
+    profileId: string,
+    { appointmentId, hospitalChange }: HisAppointment,
+    tx: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    if (hospitalChange?.kind !== 'moved') return false;
+    const changedAt = new Date(hospitalChange.changedAt);
+    // The row is missing when the patient answers before our own sync has seen the move.
+    await tx.hospitalChange.createMany({
+      data: [{ appointmentId, changedAt, profileId, kind: 'MOVED' }],
+      skipDuplicates: true,
+    });
+    const { count } = await tx.hospitalChange.updateMany({
+      where: { appointmentId, changedAt, answeredAt: null },
+      data: { answeredAt: new Date() },
+    });
+    return count > 0;
   }
 
   /** Sends the refund of a cancellation, or drops it if the appointment was not cancelled. */
@@ -138,13 +172,20 @@ export class ChangeService {
     }
   }
 
+  /** Not awaited: the sweep sends what is missed here. */
+  private settleSoon(appointmentId: string): void {
+    this.addSettleJob(appointmentId).catch((error: unknown) => {
+      this.logger.error({ err: error }, 'Could not queue a refund');
+    });
+  }
+
   private async addSettleJob(appointmentId: string): Promise<void> {
     const deduplication = { id: `settle-${appointmentId}` };
     await this.queue.add('settle', { appointmentId }, { deduplication });
   }
 
   /** The same answer whether it does not exist or is someone else's. */
-  private async ownAppointment(profileId: string, appointmentId: string): Promise<HisAppointment> {
+  async ownAppointment(profileId: string, appointmentId: string): Promise<HisAppointment> {
     const [profile, appointment] = await Promise.all([
       this.prisma.profile.findUniqueOrThrow({ where: { id: profileId } }),
       this.scheduling.getAppointment(appointmentId),
