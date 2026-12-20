@@ -10,25 +10,38 @@ import type { RequestInfo } from '../auth/request-info.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PortError, type DocumentFile } from '../integrations/ports/common.js';
+import { BulkAccessService } from './bulk-access.service.js';
 import { SchedulingPort, type Branch, type Doctor } from '../integrations/ports/scheduling.port.js';
 
 /** Who looks at the records of which person, for the audit log. */
 export interface Viewer {
   accountId: string;
   profileId: string;
+  /** The PIN or the fingerprint was checked in the last 5 minutes. */
+  isSteppedUp: boolean;
   info: RequestInfo;
 }
 
+/** The `Viewer` behind a request for a route that is `@ProfileScoped()`. */
+export function viewerOf(context: ExecutionContext): Viewer {
+  const {
+    signedIn,
+    isSteppedUp = false,
+    profileId,
+    id,
+    ip,
+  } = context
+    .switchToHttp()
+    .getRequest<AuthenticatedRequest & { profileId?: string; id?: unknown }>();
+  if (!signedIn || !profileId) throw new Error('CurrentViewer needs ProfileScoped');
+  const requestId = typeof id === 'string' ? id : undefined;
+  const info = { requestId, ipAddress: ip };
+  return { accountId: signedIn.accountId, profileId, isSteppedUp, info };
+}
+
 /** Passes a `Viewer` to a method of a controller that is `@ProfileScoped()`. */
-export const CurrentViewer = createParamDecorator(
-  (_data: unknown, context: ExecutionContext): Viewer => {
-    const { signedIn, profileId, id, ip } = context
-      .switchToHttp()
-      .getRequest<AuthenticatedRequest & { profileId?: string; id?: unknown }>();
-    if (!signedIn || !profileId) throw new Error('CurrentViewer needs ProfileScoped');
-    const requestId = typeof id === 'string' ? id : undefined;
-    return { accountId: signedIn.accountId, profileId, info: { requestId, ipAddress: ip } };
-  },
+export const CurrentViewer = createParamDecorator((_data: unknown, context: ExecutionContext) =>
+  viewerOf(context),
 );
 
 export interface RecordOrigin {
@@ -56,6 +69,7 @@ export class RecordAccessService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly scheduling: SchedulingPort,
+    private readonly bulkAccess: BulkAccessService,
   ) {}
 
   async patientId({ profileId }: Viewer): Promise<string> {
@@ -84,6 +98,9 @@ export class RecordAccessService {
       entity: recordId ? { type: action.split('.')[0]!, id: recordId } : undefined,
       ...viewer.info,
     });
+    if (recordId) {
+      await this.bulkAccess.count(viewer.accountId, action.split('.')[0]!, recordId);
+    }
   }
 
   /** Reads a PDF from the hospital system. The file is named here: a test's name is private. */

@@ -1,6 +1,5 @@
 import type { Report, ReportResult } from '@wellness/contracts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { DocumentButtons } from '@/components/DocumentButtons';
@@ -10,7 +9,6 @@ import { Heading } from '@/components/ui/DetailRow';
 import { Notice } from '@/components/ui/Notice';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
-import { ConfirmIdentity } from '@/features/lock/ConfirmIdentity';
 import { placeAndDay } from '@/features/records/describe';
 import { reportFile, useReport } from '@/features/records/recordsApi';
 import { formatDateTime } from '@/lib/dates';
@@ -19,27 +17,14 @@ import { useSecureScreen } from '@/lib/useSecureScreen';
 import { useSessionStore } from '@/store/session';
 
 export default function ReportScreen() {
-  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const report = useReport(id);
-  const [isConfirmed, setIsConfirmed] = useState(false);
-  const confirm = useCallback(() => setIsConfirmed(true), []);
   useSecureScreen();
   return (
     <>
       <ProfileBanner />
       <Screen>
-        {!report.data ? (
-          <QueryStatus query={report} />
-        ) : report.data.needsUnlock && !isConfirmed ? (
-          <>
-            <Title>{t('records.confirmTitle')}</Title>
-            <Body muted>{t('records.confirmBody')}</Body>
-            <ConfirmIdentity prompt={t('records.confirmTitle')} onConfirmed={confirm} />
-          </>
-        ) : (
-          <Details report={report.data} />
-        )}
+        {report.data ? <Details report={report.data} /> : <QueryStatus query={report} />}
       </Screen>
     </>
   );

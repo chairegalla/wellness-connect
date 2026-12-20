@@ -6,20 +6,22 @@
 
 The backend never talks to an outside system directly. Each one sits behind a port, and a setting chooses which adapter answers it. Every port uses its mock unless told otherwise, so local and dev environments need no setup.
 
-| Port             | Setting                   | Covers                                           |
-| ---------------- | ------------------------- | ------------------------------------------------ |
-| `HisPatientPort` | `HIS_PATIENT_ADAPTER`     | Finding, reading and registering patients        |
-| `SchedulingPort` | `SCHEDULING_ADAPTER`      | Branches, doctors, slots, holds and appointments |
-| `RecordsPort`    | `RECORDS_ADAPTER`         | Lab reports, prescriptions and visits            |
-| `BillingPort`    | `BILLING_ADAPTER`         | Bills, advance deposits, payments and receipts   |
-| `PharmacyPort`   | `PHARMACY_ADAPTER`        | Medicine catalog, stock and orders               |
-| `InsurancePort`  | `INSURANCE_ADAPTER`       | Insurers, policy checks and claims               |
-| `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds             |
-| `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                      |
-| `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                |
-| `SmsSender`      | `SMS_ADAPTER`             | Service messages by SMS, such as refund updates  |
-| `PushSender`     | `PUSH_ADAPTER`            | Push notifications                               |
-| `FileStorage`    | `FILE_STORAGE_ADAPTER`    | Private files with short-lived download links    |
+| Port             | Setting                   | Covers                                                         |
+| ---------------- | ------------------------- | -------------------------------------------------------------- |
+| `HisPatientPort` | `HIS_PATIENT_ADAPTER`     | Finding, reading and registering patients                      |
+| `SchedulingPort` | `SCHEDULING_ADAPTER`      | Branches, doctors, slots, holds and appointments               |
+| `RecordsPort`    | `RECORDS_ADAPTER`         | Lab reports, prescriptions and visits                          |
+| `BillingPort`    | `BILLING_ADAPTER`         | Bills, advance deposits, payments and receipts                 |
+| `PharmacyPort`   | `PHARMACY_ADAPTER`        | Medicine catalog, stock and orders                             |
+| `InsurancePort`  | `INSURANCE_ADAPTER`       | Insurers, policy checks and claims                             |
+| `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds                           |
+| `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                                    |
+| `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                              |
+| `SmsSender`      | `SMS_ADAPTER`             | Service messages by SMS, such as refund updates                |
+| `PushSender`     | `PUSH_ADAPTER`            | Push notifications                                             |
+| `FileStorage`    | `FILE_STORAGE_ADAPTER`    | Private files with short-lived download links: `s3`, or a mock |
+| `AuditArchive`   | `AUDIT_ARCHIVE_ADAPTER`   | The write-once copy of the audit log: `s3`, or a mock          |
+| `MalwareScanner` | `MALWARE_SCANNER_ADAPTER` | Scanning uploads: `clamav`, or a mock                          |
 
 The mock data is in `backend/src/integrations/mock/fixtures/`. It is made up, and its dates move with today's date. Changes made while the backend runs, such as a booking, are kept in memory and reset when it restarts.
 
@@ -237,13 +239,28 @@ A real adapter must therefore give each medicine of a prescription an ID that ne
 
 **Claims.** Every minute a job asks for the claims that changed (`listClaimChanges`, with 10 minutes of overlap), and tells the linked accounts about new questions of the insurer, without the question itself. `claim_query_notices` holds which ones were announced. The patient can add documents until the insurer has decided. They go straight to the desk, and the backend keeps no copy.
 
-**Uploads** must be JPEG, PNG or PDF files of at most 10 MB. The type is read from the content, whatever the phone says. **Until task 15.7 is done, files reach the insurance desk without a malware scan and with the location data of photos, so the feature must not go live before that.** For the same reason the app cannot download them again.
+**Uploads** must be JPEG, PNG or PDF files of at most 10 MB. The type is read from the content, whatever the phone says. How they are checked is under "Uploaded files" below. The app cannot download them again.
 
 What a real adapter has to do:
 
 - **`submitPolicy`** replaces an earlier version with the same `reference`, and the policy is then pending until the desk has looked at the new one.
 - **`uploadClaimDocument`** tells the desk about the document, and must not attach the same `uploadId` twice.
 - **A claim has a `query`** only while the question is open, with the time when it was asked. The question and the reason for a rejected policy must be texts for the patient.
+
+## Uploaded files
+
+`UploadInterceptor` checks every file before any other code sees it (`backend/src/uploads/`). Use it for every route that takes files. The file stays in memory until all of this is done:
+
+1. **Type and size.** JPEG, PNG or PDF, at most 10 MB. The type is read from the content.
+2. **Malware scan** through `MalwareScanner`. If the scanner cannot be reached, the upload is refused with 503: nothing gets in without a scan.
+3. **Photos are saved anew** with only the picture, turned the right way up. The place, the phone and anything hidden behind the picture are gone. The details inside a PDF stay.
+
+A harmful file is refused with `FILE_NOT_SAFE`, and the app asks for another one. The file is kept under `quarantine/` in the file storage for the security team. No code reads it. It is recorded as `upload.malware_found` in the audit log, with the name of the threat, and as a "Security:" line in the server log.
+
+**Before going live:**
+
+- Run a ClamAV daemon (`clamav/clamav`, with about 2 GB of memory and its own updates) in the private network. Set `MALWARE_SCANNER_ADAPTER=clamav` and `CLAMAV_HOST`. **The mock finds only the standard test file.**
+- Give `quarantine/` a storage rule that deletes files after 30 days, and access for the security team only (task 14.1).
 
 ## Pharmacy orders
 
@@ -264,7 +281,7 @@ What a real adapter has to do:
 
 **Splitting.** Medicines that may only be picked up can go into an order of their own, with `pickupOrderId`. Both orders are then paid, followed and cancelled separately.
 
-**Uploaded prescriptions** must be JPEG, PNG or PDF files of at most 10 MB. They are kept with the order, and deleted after a day if no order uses them. **Until task 15.7 is done, they reach the pharmacy without a malware scan and with the location data of photos, so the feature must not go live before that.**
+**Uploaded prescriptions** must be JPEG, PNG or PDF files of at most 10 MB. They are kept with the order, and deleted after a day if no order uses them. How they are checked is under "Uploaded files" below.
 
 The feature flag `pharmacy` only stops new orders. Those already placed go on.
 

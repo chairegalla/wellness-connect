@@ -1,4 +1,4 @@
-import { Controller, Get, Header, NotFoundException, Param, StreamableFile } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, StreamableFile } from '@nestjs/common';
 import { Public } from '../../auth/public.decorator.js';
 import { MockFileStorageAdapter } from './mock-file-storage.adapter.js';
 
@@ -9,7 +9,6 @@ export class MockFilesController {
 
   @Public()
   @Get(':token')
-  @Header('Cache-Control', 'no-store')
   download(@Param('token') token: string): StreamableFile {
     const file = this.storage.open(token);
     if (!file) throw new NotFoundException();

@@ -29,6 +29,8 @@ appId: host.exp.exponent
 - tapOn: 'I am the parent or legal guardian of Anya Test.*'
 - takeScreenshot: add-member-guardian
 - tapOn: 'Continue'
+- runFlow:
+    file: confirm-pin.yaml
 - extendedWaitUntil:
     visible: 'Enter the 6-digit code.*'
     timeout: 15000
@@ -51,8 +53,10 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: 'You are viewing Anya Test \(child\)'
     timeout: 15000
-- extendedWaitUntil:
-    visible: '1 February 2019.*'
+# The page may still be scrolled down.
+- scrollUntilVisible:
+    element: '1 February 2019.*'
+    direction: UP
     timeout: 15000
 - takeScreenshot: member-profile
 - tapOn: 'Records.*'
@@ -64,6 +68,8 @@ appId: host.exp.exponent
 - tapOn: 'Family members'
 - tapOn: 'Remove Anya Test'
 - tapOn: 'Yes, remove Anya Test'
+- runFlow:
+    file: confirm-pin.yaml
 - extendedWaitUntil:
     visible: '0 of 6 family members'
     timeout: 15000

@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import { ProfileScoped } from '../auth/profile-access.guard.js';
-import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CurrentViewer, type Viewer } from '../records/record-access.service.js';
@@ -40,7 +39,6 @@ const documentSchema = z.strictObject({ id, documentType: text(100) });
 /** The insurance policies and claims of the patient or family member the request is about. */
 @Controller('insurance')
 @ProfileScoped()
-@UseInterceptors(NoStoreInterceptor)
 export class InsuranceController {
   constructor(
     private readonly directory: InsuranceDirectoryService,

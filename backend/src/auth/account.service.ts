@@ -72,9 +72,7 @@ export class AccountService {
           'There is no account for this number yet. Create one to continue.',
         );
       }
-      const tokens = await this.prisma.$transaction((tx) =>
-        this.sessions.start(tx, account.id, device, info),
-      );
+      const tokens = await this.sessions.signIn(account.id, device, info);
       return result(account.id, profile, tokens);
     });
   }

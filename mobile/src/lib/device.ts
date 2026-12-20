@@ -18,10 +18,14 @@ async function loadDeviceId(): Promise<string> {
   return created;
 }
 
-export async function getDevice(): Promise<DeviceInfo> {
+export function getDeviceId(): Promise<string> {
   deviceId ??= loadDeviceId();
+  return deviceId;
+}
+
+export async function getDevice(): Promise<DeviceInfo> {
   return {
-    deviceId: await deviceId,
+    deviceId: await getDeviceId(),
     deviceModel: Device.modelName?.trim().slice(0, 100) || 'Unknown phone',
     platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID',
   };

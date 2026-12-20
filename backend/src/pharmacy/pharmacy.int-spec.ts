@@ -38,12 +38,13 @@ import { OrderSyncService } from './order-sync.service.js';
 import { OrderTimeoutService } from './order-timeout.service.js';
 import { PharmacyModule } from './pharmacy.module.js';
 import { PrescriptionUploadService } from './prescription-upload.service.js';
+import { JPEG } from '../testing/test-files.js';
+import { cleanPhoto } from '../uploads/clean-photo.js';
 
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
 const VENKAT = { mobile: '+919000000002', dateOfBirth: '1983-11-02' };
 const HOUR = 60 * 60_000;
 const WAIT = { timeout: 15_000, interval: 50 };
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 
 // From the mock catalog, with their prices in paise.
 const PARACETAMOL = { medicineId: 'MED-001', paise: 3_200 };
@@ -532,7 +533,11 @@ describe('pharmacy orders', () => {
 
       const [request] = pharmacy.requests.values();
       expect(request!.prescriptionFiles).toEqual([
-        { fileName: 'prescription.jpg', contentType: 'image/jpeg', data: JPEG },
+        {
+          fileName: 'prescription.jpg',
+          contentType: 'image/jpeg',
+          data: await cleanPhoto(JPEG, 'image/jpeg'),
+        },
       ]);
     });
 

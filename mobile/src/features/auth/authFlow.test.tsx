@@ -164,6 +164,30 @@ describe('signing in', () => {
     expect(screen.getByRole('button', { name: 'Verify' })).toBeDisabled();
   });
 
+  it('says when the next code can be sent, while the last one still works', async () => {
+    jest.useFakeTimers();
+    try {
+      await openApp({
+        'POST /v1/auth/otp/request': [
+          { body: { expiresInSeconds: 300 } },
+          { status: 429, body: { code: 'OTP_LIMIT_REACHED', retryAfterSeconds: 1800 } },
+        ],
+      });
+      await enterMobile();
+      await screen.findByLabelText('6-digit code');
+      await act(async () => jest.advanceTimersByTime(31_000));
+      await press('Resend code');
+      expect(await screen.findByText(/new one in 30 minutes/)).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: /30:00|29:59/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Verify' })).toBeEnabled();
+      const [first, second] = server.to('/v1/auth/otp/request');
+      expect(first!.deviceId).toBeTruthy();
+      expect(second!.deviceId).toBe(first!.deviceId);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('repeats only the sign-in when the connection drops after the code was accepted', async () => {
     await openApp({ 'POST /v1/auth/sign-in': ['offline', { body: signedInBody }] });
     await enterMobile();

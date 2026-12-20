@@ -1,0 +1,12 @@
+# Only what the image needs. Above all no .env file: its secrets would be in the image.
+*
+!package.json
+!package-lock.json
+!backend
+!packages
+!mobile/package.json
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+backend/src/generated

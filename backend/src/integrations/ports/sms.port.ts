@@ -22,6 +22,16 @@ export interface SmsTemplates {
    * accept the new time, or to cancel with a full refund."
    */
   'appointment-moved': { doctor: string; time: string };
+  /**
+   * "Your Wellness Hospitals account was signed in on a new device: {device}, {time}. Not you? Open
+   * the app, then Profile, Signed-in devices, to sign it out."
+   */
+  'new-device': { device: string; time: string };
+  /**
+   * "To keep your Wellness Hospitals account safe, we signed it out on all devices. Sign in again in
+   * the app with your mobile number."
+   */
+  'signed-out-everywhere': Record<string, never>;
 }
 
 export type SmsMessage = {

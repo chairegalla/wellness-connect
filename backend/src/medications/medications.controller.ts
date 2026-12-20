@@ -8,11 +8,10 @@ import {
   Param,
   Patch,
   Post,
-  UseInterceptors,
 } from '@nestjs/common';
 import { z } from 'zod';
+import { DeniedAccessService } from '../auth/denied-access.service.js';
 import { CurrentProfile, ProfileScoped } from '../auth/profile-access.guard.js';
-import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CurrentViewer, type Viewer } from '../records/record-access.service.js';
@@ -67,12 +66,12 @@ const dosesSchema = z.strictObject({
 /** The medicines of the patient or family member the request is about, and the doses they took. */
 @Controller('medications')
 @ProfileScoped()
-@UseInterceptors(NoStoreInterceptor)
 export class MedicationsController {
   constructor(
     private readonly medications: MedicationsService,
     private readonly prescriptions: PrescriptionImportService,
     private readonly doses: DoseService,
+    private readonly denied: DeniedAccessService,
   ) {}
 
   @Get()
@@ -104,11 +103,18 @@ export class MedicationsController {
 
   @Post('doses')
   @HttpCode(HttpStatus.OK)
-  syncDoses(
-    @CurrentProfile() profileId: string,
+  async syncDoses(
+    @CurrentViewer() { accountId, profileId, info }: Viewer,
     @Body(new ZodBodyPipe(dosesSchema)) { doses }: z.infer<typeof dosesSchema>,
   ) {
-    return this.doses.sync(profileId, doses);
+    const result = await this.doses.sync(profileId, doses);
+    // Medicines that the patient removed are still known, so these never were this person's.
+    const unknown = result.rejected.filter(({ reason }) => reason === 'medication-not-found');
+    if (unknown.length > 0) {
+      const ids = [...new Set(unknown.map(({ medicationId }) => medicationId))];
+      await this.denied.record(accountId, 'medication', ids, info);
+    }
+    return result;
   }
 
   @Patch(':medicationId')

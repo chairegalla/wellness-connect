@@ -1,10 +1,13 @@
+import { deviceListSchema } from '@wellness/contracts';
 import { SignJWT, decodeJwt } from 'jose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaService } from '../database/prisma.service.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import { PortError } from '../integrations/ports/common.js';
 import { HisPatientPort } from '../integrations/ports/his-patient.port.js';
+import { SmsSender } from '../integrations/ports/sms.port.js';
 import { JWT_SECRET, PHONE, TestApi, registration } from '../testing/test-api.js';
+import { keyIdOf } from './token.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -299,7 +302,7 @@ describe('registration, sign-in and sessions', () => {
       const claims = decodeJwt(accessToken);
       const sign = (secret: string, expiresAt: number) =>
         new SignJWT({ ...claims, exp: expiresAt })
-          .setProtectedHeader({ alg: 'HS256' })
+          .setProtectedHeader({ alg: 'HS256', kid: keyIdOf(JWT_SECRET) })
           .sign(new TextEncoder().encode(secret));
       const now = Math.floor(Date.now() / 1000);
 
@@ -314,6 +317,115 @@ describe('registration, sign-in and sessions', () => {
       await prisma.account.updateMany({ data: { status: 'DISABLED' } });
 
       await signOut(body.accessToken).expect(401);
+    });
+  });
+
+  describe('signed-in devices', () => {
+    const WAIT = { timeout: 10_000, interval: 50 };
+    const list = async (accessToken: string) =>
+      deviceListSchema.parse(
+        (await api.call('get', 'account/devices', undefined, accessToken).expect(200)).body,
+      ).devices;
+    const remove = (accessToken: string, id: string) =>
+      api.call('delete', `account/devices/${id}`, undefined, accessToken);
+    const textsTo = (mobile: string) => api.texts.filter((text) => text.mobile === mobile);
+    const inbox = (accountId: string) => prisma.notification.findMany({ where: { accountId } });
+
+    it('lists them with the last used first, and marks the one that asks', async () => {
+      const phone = await register();
+      const tablet = await signIn(TABLET);
+      await prisma.session.updateMany({
+        where: { deviceId: PHONE.deviceId },
+        data: { lastActiveAt: new Date(Date.now() - DAY_MS) },
+      });
+
+      expect(await list(phone.accessToken)).toMatchObject([
+        { model: 'Galaxy Tab', platform: 'android', location: null, isCurrent: false },
+        { model: 'Pixel 9', isCurrent: true },
+      ]);
+      await signOut(tablet.accessToken).expect(204);
+      await prisma.session.updateMany({
+        where: { deviceId: TABLET.deviceId },
+        data: { endedAt: null, expiresAt: new Date() },
+      });
+      expect(await list(phone.accessToken)).toHaveLength(1);
+    });
+
+    it('signs a lost phone out at once, and sends it no more messages', async () => {
+      const lost = await register();
+      const tablet = await signIn(TABLET);
+      const { accountId } = lost;
+      await prisma.deviceToken.createMany({
+        data: [PHONE, TABLET].map(({ deviceId }) => ({
+          accountId,
+          deviceId,
+          token: `push-${deviceId}`,
+          platform: 'ANDROID' as const,
+        })),
+      });
+      const { id } = (await list(tablet.accessToken)).find(({ isCurrent }) => !isCurrent)!;
+
+      await remove(tablet.accessToken, id).expect(204);
+      await remove(tablet.accessToken, id).expect(204);
+
+      await api.call('get', 'account/devices', undefined, lost.accessToken).expect(401);
+      await refresh(lost.refreshToken).expect(401);
+      expect(await list(tablet.accessToken)).toHaveLength(1);
+      expect(await prisma.session.findUnique({ where: { id } })).toMatchObject({
+        endReason: 'SIGNED_OUT_REMOTELY',
+      });
+      expect((await prisma.deviceToken.findMany()).map(({ deviceId }) => deviceId)).toEqual([
+        TABLET.deviceId,
+      ]);
+      const where = { action: 'session.signed_out_remotely', entityId: id };
+      expect(await prisma.auditLog.count({ where })).toBe(1);
+    });
+
+    it('tells the patient about a sign-in on a new device, and only then', async () => {
+      const { accountId } = await register();
+      await signIn(PHONE);
+      expect(await inbox(accountId)).toEqual([]);
+
+      await signIn({ ...TABLET, deviceModel: 'Tab www.evil.example/x  with a very long name' });
+      await signIn(TABLET);
+
+      const messages = await inbox(accountId);
+      expect(messages).toMatchObject([
+        { category: 'ACCOUNT_SECURITY', title: expect.stringContaining('New sign-in') },
+      ]);
+      expect(messages[0]!.deepLink).toBe('/devices');
+      await vi.waitFor(() => expect(textsTo(newPatient.mobile)).toHaveLength(1), WAIT);
+      const [text] = textsTo(newPatient.mobile);
+      expect(text).toMatchObject({ template: 'new-device' });
+      // Nothing in it can be opened as a link, whatever the phone calls itself.
+      expect(text!.values).toMatchObject({ device: 'Tab www evil example x with a ' });
+    });
+
+    it('tells the patient when a stolen sign-in ended them all', async () => {
+      const phone = await register();
+      await refresh(phone.refreshToken).expect(200);
+      await refresh(phone.refreshToken).expect(401);
+      await refresh(phone.refreshToken).expect(401);
+
+      expect(await inbox(phone.accountId)).toMatchObject([
+        { title: 'You were signed out on all devices' },
+      ]);
+      await vi.waitFor(
+        () =>
+          expect(textsTo(newPatient.mobile)).toMatchObject([{ template: 'signed-out-everywhere' }]),
+        WAIT,
+      );
+    });
+
+    it('signs in even when the alert cannot be sent, and tries the SMS again', async () => {
+      await register();
+      const send = vi.spyOn(api.app.get(SmsSender), 'send');
+      send.mockRejectedValueOnce(new PortError('UNAVAILABLE', 'Down'));
+
+      await signIn(TABLET);
+
+      await vi.waitFor(() => expect(textsTo(newPatient.mobile)).toHaveLength(1), WAIT);
+      expect(send).toHaveBeenCalledTimes(2);
     });
   });
 });

@@ -5,12 +5,15 @@ type Call = {
   body: unknown;
   authorization?: string;
   profileId?: string;
+  stepUp?: string;
+  deviceId?: string;
 };
 type Handler = Reply | ((call: Call) => Reply | Promise<Reply>);
 
 /** What the app asks for on its own everywhere. Only a test that sets such a route sees its calls. */
 const DEFAULTS: Record<string, Reply> = {
   'GET /v1/app-config': 'offline',
+  'POST /v1/auth/step-up/setup': { status: 204 },
   'GET /v1/notifications': { body: { notifications: [], unreadCount: 0, nextBefore: null } },
   'GET /v1/appointments': { body: { upcoming: [], past: [] } },
   'GET /v1/bills': { body: { outstanding: [], paid: [] } },
@@ -42,6 +45,8 @@ export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
       authorization: headers.Authorization,
       profileId: headers['X-Profile-Id'],
+      stepUp: headers['X-Step-Up'],
+      deviceId: headers['X-Device-Id'],
     };
     const isDefault = !(route in routes) && route in DEFAULTS;
     if (!isDefault) calls.push(call);

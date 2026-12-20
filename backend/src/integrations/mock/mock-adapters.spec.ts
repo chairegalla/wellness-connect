@@ -8,6 +8,8 @@ import {
   describePushContract,
   describeSmsContract,
 } from '../contracts/messaging.contract.js';
+import { describeMalwareScannerContract } from '../contracts/malware-scanner.contract.js';
+import { MockMalwareScannerAdapter } from './mock-malware-scanner.adapter.js';
 import { describePaymentGatewayContract } from '../contracts/payment-gateway.contract.js';
 import { describePharmacyContract } from '../contracts/pharmacy.contract.js';
 import { describeRecordsContract } from '../contracts/records.contract.js';
@@ -273,11 +275,15 @@ describe('mock behaviour beyond the contracts', () => {
 
   it('keeps OTP codes in memory instead of sending SMS', async () => {
     const adapter = new MockOtpAdapter();
-    await adapter.send({ mobile: lakshmi.mobile, code: '123456', purpose: 'registration' });
+    const message = {
+      mobile: lakshmi.mobile,
+      code: '123456',
+      purpose: 'registration' as const,
+      text: '123456 is your code.',
+    };
+    await adapter.send(message);
 
-    expect(adapter.sent).toEqual([
-      { mobile: lakshmi.mobile, code: '123456', purpose: 'registration' },
-    ]);
+    expect(adapter.sent).toEqual([message]);
   });
 
   it('simulates a signed capture webhook that the gateway accepts', async () => {
@@ -330,3 +336,5 @@ describe('mock behaviour beyond the contracts', () => {
     expect((await second.getBill('BILL-8002'))!.paidPaise).toBe(0);
   });
 });
+
+describeMalwareScannerContract('mock', () => ({ adapter: new MockMalwareScannerAdapter() }));

@@ -11,7 +11,6 @@ import { errorText } from '@/features/auth/errorText';
 import { cleanMobile, maskMobile, toFullMobile } from '@/features/auth/validation';
 import { requestMobileChange, useChangeMobile, useOwnProfile } from '@/features/profile/profileApi';
 
-// Task 15.4 adds the fingerprint or PIN check that has to come before this.
 export default function ChangeMobileScreen() {
   const { t } = useTranslation();
   const router = useRouter();

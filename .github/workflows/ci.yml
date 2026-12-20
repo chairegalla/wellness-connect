@@ -46,3 +46,18 @@ jobs:
       # Starts a throwaway PostgreSQL in Docker, which GitHub's Linux runners include.
       - name: Test database migrations
         run: npm run test:integration --workspace backend
+
+  image:
+    name: Backend image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build
+        run: |
+          docker build -f backend/Dockerfile --target migrate -t wellness-migrate .
+          docker build -f backend/Dockerfile --target api -t wellness-api .
+
+      - name: Update an empty database, start the backend and ask whether it is healthy
+        run: bash scripts/try-image.sh

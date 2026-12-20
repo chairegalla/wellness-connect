@@ -17,7 +17,6 @@ import { colors } from '@/lib/theme';
 /** From then on, an order can no longer be cancelled. */
 const PACKED = ['packed', 'ready-for-pickup', 'out-for-delivery'];
 
-// Task 15.4 adds the fingerprint or PIN check that has to come before the deletion.
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
   const summary = useDeletionSummary();

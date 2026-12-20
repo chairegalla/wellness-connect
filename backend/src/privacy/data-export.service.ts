@@ -3,7 +3,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { AuditService } from '../audit/audit.service.js';
 import { OtpService } from '../auth/otp.service.js';
-import type { RequestInfo } from '../auth/request-info.js';
+import type { RequestInfo, PhoneInfo } from '../auth/request-info.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { DataRequest, Prisma } from '../generated/prisma/client.js';
@@ -81,9 +81,9 @@ export class DataExportService {
   }
 
   /** Sends a code to the patient's own number. Each download needs a new one. */
-  async requestCode(accountId: string, requestId: string): Promise<void> {
+  async requestCode(accountId: string, requestId: string, phone: PhoneInfo): Promise<void> {
     const { account } = await this.findReady(accountId, requestId);
-    await this.otp.request(account.mobile!, OTP_PURPOSE);
+    await this.otp.request(account.mobile!, OTP_PURPOSE, phone);
   }
 
   async download(

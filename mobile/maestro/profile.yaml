@@ -55,6 +55,8 @@ appId: host.exp.exponent
     timeout: 30000
 - takeScreenshot: export
 - tapOn: 'Verify with a code and download'
+- runFlow:
+    file: confirm-pin.yaml
 - extendedWaitUntil:
     visible: 'Enter the 6-digit code.*'
     timeout: 15000
@@ -85,6 +87,8 @@ appId: host.exp.exponent
 - tapOn:
     text: 'Delete my account'
     enabled: true
+- runFlow:
+    file: confirm-pin.yaml
 - extendedWaitUntil:
     visible: 'Your account is closed.*'
     timeout: 15000

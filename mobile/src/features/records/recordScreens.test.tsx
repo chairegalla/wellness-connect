@@ -183,7 +183,13 @@ describe('a report', () => {
   });
 
   it('asks for the PIN before a released sensitive one', async () => {
-    await open('/report?id=R-1', { [REPORT]: { body: report({ needsUnlock: true }) } });
+    await open('/report?id=R-1', {
+      [REPORT]: ({ stepUp }) =>
+        stepUp === 'pass'
+          ? { body: report({ needsUnlock: true }) }
+          : { status: 403, body: { code: 'STEP_UP_REQUIRED', message: 'x' } },
+      'POST /v1/auth/step-up': { body: { token: 'pass', expiresInSeconds: 300 } },
+    });
     await see('Confirm that it is you');
     expect(has('Lipid profile')).toBe(false);
 
@@ -237,6 +243,20 @@ describe('a document', () => {
     await press('Share PDF');
     await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(2));
     expect(has(/no longer protected/)).toBe(false);
+  });
+
+  it('is opened on an iPhone after the same warning, because that uses the share sheet', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    try {
+      await open('/report?id=R-1', routes);
+      await press('Open PDF');
+      await see(/no longer protected by this app/);
+      expect(Sharing.shareAsync).not.toHaveBeenCalled();
+      await press('Open PDF');
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    } finally {
+      platform.restore();
+    }
   });
 
   it('explains it when the download fails', async () => {

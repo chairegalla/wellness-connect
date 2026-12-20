@@ -133,6 +133,20 @@ describe('family members', () => {
       }
     });
 
+    it('is not created before the guardian has entered the code', async () => {
+      const profiles = await prisma.profile.count();
+      const { id } = (await start(AARAV).expect(201)).body;
+      await sendCode(id).expect(202);
+
+      await approve(id).expect(400);
+      await approve(id, wrong(api.lastCode())).expect(400);
+
+      await expect(prisma.profile.count()).resolves.toBe(profiles);
+      await expect(prisma.consent.count({ where: { type: 'GUARDIAN' } })).resolves.toBe(0);
+      await approve(id, api.lastCode()).expect(200);
+      await expect(prisma.profile.count()).resolves.toBe(profiles + 1);
+    });
+
     it('can be linked by the second parent, once the owner of the number approves too', async () => {
       const venkat = await api.register(VENKAT);
       const first = await add(AARAV);
@@ -271,7 +285,11 @@ describe('family members', () => {
   });
 
   it('stops at 6 family members, also when two are added at the same moment', async () => {
-    for (let number = 0; number < 5; number += 1) await add(someone(number));
+    for (let number = 0; number < 5; number += 1) {
+      await api.forgetCodeLimits();
+      await add(someone(number));
+    }
+    await api.forgetCodeLimits();
     const requests: { id: string; code: string }[] = [];
     for (const number of [5, 6]) {
       const { id } = (await start(someone(number)).expect(201)).body;

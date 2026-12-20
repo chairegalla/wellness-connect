@@ -2,6 +2,8 @@ import { apiErrorSchema, sessionTokensSchema, type ApiErrorBody } from '@wellnes
 import type { z } from 'zod';
 import { useSessionStore } from '@/store/session';
 import { API_BASE_URL } from './config';
+import { getDeviceId } from './device';
+import { askToConfirm, currentPass } from './stepUp';
 
 const TIMEOUT_MS = 15_000;
 /** For files, on a slow connection. */
@@ -41,6 +43,8 @@ type Options = {
 // Messages name the path only: they may reach crash reports, so they never repeat any data.
 async function send(path: string, options: Options, accessToken?: string): Promise<Response> {
   const { method = 'GET', body, form, profileId, timeoutMs = TIMEOUT_MS } = options;
+  const pass = accessToken && currentPass();
+  const deviceId = await getDeviceId();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -49,8 +53,11 @@ async function send(path: string, options: Options, accessToken?: string): Promi
       headers: {
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // Limits how many codes one phone can ask for.
+        'X-Device-Id': deviceId,
         ...(profileId ? { 'X-Profile-Id': profileId } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...(pass ? { 'X-Step-Up': pass } : {}),
       },
       // With a form, the phone sets the content type itself: it holds the border between the parts.
       body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
@@ -152,20 +159,28 @@ async function noteLostProfile<T>({ profileId }: Options, request: () => Promise
   }
 }
 
+/** Sensitive actions need the PIN or the fingerprint. The server says so, and then it is tried again. */
+async function confirmed<T>(options: Options, request: () => Promise<T>): Promise<T> {
+  try {
+    return await noteLostProfile(options, request);
+  } catch (error) {
+    if (errorCode(error) !== 'STEP_UP_REQUIRED' || !(await askToConfirm())) throw error;
+    return noteLostProfile(options, request);
+  }
+}
+
 /** Calls an endpoint as the signed-in patient, renewing the access token when it has expired. */
 export async function apiRequest<Schema extends z.ZodType>(
   path: string,
   schema: Schema,
   options: Options = {},
 ): Promise<z.infer<Schema>> {
-  return noteLostProfile(options, async () =>
-    read(path, await sendSignedIn(path, options), schema),
-  );
+  return confirmed(options, async () => read(path, await sendSignedIn(path, options), schema));
 }
 
 /** The same, for a file. */
 export async function apiDownload(path: string, options: Options = {}): Promise<Uint8Array> {
-  return noteLostProfile(options, async () => {
+  return confirmed(options, async () => {
     const response = await sendSignedIn(path, options);
     await checkStatus(path, response);
     return new Uint8Array(await response.arrayBuffer());
@@ -174,5 +189,5 @@ export async function apiDownload(path: string, options: Options = {}): Promise<
 
 /** The same, for endpoints that answer with no content. */
 export async function apiCommand(path: string, options: Options = {}): Promise<void> {
-  await noteLostProfile(options, async () => checkStatus(path, await sendSignedIn(path, options)));
+  await confirmed(options, async () => checkStatus(path, await sendSignedIn(path, options)));
 }

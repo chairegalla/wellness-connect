@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { RecordsModule } from '../records/records.module.js';
+import { UploadsModule } from '../uploads/uploads.module.js';
 import { CartService } from './cart.service.js';
 import { CatalogService } from './catalog.service.js';
 import { OrderBalanceService } from './order-balance.service.js';
@@ -29,6 +30,7 @@ import { PrescriptionUploadService } from './prescription-upload.service.js';
     NotificationsModule,
     PaymentsModule,
     RecordsModule,
+    UploadsModule,
     BullModule.registerQueue({ name: PHARMACY_QUEUE }),
   ],
   controllers: [PharmacyController],
