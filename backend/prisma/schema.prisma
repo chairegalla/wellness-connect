@@ -49,6 +49,7 @@ model Account {
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
   dataRequests            DataRequest[]
+  problemReports          ProblemReport[]
 
   @@index([mobile])
   @@map("accounts")
@@ -867,6 +868,27 @@ model DataRequest {
   @@index([accountId])
   @@index([status, dueAt])
   @@map("data_requests")
+}
+
+// ---------------------------------------------------------------- Support
+
+/// A problem or an idea sent from the help section. Never holds health information, so there is no
+/// free text and no profile.
+model ProblemReport {
+  id          String   @id @db.Uuid
+  accountId   String   @map("account_id") @db.Uuid
+  /// What the patient tells the hospital to ask about it.
+  reference   String   @unique @db.VarChar(12)
+  topic       String   @db.VarChar(20)
+  kind        String   @db.VarChar(20)
+  appVersion  String   @map("app_version") @db.VarChar(20)
+  deviceModel String   @map("device_model") @db.VarChar(100)
+  platform    Platform
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("problem_reports")
 }
 
 // ---------------------------------------------------------------- Audit log

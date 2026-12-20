@@ -19,6 +19,7 @@ import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { RecordsModule } from './records/records.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { SupportModule } from './support/support.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
 @Module({
@@ -44,6 +45,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     MedicationsModule,
     InsuranceModule,
     PharmacyModule,
+    SupportModule,
   ],
 })
 export class AppModule {}

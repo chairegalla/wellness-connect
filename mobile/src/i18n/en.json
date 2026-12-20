@@ -95,6 +95,13 @@
   "signOut": {
     "action": "Sign out"
   },
+  "offline": {
+    "banner": "You are offline. You can still see what was loaded before."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. The problem has been reported to us."
+  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "We could not reach the hospital. Check your internet connection and try again.",
@@ -142,7 +149,8 @@
     "HOLD_NOT_FOUND": "The time is no longer kept for you. Please choose a time again.",
     "PAYMENT_IN_PROGRESS": "A payment for this is being processed. Please wait a moment and try again.",
     "PAYMENTS_UNAVAILABLE": "Payments are not available right now. Nothing was paid. Please try again in a few minutes.",
-    "RECEIPT_NOT_AVAILABLE": "The receipt is not ready yet. Please try again later."
+    "RECEIPT_NOT_AVAILABLE": "The receipt is not ready yet. Please try again later.",
+    "MEDICATION_NOT_FOUND": "This medicine is no longer on the list."
   },
   "lock": {
     "title": "Welcome back",
@@ -503,6 +511,9 @@
   "home": {
     "nextAppointment": "Next appointment",
     "quickActions": "Quick actions",
+    "newReports": "New reports",
+    "reportCount_one": "{{count}} report is ready",
+    "reportCount_other": "{{count}} reports are ready",
     "book": "Book a visit",
     "orderMedicines": "Order medicines",
     "records": "View records",
@@ -620,7 +631,61 @@
     "allergy": "{{name}} may contain something you are allergic to: {{allergies}}.",
     "allergyAdvice": "Please ask your doctor or pharmacist before taking it.",
     "addAnyway": "Add it anyway",
-    "doNotAdd": "Do not add it"
+    "doNotAdd": "Do not add it",
+    "title": "My medicines",
+    "one": "Medicine",
+    "add": "Add a medicine",
+    "none": "There are no medicines on this list yet. Add one, or open a prescription in your records and add its medicines.",
+    "gone": "This medicine is no longer on the list.",
+    "today": "Today's medicines",
+    "all": "All medicines",
+    "over": "Finished",
+    "from": "From {{date}}",
+    "until": "Until {{date}}",
+    "dose": "Dose",
+    "howOften": "How often",
+    "instructions": "Instructions",
+    "course": "Dates",
+    "fromTo": "{{from}} to {{to}}",
+    "fromOn": "From {{from}}, no end date",
+    "left": "Left",
+    "allergyConfirmed": "This matches an allergy on the profile. You chose to keep it.",
+    "edit": "Change",
+    "stop": "Stop this medicine",
+    "stopNote": "It is taken off the list and you get no more reminders. Ask your doctor before you stop a medicine that was prescribed.",
+    "stopConfirm": "Yes, take it off the list",
+    "keep": "Keep it",
+    "remind": "Remind me on this phone",
+    "reminders": "Medicine reminders",
+    "notAllowed": "Your phone does not let this app show reminders.",
+    "allow": "Allow reminders",
+    "openSettings": "Open the phone settings",
+    "late": "Your phone may show reminders up to an hour late.",
+    "allowExact": "Allow reminders on time",
+    "taken": "Taken",
+    "skip": "Skip",
+    "orderNow": "Order now",
+    "statuses": {
+      "taken": "Taken",
+      "skipped": "Skipped",
+      "missed": "Missed"
+    },
+    "reminderTitle": "{{name}}: {{medicine}}",
+    "refillTitle": "{{name}}: medicine running low",
+    "refillBody": "{{medicine}} lasts for 3 days or less.",
+    "renewTitle": "Open Wellness Connect",
+    "renewBody": "Open the app to keep getting medicine reminders.",
+    "low_zero": "Less than 1 day left.",
+    "low_one": "{{count}} day left.",
+    "low_other": "{{count}} days left.",
+    "lowNamed_zero": "{{name}}: less than 1 day left.",
+    "lowNamed_one": "{{name}}: {{count}} day left.",
+    "lowNamed_other": "{{name}}: {{count}} days left.",
+    "orderNamed": "Order {{name}}",
+    "last30Days": "Last 30 days",
+    "adherence": "{{percent}}% taken: {{taken}} of {{total}} doses",
+    "chartNote": "Grey means missed or skipped.",
+    "timesADay": "{{times}} times a day"
   },
   "bills": {
     "title": "Bills and payments",
@@ -718,5 +783,115 @@
       "receipt": "Open receipt",
       "tax-invoice": "Open tax invoice"
     }
+  },
+  "editMedicine": {
+    "title": "Medicine",
+    "name": "Medicine name",
+    "dosage": "Dose",
+    "dosageExample": "For example, 1 tablet",
+    "howOften": "How often",
+    "presets": {
+      "once": "Once a day",
+      "twice": "Twice a day",
+      "thrice": "3 times a day",
+      "needed": "When needed"
+    },
+    "changeTime": "{{time}}, change",
+    "removeTime": "Remove {{time}}",
+    "addTime": "Add a time",
+    "startDate": "First day",
+    "endDate": "Last day (optional)",
+    "instructions": "Instructions (optional)",
+    "supplyIntro": "Fill in both of these to be told when it is time to order more.",
+    "unitsPerDose": "How many each time",
+    "unitsRemaining": "How many you have now",
+    "nameRequired": "Enter the name of the medicine.",
+    "doseRequired": "Enter the dose, such as 1 tablet.",
+    "tooLong": "This is too long.",
+    "dateInvalid": "Enter a real date as DD/MM/YYYY.",
+    "endsTooEarly": "The last day cannot be before the first day.",
+    "numberInvalid": "Enter a number above 0, such as 30 or 0.5.",
+    "unitsPerDoseRequired": "Enter how many you take each time."
+  },
+  "help": {
+    "title": "Help and support",
+    "questions": "Questions and answers",
+    "callBranch": "Call a branch",
+    "faq": {
+      "book": {
+        "question": "How do I book a visit?",
+        "answer": "On the home screen, choose \"Book a visit\". Search for a doctor, a specialty or a symptom, choose a doctor, and then a date and time."
+      },
+      "change": {
+        "question": "Can I move or cancel an appointment?",
+        "answer": "Yes, until 2 hours before it starts. Open it under Appointments. If you cancel in time, you get back everything you paid in the app."
+      },
+      "report": {
+        "question": "Why can I not open a report?",
+        "answer": "It may not be ready yet, or your doctor may want to discuss it with you first. Records shows how far each report is."
+      },
+      "bill": {
+        "question": "Where do I find my bills and receipts?",
+        "answer": "Open your profile and choose \"Bills and payments\"."
+      },
+      "family": {
+        "question": "Can I look after a family member?",
+        "answer": "Yes. Add them under Family members in your profile. You can then switch between yourself and them at the top of the main screens."
+      },
+      "reminders": {
+        "question": "Why do I get no medicine reminders, or late ones?",
+        "answer": "Open \"My medicines\" from the home screen. If your phone does not allow reminders, or not on time, you see a button there that opens the right setting."
+      },
+      "pin": {
+        "question": "What if I forget my PIN?",
+        "answer": "On the lock screen, choose to sign out. Then sign in again with your mobile number, and choose a new PIN."
+      }
+    }
+  },
+  "problem": {
+    "title": "Report a problem or share an idea",
+    "topic": "What is it about?",
+    "topics": {
+      "appointments": "Appointments",
+      "records": "Reports and prescriptions",
+      "payments": "Bills and payments",
+      "medicines": "Medicines and pharmacy",
+      "insurance": "Insurance",
+      "family": "Family members",
+      "sign-in": "Signing in",
+      "other": "Something else"
+    },
+    "kind": "What would you like to tell us?",
+    "kinds": {
+      "does-not-work": "Something does not work",
+      "wrong-information": "Something shown is wrong",
+      "hard-to-use": "Something is hard to use or understand",
+      "idea": "I have an idea or a wish"
+    },
+    "whatIsSent": "We receive your choices, the version of the app and the model of your phone. Nothing about your health is sent.",
+    "send": "Send",
+    "thanks": "Thank you, we have it",
+    "reference": "Your reference number is {{reference}}.",
+    "next": "To tell us more, call your branch and give them this number.",
+    "done": "Done"
+  },
+  "grievance": {
+    "title": "Privacy and complaints",
+    "intro": "If you are worried about how your personal data is handled, contact the grievance officer of the hospital.",
+    "unknown": "The contact details of the grievance officer are not in the app yet. Please call your branch if you are worried about how your personal data is handled.",
+    "name": "Grievance officer",
+    "email": "Email",
+    "response": "You get an answer within",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "write": "Write an email",
+    "policy": "Read the privacy policy",
+    "failed": "Your phone could not open this."
+  },
+  "language": {
+    "name": "English",
+    "title": "Language",
+    "device": "Same as my phone",
+    "documents": "Reports, prescriptions and bills stay in the language in which the hospital issued them."
   }
 }

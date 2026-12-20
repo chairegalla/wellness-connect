@@ -26,6 +26,7 @@ export function LockScreen() {
             label={t('lock.signOut')}
             onPress={() => leave.mutate()}
             busy={leave.isPending}
+            worksOffline
           />
         </>
       }

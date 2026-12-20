@@ -19,6 +19,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -26,6 +27,8 @@
       "expo-localization",
       "@sentry/react-native",
       "expo-secure-store",
+      "expo-notifications",
+      "@react-native-community/datetimepicker",
       [
         "expo-local-authentication",
         {

@@ -180,6 +180,10 @@ A real adapter must therefore:
 
 **Doses.** `POST /v1/medications/doses` takes what phones logged while they were offline. There is one log for each dose. If two phones disagree, taken wins over skipped, and skipped over missed, whichever came first: believing that a dose was not taken when it was can lead to a second one. It also means that "taken" cannot be changed back.
 
+**Reminders.** The phone sets them itself, up to 60 days ahead, so they work without a network. They are set again whenever the app is opened and whenever the list changes. iPhones keep at most 64 reminders of an app; when there are more, the last one asks the patient to open the app. Answers wait on the phone until they can be sent. A reminder that nobody answers for 4 hours is logged as missed. The code is in `mobile/src/features/medicines/`.
+
+Android 14 and later show reminders up to an hour late unless the patient allows "Alarms & reminders" for the app. The app says so and opens that setting.
+
 A real adapter must therefore give each medicine of a prescription an ID that never changes, its ingredients by generic name, and structured times of the day.
 
 ## Insurance

@@ -8,9 +8,15 @@ import {
   type FamilyApproval,
   type FamilyMember,
 } from '@wellness/contracts';
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { profileKey } from '@/features/profile/profileQuery';
-import { apiCommand, apiRequest } from '@/lib/api';
+import { ApiError, apiCommand, apiRequest } from '@/lib/api';
 import { useSessionStore } from '@/store/session';
 
 export const FAMILY_KEY = ['family'];
@@ -27,6 +33,17 @@ export const familyQuery = queryOptions({
 /** The family members of the signed-in account, whichever profile is active. */
 export function useFamily() {
   return useQuery(familyQuery);
+}
+
+/** Makes a person active that a message or a reminder is about. Throws if that has ended. */
+export async function switchProfile(queryClient: QueryClient, profileId: string): Promise<void> {
+  const { session, activeProfileId, setActiveMember } = useSessionStore.getState();
+  if (profileId === activeProfileId) return;
+  if (profileId === session?.profileId) return setActiveMember(null);
+  const { members } = await queryClient.fetchQuery(familyQuery);
+  const member = members.find(({ id }) => id === profileId);
+  if (!member) throw new ApiError('Not a family member', 404, { code: 'MEMBER_NOT_FOUND' });
+  setActiveMember(member);
 }
 
 export type NewMember = {

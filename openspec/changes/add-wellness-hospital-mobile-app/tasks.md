@@ -81,8 +81,8 @@
 ## 11. Medication management (spec: medication-management)
 
 - [x] 11.1 Backend: medication list CRUD for each profile, the dose-log sync endpoint and an allergy-match check; verify with unit tests, including a case-insensitive ingredient match
-- [ ] 11.2 Mobile: medication list screens, adding from a prescription, and local scheduled dose reminders with "Taken" and "Skip" actions that are rescheduled whenever the list changes and stop after the end date; verify with unit tests on the scheduling logic and an offline reminder check on a device
-- [ ] 11.3 Mobile: 30-day adherence view and the low-supply refill alert (3 days or fewer) that links to a pharmacy order; verify with unit tests on the supply calculation
+- [x] 11.2 Mobile: medication list screens, adding from a prescription, and local scheduled dose reminders with "Taken" and "Skip" actions that are rescheduled whenever the list changes and stop after the end date; verify with unit tests on the scheduling logic and an offline reminder check on a device
+- [x] 11.3 Mobile: 30-day adherence view and the low-supply refill alert (3 days or fewer) that links to a pharmacy order; verify with unit tests on the supply calculation
 
 ## 12. Insurance details (spec: insurance-details)
 
@@ -97,9 +97,9 @@
 - [x] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
 - [x] 13.4 Mobile: the notification inbox with unread count and deep links that switch to the right profile, and the notification preferences screen; verify with screen tests
 - [ ] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
-- [ ] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter
-- [ ] 13.7 Mobile and backend: the help section with FAQs, branch phone numbers, the grievance officer's contact, and a problem report that records the app version and device model with no health data; verify with screen tests and a test that the report payload has no PHI
-- [ ] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English
+- [x] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter
+- [x] 13.7 Mobile and backend: the help section with FAQs, branch phone numbers, the grievance officer's contact, and a problem report that records the app version and device model with no health data; verify with screen tests and a test that the report payload has no PHI
+- [x] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English
 - [ ] 13.9 Mobile: an accessibility pass (screen-reader labels, 200% font scale, 4.5:1 contrast, 44-point touch targets) on every screen; verify with automated accessibility lint and a manual VoiceOver and TalkBack run of the booking and payment flows
 
 ## 14. Cloud infrastructure and environments
@@ -131,7 +131,7 @@
 - [ ] 16.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
 - [ ] 16.3 Have an independent CERT-In empanelled auditor run a penetration test of the app, API and cloud setup in staging; verify that all critical and high findings are fixed and retested before launch
 - [ ] 16.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
-- [ ] 16.5 Check push notifications on physical Android phones, including brands that limit background apps (Xiaomi, Oppo, Vivo, Samsung), and on an iPhone; verify that reminders arrive with the app closed and open the right appointment
+- [ ] 16.5 Check push notifications on physical Android phones, including brands that limit background apps (Xiaomi, Oppo, Vivo, Samsung), and on an iPhone. Use a build of our own, because Expo Go can neither create the medicine reminder channel nor be opened by a notification; verify that reminders arrive with the app closed and open the right appointment, and that "Taken" and "Skip" on a medicine reminder are logged, also without a network
 
 ## Workflow follow-up
 

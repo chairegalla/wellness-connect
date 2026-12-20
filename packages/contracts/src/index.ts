@@ -16,3 +16,4 @@ export * from './privacy';
 export * from './family';
 export * from './app-config';
 export * from './notifications';
+export * from './support';

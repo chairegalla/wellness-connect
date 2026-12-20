@@ -2,19 +2,17 @@ import { getLocales } from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './en.json';
+import { deviceLanguage, FALLBACK_LANGUAGE } from './language';
 
-export const SUPPORTED_LANGUAGES = ['en'] as const;
-const FALLBACK_LANGUAGE = 'en';
+// To add a language, see docs/languages.md.
+const TEXTS = { en };
 
-// Follow the device language when it is supported (app-platform spec: App language).
-const deviceLanguage = getLocales()[0]?.languageCode ?? FALLBACK_LANGUAGE;
-const initialLanguage = (SUPPORTED_LANGUAGES as readonly string[]).includes(deviceLanguage)
-  ? deviceLanguage
-  : FALLBACK_LANGUAGE;
-
+const languages = Object.keys(TEXTS);
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en } },
-  lng: initialLanguage,
+  resources: Object.fromEntries(
+    Object.entries(TEXTS).map(([code, translation]) => [code, { translation }]),
+  ),
+  lng: deviceLanguage(languages, getLocales()),
   fallbackLng: FALLBACK_LANGUAGE,
   interpolation: { escapeValue: false },
 });

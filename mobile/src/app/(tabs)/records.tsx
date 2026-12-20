@@ -1,15 +1,17 @@
-import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { QueryStatus } from '@/components/QueryStatus';
 import { ListRow } from '@/components/ui/ListRow';
 import { Body, Screen } from '@/components/ui/Screen';
 import { Segmented } from '@/components/ui/Segmented';
+import { useSeenReports } from '@/features/home/seenReports';
 import { placeAndDay, reportTone, visitName } from '@/features/records/describe';
 import { usePrescriptions, useReports, useVisits } from '@/features/records/recordsApi';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 import { useSecureScreen } from '@/lib/useSecureScreen';
+import { useSessionStore } from '@/store/session';
 
 const KINDS = ['reports', 'prescriptions', 'visits'] as const;
 type Kind = (typeof KINDS)[number];
@@ -52,8 +54,17 @@ function List<Item>({ query, none, children }: ListProps<Item>) {
 function Reports() {
   const { t } = useTranslation();
   const router = useRouter();
+  const reports = useReports();
+  const profileId = useSessionStore((state) => state.activeProfileId);
+  const markSeen = useSeenReports((state) => state.markSeen);
+  // The home screen stops calling them new.
+  useFocusEffect(
+    useCallback(() => {
+      if (profileId && reports.data) void markSeen(profileId);
+    }, [profileId, reports.data, markSeen]),
+  );
   return (
-    <List query={useReports()} none={t('records.noReports')}>
+    <List query={reports} none={t('records.noReports')}>
       {(report) => (
         <ListRow
           key={report.reportId}

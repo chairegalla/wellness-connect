@@ -382,6 +382,18 @@ describe('what follows an account deletion', () => {
       await prisma.notificationPreference.create({
         data: { accountId, category: 'PROMOTIONS', pushEnabled: true },
       });
+      await prisma.problemReport.create({
+        data: {
+          id: randomUUID(),
+          accountId,
+          reference: 'ABCD2345',
+          topic: 'other',
+          kind: 'idea',
+          appVersion: '1.0.0',
+          deviceModel: 'Pixel 9',
+          platform: 'ANDROID',
+        },
+      });
       await deleteAccount();
       const auditBefore = await prisma.auditLog.count({ where: { actorId: accountId } });
 
@@ -402,6 +414,7 @@ describe('what follows an account deletion', () => {
         'deviceToken',
         'notification',
         'notificationPreference',
+        'problemReport',
       ] as const) {
         const { count } = prisma[table] as unknown as { count: () => Promise<number> };
         expect(await count(), table).toBe(0);
