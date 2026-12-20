@@ -1,22 +1,17 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { SignJWT, jwtVerify } from 'jose';
 import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
-import { requireEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { RequestInfo } from './request-info.js';
 import { sessionEnded, type SignedIn } from './session.service.js';
+import { TokenService } from './token.service.js';
 
 export const STEP_UP_SECONDS = 5 * 60;
 export const MAX_WRONG_PINS = 5;
 /** The PIN is chosen right after signing in. Later, a stolen session could set its own. */
 const SETUP_MS = 15 * 60_000;
-const ISSUER = 'wellness-connect';
-/** Another one than that of access tokens, so that neither passes for the other. */
-const AUDIENCE = 'wellness-step-up';
-const ALGORITHM = 'HS256';
 const HASH_BYTES = 32;
 
 const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
@@ -28,11 +23,10 @@ const derive = promisify<string, Buffer, number, Buffer>(scrypt);
  */
 @Injectable()
 export class StepUpService {
-  private readonly key = new TextEncoder().encode(requireEnv('JWT_SECRET'));
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly tokens: TokenService,
   ) {}
 
   /** Saves the PIN and the key of a new session. Safe to repeat until the time for it is over. */
@@ -77,29 +71,13 @@ export class StepUpService {
   }
 
   /** A token for this session only. */
-  issue({ accountId, sessionId }: SignedIn): Promise<string> {
-    return new SignJWT({ sid: sessionId })
-      .setProtectedHeader({ alg: ALGORITHM })
-      .setSubject(accountId)
-      .setIssuer(ISSUER)
-      .setAudience(AUDIENCE)
-      .setIssuedAt()
-      .setExpirationTime(`${STEP_UP_SECONDS}s`)
-      .sign(this.key);
+  issue(user: SignedIn): Promise<string> {
+    return this.tokens.sign('wellness-step-up', user, STEP_UP_SECONDS);
   }
 
   async isValid({ accountId, sessionId }: SignedIn, token: string | undefined): Promise<boolean> {
-    if (!token) return false;
-    try {
-      const { payload } = await jwtVerify(token, this.key, {
-        algorithms: [ALGORITHM],
-        issuer: ISSUER,
-        audience: AUDIENCE,
-      });
-      return payload.sub === accountId && payload.sid === sessionId;
-    } catch {
-      return false;
-    }
+    const owner = await this.tokens.verify('wellness-step-up', token ?? '');
+    return owner?.accountId === accountId && owner.sessionId === sessionId;
   }
 
   private async endSession({ accountId, sessionId }: SignedIn, info: RequestInfo): Promise<void> {

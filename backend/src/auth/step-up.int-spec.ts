@@ -9,6 +9,7 @@ import { PrivacyModule } from '../privacy/privacy.module.js';
 import { ProfileModule } from '../profile/profile.module.js';
 import { RecordsModule } from '../records/records.module.js';
 import { JWT_SECRET, TestApi } from '../testing/test-api.js';
+import { keyIdOf } from './token.service.js';
 import { StepUpService } from './step-up.service.js';
 
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
@@ -76,7 +77,7 @@ describe('asking for the PIN again', () => {
   it.each(SENSITIVE)('%s %s needs a fresh check', async (method, path) => {
     const session = await prisma.session.findFirstOrThrow();
     const expired = await new SignJWT({ sid: session.id })
-      .setProtectedHeader({ alg: 'HS256' })
+      .setProtectedHeader({ alg: 'HS256', kid: keyIdOf(JWT_SECRET) })
       .setSubject(accountId)
       .setIssuer('wellness-connect')
       .setAudience('wellness-step-up')

@@ -8,12 +8,10 @@ import {
   Param,
   Patch,
   Post,
-  UseInterceptors,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { DeniedAccessService } from '../auth/denied-access.service.js';
 import { CurrentProfile, ProfileScoped } from '../auth/profile-access.guard.js';
-import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CurrentViewer, type Viewer } from '../records/record-access.service.js';
@@ -68,7 +66,6 @@ const dosesSchema = z.strictObject({
 /** The medicines of the patient or family member the request is about, and the doses they took. */
 @Controller('medications')
 @ProfileScoped()
-@UseInterceptors(NoStoreInterceptor)
 export class MedicationsController {
   constructor(
     private readonly medications: MedicationsService,

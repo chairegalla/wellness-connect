@@ -23,6 +23,7 @@ describe('adapter selection', () => {
       'sms',
       'push',
       'fileStorage',
+      'auditArchive',
       'malwareScanner',
     ]);
   });
@@ -53,9 +54,18 @@ describe('adapter selection', () => {
     expect(() =>
       selectAdapters({ SCHEDULING_ADAPTER: 'fhir', PAYMENT_GATEWAY_ADAPTER: 'razorpay' }),
     ).toThrow(
-      'Unknown integration adapter: SCHEDULING_ADAPTER="fhir" (available: mock); ' +
+      'Integration adapters are not set up: SCHEDULING_ADAPTER="fhir" (available: mock); ' +
         'PAYMENT_GATEWAY_ADAPTER="razorpay" (available: mock)',
     );
+  });
+});
+
+describe('adapters in production', () => {
+  it('may not be mocks, whether chosen or left out', () => {
+    const chosen = { APP_ENV: 'production', MALWARE_SCANNER_ADAPTER: 'clamav' };
+
+    expect(() => selectAdapters(chosen)).toThrow('OTP_ADAPTER is a mock');
+    expect(() => selectAdapters(chosen)).not.toThrow('MALWARE_SCANNER_ADAPTER');
   });
 });
 

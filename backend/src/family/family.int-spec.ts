@@ -133,6 +133,20 @@ describe('family members', () => {
       }
     });
 
+    it('is not created before the guardian has entered the code', async () => {
+      const profiles = await prisma.profile.count();
+      const { id } = (await start(AARAV).expect(201)).body;
+      await sendCode(id).expect(202);
+
+      await approve(id).expect(400);
+      await approve(id, wrong(api.lastCode())).expect(400);
+
+      await expect(prisma.profile.count()).resolves.toBe(profiles);
+      await expect(prisma.consent.count({ where: { type: 'GUARDIAN' } })).resolves.toBe(0);
+      await approve(id, api.lastCode()).expect(200);
+      await expect(prisma.profile.count()).resolves.toBe(profiles + 1);
+    });
+
     it('can be linked by the second parent, once the owner of the number approves too', async () => {
       const venkat = await api.register(VENKAT);
       const first = await add(AARAV);

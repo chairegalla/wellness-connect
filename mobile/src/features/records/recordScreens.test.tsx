@@ -245,6 +245,20 @@ describe('a document', () => {
     expect(has(/no longer protected/)).toBe(false);
   });
 
+  it('is opened on an iPhone after the same warning, because that uses the share sheet', async () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'ios');
+    try {
+      await open('/report?id=R-1', routes);
+      await press('Open PDF');
+      await see(/no longer protected by this app/);
+      expect(Sharing.shareAsync).not.toHaveBeenCalled();
+      await press('Open PDF');
+      await waitFor(() => expect(Sharing.shareAsync).toHaveBeenCalledTimes(1));
+    } finally {
+      platform.restore();
+    }
+  });
+
   it('explains it when the download fails', async () => {
     await open('/report?id=R-1', { ...routes, [PDF]: 'offline' });
     await press('Open PDF');
