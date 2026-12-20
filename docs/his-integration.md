@@ -58,7 +58,7 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 20. For each prescribed medicine, can we get the generic names, the times of the day as data rather than text, and an ID that stays the same when the prescription is changed?
 21. Can the hospital's pharmacists give us a list of medicine families, so that a penicillin allergy also warns about amoxicillin?
 
-17. Can we ask for all appointments that were booked or changed since a given time? Does the HIS record whether the hospital or the patient made the change, when, and a coded reason?
+22. Can we ask for all appointments that were booked or changed since a given time? Does the HIS record whether the hospital or the patient made the change, when, and a coded reason?
 
 ## Doctor search
 
