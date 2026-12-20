@@ -3,6 +3,36 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettier from 'eslint-config-prettier';
 
+/** Accessibility rules for every screen of the app (app-platform spec: Accessibility). */
+const without = (element, attribute) =>
+  `JSXOpeningElement[name.name="${element}"]:not(:has(> JSXAttribute[name.name="${attribute}"]))`;
+const ACCESSIBILITY = [
+  {
+    selector: [
+      without('Pressable', 'accessibilityLabel'),
+      without('TextInput', 'accessibilityLabel'),
+      without('Switch', 'accessibilityLabel'),
+    ].join(', '),
+    message: 'Give it an accessibilityLabel, which screen readers read out.',
+  },
+  {
+    selector: without('Pressable', 'accessibilityRole'),
+    message: 'Give it an accessibilityRole, so that screen readers say what it is.',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name=/^Touchable/]',
+    message: 'Use Pressable, or one of the components in src/components/ui.',
+  },
+  {
+    selector: 'JSXAttribute[name.name=/^(allowFontScaling|maxFontSizeMultiplier|numberOfLines)$/]',
+    message: 'Text has to grow with the font size of the phone, and may not be cut off.',
+  },
+  {
+    selector: 'Literal[value=/^#[0-9a-f]{3,8}$/i]',
+    message: 'Use the colors in src/lib/theme.ts, whose contrast is tested.',
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -41,6 +71,11 @@ export default tseslint.config(
         experimentalDecorators: true,
       },
     },
+  },
+  {
+    files: ['mobile/src/**/*.tsx'],
+    ignores: ['**/*.test.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...ACCESSIBILITY] },
   },
   prettier,
 );

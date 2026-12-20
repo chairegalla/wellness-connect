@@ -7,12 +7,10 @@ import { useFeature } from '@/features/app-config/appConfigStore';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { SwitchButton } from '@/features/family/SwitchButton';
 import { InboxButton } from '@/features/notifications/InboxButton';
+import { colors } from '@/lib/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TabKey = 'home' | 'appointments' | 'records' | 'pharmacy' | 'profile';
-
-const ACTIVE_COLOR = '#2f5fd0';
-const INACTIVE_COLOR = '#6b7280';
 
 // The five bottom tabs from design decision 2: Home, Appointments, Records, Pharmacy and Profile.
 const TABS: { name: string; key: TabKey; icon: IconName }[] = [
@@ -33,8 +31,8 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: ACTIVE_COLOR,
-        tabBarInactiveTintColor: INACTIVE_COLOR,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
         headerRight: () => (
           <View style={styles.header}>
             <InboxButton />
@@ -58,7 +56,7 @@ export default function TabLayout() {
             // Null takes it out of the bar.
             href: isOn[key] === false ? null : undefined,
             tabBarIcon: ({ focused, size }) => (
-              <Ionicons name={icon} color={focused ? ACTIVE_COLOR : INACTIVE_COLOR} size={size} />
+              <Ionicons name={icon} color={focused ? colors.accent : colors.muted} size={size} />
             ),
           }}
         />

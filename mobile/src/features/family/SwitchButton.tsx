@@ -18,7 +18,7 @@ export function SwitchButton() {
       onPress={() => router.push('/switch-profile')}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Text style={styles.name} numberOfLines={1}>
+      <Text style={styles.name}>
         {firstName ?? t('family.you')}
       </Text>
       <Ionicons name="chevron-down" size={18} color={colors.accent} />
