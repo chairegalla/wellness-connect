@@ -177,13 +177,15 @@
     "JOIN_TOO_EARLY": "It is too early to join this video consultation.",
     "VISIT_OVER": "This video consultation is over.",
     "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back.",
-    "DEVICE_NOT_FOUND": "This device is no longer signed in."
+    "DEVICE_NOT_FOUND": "This device is no longer signed in.",
+    "STEP_UP_REQUIRED": "This needs your PIN or fingerprint. Try again to enter it.",
+    "STEP_UP_NOT_SET": "Please sign out and in again to choose a new PIN for this phone."
   },
   "lock": {
     "title": "Welcome back",
     "intro": "The app is locked to protect your health data.",
     "pin": "4-digit PIN",
-    "useBiometrics": "Unlock with fingerprint or face",
+    "useBiometrics": "Use fingerprint or face",
     "usePin": "Use PIN",
     "prompt": "Unlock Wellness Connect",
     "wrongPin_one": "That PIN is incorrect. {{count}} try left before you are signed out.",
@@ -202,7 +204,8 @@
     "pinOnly": "Use only the PIN",
     "prompt": "Confirm your fingerprint or face",
     "cancel": "Cancel",
-    "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN."
+    "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN.",
+    "repeatToTry": "Enter the PIN again to try once more."
   },
   "profile": {
     "hospitalId": "Hospital ID: {{id}}",
@@ -632,8 +635,6 @@
     "orderedBy": "Ordered by {{name}}",
     "bookDoctor": "Book a visit with your doctor",
     "bookFollowUp": "Book a follow-up",
-    "confirmTitle": "Confirm that it is you",
-    "confirmBody": "This report can hold sensitive results.",
     "medicines": "Medicines",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -1236,5 +1237,11 @@
     "confirm": "Yes, sign it out",
     "keep": "Keep it signed in",
     "note": "We send you an SMS when your account is used on a new device."
+  },
+  "stepUp": {
+    "title": "Confirm that it is you",
+    "intro": "This is about your account or your health data, so we ask again.",
+    "checking": "Checking…",
+    "cancel": "Cancel"
   }
 }

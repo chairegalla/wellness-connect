@@ -37,7 +37,6 @@ const FINAL_ERRORS = new Set([
 
 type Started = PendingMember & { values: MemberValues };
 
-// Task 15.4 adds the fingerprint or PIN check that has to come before this.
 export default function AddFamilyMemberScreen() {
   const router = useRouter();
   const [started, setStarted] = useState<Started | null>(null);

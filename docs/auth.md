@@ -53,7 +53,17 @@ Every new session starts with choosing a 4-digit PIN. Fingerprint or face unlock
 
 - The app locks at every fresh start, and after more than 5 minutes in the background.
 - Five wrong PINs sign the patient out. Restarting the app gives no extra tries.
-- The PIN is checked on the phone. The API does not know about it yet. Asking for it again before sensitive actions is task 15.4.
+- The phone checks the PIN to open the app, so that works without a connection. The API checks it too, before sensitive actions.
+
+**Confirming again.** Having the phone open in your hand is not enough for a sensitive action. The API refuses it with 403 `STEP_UP_REQUIRED` unless the patient entered the PIN or used the fingerprint in the last 5 minutes.
+
+1. When the patient chooses a PIN, `POST /v1/auth/step-up/setup` sends it with a random key, which stays in the encrypted storage of the phone. The API accepts this only within 15 minutes of signing in, and keeps only hashes of both, on the session.
+2. `POST /v1/auth/step-up` takes the PIN, or the key after a fingerprint, and returns a pass that works for 5 minutes and only in this session. Five wrong PINs in a row end the session.
+3. The app sends the pass as `X-Step-Up`. When the API answers `STEP_UP_REQUIRED`, `mobile/src/lib/api.ts` shows `StepUpScreen` and repeats the request once, so a screen needs no code for it.
+
+Mark a route that needs this `@StepUp()`. These do: changing the mobile number, deleting the account, downloading the data export, withdrawing a consent, adding or removing a family member, and ending someone's access. Reports marked as sensitive need it too (`reports.service.ts`). `step-up.int-spec.ts` tries each of them without a pass.
+
+Sessions from before this was built have no PIN on the server. The app then says so and offers to sign in again.
 
 ## Account changes
 
@@ -154,5 +164,5 @@ With `OTP_MOCK_PRINT=true`, the backend prints each code instead of sending an S
 | App: family members                   | `mobile/src/app/{family,add-family-member,switch-profile,adult-consent,data-access}.tsx`, `mobile/src/features/family/` |
 | App: consents, data export            | `mobile/src/app/privacy.tsx`, `mobile/src/app/download-data.tsx`                                                        |
 | App: session and token renewal        | `mobile/src/store/session.ts`, `mobile/src/lib/api.ts`                                                                  |
-| App: lock                             | `mobile/src/features/lock/`                                                                                             |
+| App: lock, confirming again           | `mobile/src/features/lock/`, `mobile/src/lib/stepUp.ts`                                                                 |
 | Response formats shared by both       | `auth.ts`, `profile.ts`, `privacy.ts` and `family.ts` in `packages/contracts/src/`                                      |

@@ -16,18 +16,27 @@ import { SchedulingPort, type Branch, type Doctor } from '../integrations/ports/
 export interface Viewer {
   accountId: string;
   profileId: string;
+  /** The PIN or the fingerprint was checked in the last 5 minutes. */
+  isSteppedUp: boolean;
   info: RequestInfo;
 }
 
 /** Passes a `Viewer` to a method of a controller that is `@ProfileScoped()`. */
 export const CurrentViewer = createParamDecorator(
   (_data: unknown, context: ExecutionContext): Viewer => {
-    const { signedIn, profileId, id, ip } = context
+    const {
+      signedIn,
+      isSteppedUp = false,
+      profileId,
+      id,
+      ip,
+    } = context
       .switchToHttp()
       .getRequest<AuthenticatedRequest & { profileId?: string; id?: unknown }>();
     if (!signedIn || !profileId) throw new Error('CurrentViewer needs ProfileScoped');
     const requestId = typeof id === 'string' ? id : undefined;
-    return { accountId: signedIn.accountId, profileId, info: { requestId, ipAddress: ip } };
+    const info = { requestId, ipAddress: ip };
+    return { accountId: signedIn.accountId, profileId, isSteppedUp, info };
   },
 );
 

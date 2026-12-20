@@ -4,6 +4,7 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
 import { FromRequest, type RequestInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
+import { StepUp } from '../auth/step-up.guard.js';
 import { isBirthDate } from '../config/age.js';
 import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
@@ -41,8 +42,8 @@ export class FamilyController {
     return this.family.list(user.accountId);
   }
 
-  // Task 15.4 adds the fresh biometric or PIN check that this needs.
   @Post('requests')
+  @StepUp()
   start(
     @CurrentUser() user: SignedIn,
     @Body(new ZodBodyPipe(newMemberSchema)) body: z.infer<typeof newMemberSchema>,
@@ -101,6 +102,7 @@ export class FamilyController {
   }
 
   @Delete('access/:id')
+  @StepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   revokeAccess(
     @CurrentUser() user: SignedIn,
@@ -111,6 +113,7 @@ export class FamilyController {
   }
 
   @Delete(':profileId')
+  @StepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @CurrentUser() user: SignedIn,

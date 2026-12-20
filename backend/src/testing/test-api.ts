@@ -4,11 +4,13 @@ import type { INestApplication, ModuleMetadata } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer } from '@testcontainers/redis';
+import { decodeJwt } from 'jose';
 import request from 'supertest';
 import { vi } from 'vitest';
 import { AppConfigModule } from '../app-config/app-config.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { StepUpService } from '../auth/step-up.service.js';
 import { APP_OPTIONS, configureApp } from '../configure-app.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -26,6 +28,9 @@ export const PHONE = { deviceId: 'device-phone', deviceModel: 'Pixel 9', platfor
 
 /** The API with the mock adapters and real PostgreSQL and Redis containers, for integration tests. */
 export class TestApi {
+  /** For everyone who registered, as if they entered their PIN just now. */
+  private readonly stepUps = new Map<string, string>();
+
   private constructor(
     readonly app: INestApplication,
     readonly prisma: PrismaService,
@@ -101,6 +106,8 @@ export class TestApi {
     const call = request(this.app.getHttpServer())[method](`/v1/${path}`);
     if (accessToken) call.set('Authorization', `Bearer ${accessToken}`);
     if (profileId) call.set('X-Profile-Id', profileId);
+    const stepUp = accessToken && this.stepUps.get(accessToken);
+    if (stepUp) call.set('X-Step-Up', stepUp);
     return body ? call.send(body) : call;
   }
 
@@ -125,10 +132,27 @@ export class TestApi {
     return (await this.call('post', 'auth/otp/verify', body).expect(200)).body.verificationToken;
   }
 
+  /** From now on, requests with this access token may do sensitive things. */
+  async confirmIdentity({ accessToken, accountId }: { accessToken: string; accountId: string }) {
+    const user = { accountId, sessionId: sessionOf(accessToken) };
+    this.stepUps.set(accessToken, await this.app.get(StepUpService).issue(user));
+  }
+
+  /** Requests with this access token are again refused when they are sensitive. */
+  forgetIdentity(accessToken: string): void {
+    this.stepUps.delete(accessToken);
+  }
+
   async register(person: { mobile: string; dateOfBirth: string }) {
     const body = registration(person, await this.verifyMobile(person.mobile));
-    return (await this.call('post', 'auth/register', body).expect(201)).body;
+    const { body: signedIn } = await this.call('post', 'auth/register', body).expect(201);
+    await this.confirmIdentity(signedIn);
+    return signedIn;
   }
+}
+
+function sessionOf(accessToken: string): string {
+  return String(decodeJwt(accessToken).sid);
 }
 
 export function registration(person: { dateOfBirth: string }, verificationToken: string) {

@@ -13,7 +13,6 @@ import { useDataExport, useDownloadExport, useRequestExport } from '@/features/p
 import { useOwnProfile } from '@/features/profile/profileApi';
 import { formatDateTime } from '@/lib/dates';
 
-// Task 15.4 adds the fingerprint or PIN check that has to come before the download.
 export default function DownloadDataScreen() {
   const { t } = useTranslation();
   const current = useDataExport();

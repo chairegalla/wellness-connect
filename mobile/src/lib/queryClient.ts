@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { errorCode } from './api';
 
 /**
  * Server data is cached in memory only, never persisted to the device,
@@ -9,7 +10,8 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        retry: 1,
+        // Asking again for the PIN right after the patient said no would be a nuisance.
+        retry: (count, error) => count < 1 && errorCode(error) !== 'STEP_UP_REQUIRED',
         // Without a connection, say so at once instead of loading forever.
         networkMode: 'always',
         refetchOnReconnect: true,

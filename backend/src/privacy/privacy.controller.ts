@@ -4,6 +4,7 @@ import { CurrentUser } from '../auth/auth.guard.js';
 import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
 import { FromRequest, type RequestInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
+import { StepUp } from '../auth/step-up.guard.js';
 import { otpCodeSchema } from '../config/mobile.schema.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
@@ -38,6 +39,7 @@ export class PrivacyController {
 
   /** For a consent about a family member. It ends the account's access to that person. */
   @Post('consents/:id/withdraw')
+  @StepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   withdrawFamilyConsent(
     @CurrentUser() user: SignedIn,
@@ -62,6 +64,7 @@ export class PrivacyController {
   }
 
   @Post('export/:id/request-code')
+  @StepUp()
   @HttpCode(HttpStatus.ACCEPTED)
   async requestCode(
     @CurrentUser() user: SignedIn,
@@ -71,8 +74,8 @@ export class PrivacyController {
     return { expiresInSeconds: CODE_TTL_SECONDS };
   }
 
-  // Task 15.4 adds the fresh biometric or PIN check that this needs.
   @Post('export/:id/download')
+  @StepUp()
   @HttpCode(HttpStatus.OK)
   download(
     @CurrentUser() user: SignedIn,
