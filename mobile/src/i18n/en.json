@@ -4,7 +4,8 @@
     "appointments": "Appointments",
     "records": "Records",
     "pharmacy": "Pharmacy",
-    "profile": "Profile"
+    "profile": "Profile",
+    "position": "{{name}}, tab, {{current}} of {{total}}"
   },
   "placeholder": {
     "pharmacy": "Order medicines for pickup or home delivery."
@@ -893,5 +894,14 @@
     "title": "Language",
     "device": "Same as my phone",
     "documents": "Reports, prescriptions and bills stay in the language in which the hospital issued them."
+  },
+  "headers": {
+    "notificationSettings": "Settings",
+    "changeMobile": "Mobile number",
+    "switchProfile": "Choose a person",
+    "adultConsent": "Their consent",
+    "reportProblem": "Report a problem",
+    "grievance": "Complaints",
+    "privacy": "Privacy"
   }
 }

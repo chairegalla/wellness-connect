@@ -3,33 +3,8 @@
 # Run it with `npm run e2e --workspace mobile`, which passes the values in ${...}.
 appId: host.exp.exponent
 ---
-- openLink: ${APP_URL}
-- extendedWaitUntil:
-    visible: 'Mobile number|Home|Welcome back|Protect your health data'
-    timeout: 120000
-# Start signed out, whatever an earlier run left behind.
 - runFlow:
-    when:
-      visible: 'Protect your health data'
-    file: choose-pin.yaml
-- runFlow:
-    when:
-      visible: 'Welcome back'
-    commands:
-      - tapOn: 'Forgot your PIN.*'
-- runFlow:
-    when:
-      visible: 'Home'
-    commands:
-      - tapOn: 'Profile.*'
-      # The page moves when the profile has loaded.
-      - extendedWaitUntil:
-          visible: 'Hospital ID.*'
-          timeout: 15000
-      - scrollUntilVisible:
-          element: 'Sign out'
-      - tapOn: 'Sign out'
-
+    file: start-signed-out.yaml
 - runFlow:
     file: verify-number.yaml
 

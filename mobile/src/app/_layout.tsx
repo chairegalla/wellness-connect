@@ -86,6 +86,7 @@ export default function RootLayout() {
         // Hidden rather than removed, so that the patient returns to where they were.
         <View style={gate || isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
           <WithOfflineBanner>
+            {/* Titles of up to 19 characters still fit when the text is at 200%. */}
             <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
               <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
                 <Stack.Screen name="(tabs)" />
@@ -156,7 +157,7 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="notification-settings"
-                  options={{ headerShown: true, title: t('inbox.settings') }}
+                  options={{ headerShown: true, title: t('headers.notificationSettings') }}
                 />
                 <Stack.Screen
                   name="edit-profile"
@@ -164,13 +165,13 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="change-mobile"
-                  options={{ headerShown: true, title: t('changeMobile.title') }}
+                  options={{ headerShown: true, title: t('headers.changeMobile') }}
                 />
                 <Stack.Screen
                   name="switch-profile"
                   options={{
                     headerShown: true,
-                    title: t('family.switchTitle'),
+                    title: t('headers.switchProfile'),
                     presentation: 'modal',
                   }}
                 />
@@ -184,7 +185,7 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="adult-consent"
-                  options={{ headerShown: true, title: t('adultConsent.title') }}
+                  options={{ headerShown: true, title: t('headers.adultConsent') }}
                 />
                 <Stack.Screen
                   name="data-access"
@@ -197,15 +198,15 @@ export default function RootLayout() {
                 <Stack.Screen name="help" options={{ headerShown: true, title: t('help.title') }} />
                 <Stack.Screen
                   name="report-problem"
-                  options={{ headerShown: true, title: t('problem.title') }}
+                  options={{ headerShown: true, title: t('headers.reportProblem') }}
                 />
                 <Stack.Screen
                   name="grievance"
-                  options={{ headerShown: true, title: t('grievance.title') }}
+                  options={{ headerShown: true, title: t('headers.grievance') }}
                 />
                 <Stack.Screen
                   name="privacy"
-                  options={{ headerShown: true, title: t('privacy.title') }}
+                  options={{ headerShown: true, title: t('headers.privacy') }}
                 />
                 <Stack.Screen
                   name="download-data"
