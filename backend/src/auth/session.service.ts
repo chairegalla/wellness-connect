@@ -5,8 +5,9 @@ import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { requireEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { Platform, Prisma, SessionEndReason } from '../generated/prisma/client.js';
+import type { Platform, Prisma, Session, SessionEndReason } from '../generated/prisma/client.js';
 import type { RequestInfo } from './request-info.js';
+import { SessionAlertService } from './session-alert.service.js';
 
 export const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const SESSION_DAYS = 30;
@@ -49,12 +50,26 @@ export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly alerts: SessionAlertService,
   ) {
     const secret = requireEnv('JWT_SECRET');
     if (secret.length < MIN_SECRET_LENGTH) {
       throw new Error(`JWT_SECRET must have at least ${MIN_SECRET_LENGTH} characters.`);
     }
     this.key = new TextEncoder().encode(secret);
+  }
+
+  /** Signs a patient in, and tells them if the account was never used on this device before. */
+  async signIn(accountId: string, device: Device, info: RequestInfo): Promise<SessionTokens> {
+    const { deviceId } = device;
+    const { tokens, session, isNew } = await this.prisma.$transaction(async (tx) => {
+      const before = await tx.session.count({ where: { accountId, deviceId } });
+      const started = await this.create(tx, accountId, device, info);
+      if (before === 0) await this.alerts.addToInbox('new-device', started.session, tx);
+      return { ...started, isNew: before === 0 };
+    });
+    if (isNew) await this.alerts.announce('new-device', session.id);
+    return tokens;
   }
 
   /** Starts a session in the caller's transaction. It replaces any other one on the same device. */
@@ -64,6 +79,15 @@ export class SessionService {
     device: Device,
     info: RequestInfo,
   ): Promise<SessionTokens> {
+    return (await this.create(tx, accountId, device, info)).tokens;
+  }
+
+  private async create(
+    tx: Prisma.TransactionClient,
+    accountId: string,
+    device: Device,
+    info: RequestInfo,
+  ): Promise<{ tokens: SessionTokens; session: Session }> {
     await tx.session.updateMany({
       where: { accountId, deviceId: device.deviceId, endedAt: null },
       data: { endedAt: new Date(), endReason: 'SIGNED_OUT' },
@@ -78,7 +102,8 @@ export class SessionService {
       },
     });
     await this.auditSession('session.started', accountId, session.id, info, tx);
-    return this.tokens({ accountId, sessionId: session.id }, refresh.token);
+    const tokens = await this.tokens({ accountId, sessionId: session.id }, refresh.token);
+    return { tokens, session };
   }
 
   /**
@@ -121,7 +146,7 @@ export class SessionService {
       return true;
     });
     if (!exchanged) {
-      await this.endAllAfterReuse({ accountId, sessionId }, info);
+      await this.endAllAfterReuse(stored.session, info);
       throw sessionEnded();
     }
     return this.tokens({ accountId, sessionId }, next.token);
@@ -181,15 +206,15 @@ export class SessionService {
     });
   }
 
-  private async endAllAfterReuse(
-    { accountId, sessionId }: SignedIn,
-    info: RequestInfo,
-  ): Promise<void> {
-    this.logger.warn({ accountId, sessionId }, 'Used refresh token presented again');
+  private async endAllAfterReuse(session: Session, info: RequestInfo): Promise<void> {
+    const { accountId, id: sessionId } = session;
+    this.logger.warn({ accountId, sessionId }, 'Security: used refresh token presented again');
     await this.prisma.$transaction(async (tx) => {
       await this.endAll(tx, accountId, 'TOKEN_REUSED');
       await this.auditSession('session.token_reused', accountId, sessionId, info, tx, 'DENIED');
+      await this.alerts.addToInbox('signed-out-everywhere', session, tx);
     });
+    await this.alerts.announce('signed-out-everywhere', sessionId);
   }
 
   private async auditSession(
