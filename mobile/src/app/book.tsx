@@ -11,7 +11,12 @@ import { Notice } from '@/components/ui/Notice';
 import { Segmented } from '@/components/ui/Segmented';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { useFeature } from '@/features/app-config/appConfigStore';
-import { useAppointments, useBook, useReschedule } from '@/features/appointments/appointmentsApi';
+import {
+  useAppointments,
+  useBook,
+  useChangeToInPerson,
+  useReschedule,
+} from '@/features/appointments/appointmentsApi';
 import { isLimitReached, LimitReached } from '@/features/appointments/LimitReached';
 import { describePlace } from '@/features/appointments/describe';
 import { errorText } from '@/features/auth/errorText';
@@ -19,6 +24,7 @@ import { useDoctor } from '@/features/doctors/doctorsApi';
 import { daysWithSlots, sessionsOn } from '@/features/doctors/slots';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { useStartPayment } from '@/features/payments/paymentsApi';
+import { NotForEmergencies } from '@/features/video/NotForEmergencies';
 import { ApiError } from '@/lib/api';
 import {
   formatDateTime,
@@ -36,11 +42,13 @@ type PayWhen = 'now' | 'at-branch';
 /** Chooses a time with a doctor, for a new appointment or to move the one with `appointmentId`. */
 export default function BookScreen() {
   const { t } = useTranslation();
-  const { doctorId, appointmentId, slotId } = useLocalSearchParams<{
+  const { doctorId, appointmentId, slotId, to } = useLocalSearchParams<{
     doctorId: string;
     appointmentId?: string;
     /** A time that is chosen already. */
     slotId?: string;
+    /** Moves a video consultation to a visit in person. */
+    to?: 'in-person';
   }>();
   const doctor = useDoctor(doctorId);
   const appointments = useAppointments();
@@ -52,9 +60,10 @@ export default function BookScreen() {
       {doctor.data && !missing ? (
         // A new start for another doctor or appointment.
         <SlotPicker
-          key={`${doctorId} ${appointmentId} ${slotId}`}
+          key={`${doctorId} ${appointmentId} ${slotId} ${to}`}
           doctor={doctor.data}
           moving={moving}
+          toInPerson={to === 'in-person'}
           slotId={slotId}
         />
       ) : (
@@ -73,14 +82,16 @@ export default function BookScreen() {
 type PickerProps = {
   doctor: DoctorProfile;
   moving: Appointment | undefined;
+  toInPerson: boolean;
   slotId: string | undefined;
 };
 
-function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
+function SlotPicker({ doctor, moving, toInPerson, slotId: firstChoice }: PickerProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const book = useBook();
   const reschedule = useReschedule();
+  const inPerson = useChangeToInPerson();
   const checkout = useStartPayment();
   const [chosen, setChosen] = useState<Slot | undefined>(() =>
     doctor.slots.find((slot) => slot.slotId === firstChoice),
@@ -88,11 +99,12 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
   const [chosenDay, setChosenDay] = useState(chosen && hospitalDay(chosen.startsAt));
 
   const { doctorId } = doctor;
-  const { error: refusal, reset } = moving ? reschedule : book;
+  const { error: refusal, reset } = moving ? (toInPerson ? inPerson : reschedule) : book;
   const error = refusal ?? checkout.error;
-  const isPending = reschedule.isPending || book.isPending || checkout.isPending;
-  // An appointment keeps its consultation type when it is moved.
-  const slots = moving ? doctor.slots.filter((slot) => slot.mode === moving.mode) : doctor.slots;
+  const isPending = [reschedule, inPerson, book, checkout].some((change) => change.isPending);
+  // Otherwise, an appointment keeps its consultation type when it is moved.
+  const mode = toInPerson ? 'in-person' : moving?.mode;
+  const slots = mode ? doctor.slots.filter((slot) => slot.mode === mode) : doctor.slots;
   const days = daysWithSlots(slots);
   const day = days.find((item) => item.day === chosenDay)?.day ?? days[0]?.day;
   const isTaken = error instanceof ApiError && error.code === 'SLOT_TAKEN';
@@ -103,7 +115,11 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
     if (!isTaken) reset();
     checkout.reset();
   };
-  const finish = (id: string, done: 'booked' | 'moved', feeDuePaise: number | null = null) => {
+  const finish = (
+    id: string,
+    done: 'booked' | 'moved' | 'in-person',
+    feeDuePaise: number | null = null,
+  ) => {
     // Going back from here leads to the tabs, not to the chosen time.
     if (router.canDismiss()) router.dismissAll();
     router.push({
@@ -118,6 +134,16 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
     };
     if (moving) {
       const { appointmentId } = moving;
+      if (toInPerson) {
+        inPerson.mutate(
+          { appointmentId, branchId, slotId },
+          {
+            onSuccess: ({ feeDuePaise }) => finish(appointmentId, 'in-person', feeDuePaise),
+            onError,
+          },
+        );
+        return;
+      }
       reschedule.mutate(
         { appointmentId, branchId, slotId },
         { onSuccess: () => finish(appointmentId, 'moved'), onError },
@@ -163,6 +189,7 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
             doctor={doctor}
             slot={chosen}
             isMoving={Boolean(moving)}
+            isNewFee={toInPerson}
             error={isTaken ? null : error}
             isPending={isPending}
             onConfirm={(payment) => confirm(chosen, payment)}
@@ -233,13 +260,16 @@ type SummaryProps = {
   doctor: DoctorProfile;
   slot: Slot;
   isMoving: boolean;
+  /** Moving it, the fee is still paid as it is for a new visit. */
+  isNewFee: boolean;
   error: Error | null;
   isPending: boolean;
   onConfirm: (payment: PayWhen) => void;
 };
 
 /** What the patient agrees to, with the fee. */
-function Summary({ doctor, slot, isMoving, error, isPending, onConfirm }: SummaryProps) {
+function Summary(props: SummaryProps) {
+  const { doctor, slot, isMoving, isNewFee, error, isPending, onConfirm } = props;
   const { t } = useTranslation();
   const member = useSessionStore((state) => state.activeMember);
   const { branchId, mode, startsAt } = slot;
@@ -264,7 +294,9 @@ function Summary({ doctor, slot, isMoving, error, isPending, onConfirm }: Summar
         {amount ? (
           <DetailRow
             label={t('doctors.fee')}
-            value={paysNow || isMoving ? amount : t('booking.payAtBranch', { amount })}
+            value={
+              paysNow || (isMoving && !isNewFee) ? amount : t('booking.payAtBranch', { amount })
+            }
           />
         ) : null}
       </View>
@@ -279,6 +311,8 @@ function Summary({ doctor, slot, isMoving, error, isPending, onConfirm }: Summar
           onChange={setPayment}
         />
       ) : null}
+      {isNewFee ? <Body muted>{t('video.feeBack')}</Body> : null}
+      {mode === 'video' ? <NotForEmergencies /> : null}
       {isBlocked ? <Notice tone="info" text={t('booking.videoOff')} /> : null}
       {paysNow && !isBlocked ? <Body muted>{t('booking.held')}</Body> : null}
       {error ? <Notice tone="danger" text={errorText(t, error)} /> : null}

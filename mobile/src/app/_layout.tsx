@@ -110,6 +110,10 @@ export default function RootLayout() {
                   options={{ headerShown: true, title: t('appointments.one') }}
                 />
                 <Stack.Screen
+                  name="video-visit"
+                  options={{ headerShown: true, title: t('video.title') }}
+                />
+                <Stack.Screen
                   name="branches"
                   options={{ headerShown: true, title: t('branches.title') }}
                 />

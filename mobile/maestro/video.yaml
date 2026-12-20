@@ -1,0 +1,55 @@
+# Signs in as a patient of the mock hospital, pays for a video consultation and changes it to a visit
+# in person instead of agreeing. Books another, agrees to it, and cancels it.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: sign-in-known.yaml
+- runFlow:
+    file: book-video.yaml
+- takeScreenshot: video-booked
+- scrollUntilVisible:
+    element: 'Prepare for the video consultation'
+- tapOn: 'Prepare for the video consultation'
+- extendedWaitUntil:
+    visible: 'Your consent'
+    timeout: 15000
+- assertVisible: 'A video consultation is not for emergencies.*'
+- scrollUntilVisible:
+    element: 'I do not agree'
+- tapOn: 'I do not agree'
+- scrollUntilVisible:
+    element: 'Change to a visit in person'
+- tapOn: 'Change to a visit in person'
+- extendedWaitUntil:
+    visible: '9:30.am'
+    timeout: 15000
+- tapOn: '9:30.am'
+- scrollUntilVisible:
+    element: 'Move my appointment'
+- takeScreenshot: to-in-person
+- tapOn: 'Move my appointment'
+- extendedWaitUntil:
+    visible: 'This is now a visit in person.*'
+    timeout: 15000
+- takeScreenshot: in-person
+- runFlow:
+    file: cancel-appointment.yaml
+- back
+- tapOn: 'Home.*'
+- runFlow:
+    file: book-video.yaml
+- scrollUntilVisible:
+    element: 'Prepare for the video consultation'
+- tapOn: 'Prepare for the video consultation'
+- scrollUntilVisible:
+    element: 'I agree to this video consultation'
+- tapOn: 'I agree to this video consultation'
+- extendedWaitUntil:
+    visible: 'You have agreed to this video consultation.'
+    timeout: 15000
+- assertVisible: 'You can join from .*'
+- takeScreenshot: agreed
+- back
+- runFlow:
+    file: cancel-appointment.yaml
+- takeScreenshot: video-cancelled

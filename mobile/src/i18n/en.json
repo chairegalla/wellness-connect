@@ -172,7 +172,11 @@
     "ORDER_NOT_PAYABLE": "This order can no longer be paid. Please order again.",
     "SUBSTITUTE_NOT_FOUND": "This offer is no longer there.",
     "SUBSTITUTE_CLOSED": "This offer is no longer open. It was answered already, or the time is over.",
-    "CLAIM_PACK_NOT_AVAILABLE": "There are no claim documents for this visit. All of it has to be paid, and not by an insurer."
+    "CLAIM_PACK_NOT_AVAILABLE": "There are no claim documents for this visit. All of it has to be paid, and not by an insurer.",
+    "VISIT_NOT_FOUND": "We could not find this video consultation.",
+    "JOIN_TOO_EARLY": "It is too early to join this video consultation.",
+    "VISIT_OVER": "This video consultation is over.",
+    "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back."
   },
   "lock": {
     "title": "Welcome back",
@@ -502,7 +506,9 @@
     "otherTimes": "Other times",
     "noOtherTimes": "There are no free times with this doctor or the same specialty in the next 14 days. Please call the branch.",
     "bookAgain": "Book again",
-    "videoOff": "Video consultations are not available right now. Please call the branch about this appointment."
+    "videoOff": "Video consultations are not available right now. Please call the branch about this appointment.",
+    "in-person": "This is now a visit in person. What you paid for the video consultation goes back to you.",
+    "in-personWithFee": "This is now a visit in person. What you paid for the video consultation goes back to you. Please pay {{fee}} at the branch."
   },
   "booking": {
     "title": "Choose a time",
@@ -1186,5 +1192,35 @@
       "decline": "Leave it out",
       "answerBy": "Without an answer before {{time}}, it is left out of the order and refunded."
     }
+  },
+  "video": {
+    "title": "Video visit",
+    "notEmergency": "A video consultation is not for emergencies. If someone is in danger now, call for help.",
+    "feeBack": "What you paid for the video consultation goes back to you.",
+    "prepare": "Prepare for the video consultation",
+    "join": "Join the video consultation",
+    "toInPerson": "Change to a visit in person",
+    "missed": "The doctor did not join. You can choose another time at no extra cost, come in person, or cancel and get all of your money back.",
+    "missedHere": "The doctor did not join this video consultation. Open the appointment to choose what happens next.",
+    "openAppointment": "Open the appointment",
+    "early": "You can join from {{time}}.",
+    "until": "You can join until {{time}}.",
+    "over": "This video consultation is over.",
+    "consentTitle": "Your consent",
+    "consentFor": "You agree for {{name}}.",
+    "points": {
+      "remote": "The doctor cannot examine you as in a visit in person, and may ask you to come to the hospital or to have tests.",
+      "privacy": "The video call is encrypted and is never recorded. The doctor writes notes, which go into the hospital records.",
+      "identity": "The doctor sees the name, age, gender and hospital number of the patient, and has to confirm who the patient is before prescribing medicines.",
+      "choice": "You can end the call at any time."
+    },
+    "agree": "I agree to this video consultation",
+    "decline": "I do not agree",
+    "declinedTitle": "You did not agree",
+    "declined": "You cannot join without agreeing. You can change this to a visit in person, or cancel it. Cancelling is possible until 2 hours before the start.",
+    "back": "Read it again",
+    "agreed": "You have agreed to this video consultation.",
+    "update": "Please update the app to read the latest consent text.",
+    "notYet": "Video calls cannot be opened in this version of the app. Please update the app, or call the branch."
   }
 }

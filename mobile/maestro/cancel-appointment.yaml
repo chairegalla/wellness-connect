@@ -1,0 +1,12 @@
+# From the screen of an appointment.
+appId: host.exp.exponent
+---
+- scrollUntilVisible:
+    element: 'Cancel appointment'
+- tapOn: 'Cancel appointment'
+- scrollUntilVisible:
+    element: 'Yes, cancel it'
+- tapOn: 'Yes, cancel it'
+- extendedWaitUntil:
+    visible: '.*Cancelled'
+    timeout: 15000
