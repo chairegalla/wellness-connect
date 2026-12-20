@@ -19,7 +19,11 @@ export async function openDoctorPage(app: INestApplication, hash: string) {
   });
   const { document } = window;
   const requests: string[] = [];
-  const callTab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
+  const callTab = {
+    opener: {},
+    location: { replace: vi.fn<(url: string) => void>() },
+    close: vi.fn<() => void>(),
+  };
   Object.assign(window, {
     AbortSignal,
     fetch: (path: string, init: RequestInit) => {
