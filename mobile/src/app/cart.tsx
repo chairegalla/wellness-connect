@@ -33,12 +33,14 @@ export default function CartScreen() {
   const { cart } = useCart();
   const { query, chosen } = usePharmacies();
   const profile = useActiveProfile();
+  // Not in `Filled`: that is gone as soon as the order has emptied the cart, and its callbacks with it.
+  const place = usePlaceOrder();
   useSecureScreen();
   return (
     <>
       <ProfileBanner />
       {cart.items.length && chosen && profile.data ? (
-        <Filled cart={cart} pharmacy={chosen} address={profile.data.address ?? ''} />
+        <Filled cart={cart} pharmacy={chosen} address={profile.data.address ?? ''} place={place} />
       ) : (
         <Screen>
           {!cart.items.length ? (
@@ -59,13 +61,17 @@ export default function CartScreen() {
 const toItems = (items: CartItem[]) =>
   items.map(({ medicine, quantity }) => ({ medicineId: medicine.medicineId, quantity }));
 
-type FilledProps = { cart: Cart; pharmacy: Pharmacy; address: string };
+type FilledProps = {
+  cart: Cart;
+  pharmacy: Pharmacy;
+  address: string;
+  place: ReturnType<typeof usePlaceOrder>;
+};
 
-function Filled({ cart, pharmacy, address: ownAddress }: FilledProps) {
+function Filled({ cart, pharmacy, address: ownAddress, place }: FilledProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const { change } = useCart();
-  const place = usePlaceOrder();
   const [choice, setFulfilment] = useState<'delivery' | 'pickup'>('delivery');
   const [wantsSplit, setWantsSplit] = useState(false);
   const [address, setAddress] = useState(ownAddress);
