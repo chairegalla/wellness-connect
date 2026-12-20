@@ -12,6 +12,7 @@ import { JobsModule } from './jobs/jobs.module.js';
 import { LoggingModule } from './logging/logging.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { RecordsModule } from './records/records.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
@@ -32,6 +33,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     BranchesModule,
     DoctorsModule,
     AppointmentsModule,
+    RecordsModule,
   ],
 })
 export class AppModule {}

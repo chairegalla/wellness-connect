@@ -51,8 +51,10 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 13. For each doctor, can we get the gender, years of experience, languages, a photo (as an https address), and a fee for each branch and consultation type? Search, filters and the doctor profile need them.
 14. For each branch, can we get the departments and the exact map location (latitude and longitude)? Until we have the location, directions can only use the address.
 15. Can we ask for the next free slot of many doctors in one call? Without it, every doctor search needs one call per doctor.
-
 16. When a patient checks in at a branch, does the HIS record it straight away, and does it give a queue number? Does the branch record patients who did not come, and can our backend mark a missed video consultation?
+17. Which report categories exist, and which of them must wait for the doctor? Are HIV tests, biopsies and cancer markers each in a category of their own? (See "Medical records".)
+18. Does the HIS record when a report became final and when it was released? Can it list the reports of all patients that changed since a given time?
+19. Are there PDF files of reports, prescriptions and signed discharge summaries? Are visit notes written for patients, or only for doctors? May a prescription be ordered again, and does the HIS record that for each medicine?
 
 ## Doctor search
 
@@ -88,6 +90,30 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 - A cancellation refunds whatever was paid, in full. The refund is recorded before the HIS is asked to cancel, and a job sends it afterwards. If the HIS gives no answer, the job finds out later whether the appointment was cancelled, and sends or drops the refund.
 
 **Reminders.** Every account linked to the patient is reminded 24 hours and 2 hours before the start, in the inbox and by push. The reminders to come are in `appointment_reminders`, and a job sends the due ones every minute. It first checks the appointment in the HIS, so nobody is reminded of one that was cancelled. Only appointments booked in the app get reminders until task 6.6 reads the others from the HIS.
+
+## Medical records
+
+`GET /v1/reports`, `/v1/prescriptions` and `/v1/visits` list the records of the profile in `X-Profile-Id`, and the same paths with an ID open one. The documents are at `/v1/reports/:id/pdf`, `/v1/prescriptions/:id/pdf` and `/v1/visits/:id/discharge-summary`. The code is in `backend/src/records/`. Everything is read from `RecordsPort` each time and nothing is kept. Every list, view and download is in the audit log, and if that entry cannot be written, the record is not shown.
+
+**Sensitive reports.** `SENSITIVE_REPORT_CATEGORIES` lists the categories that wait for the doctor. Left empty, it is HIV tests, histopathology, cytology and tumour markers. A report without a category is held back too. One class, `ReportReleasePolicy`, decides for the lists, the documents and the notifications:
+
+| `releasedToPatient` | What the patient sees                                              | Notification |
+| ------------------- | ------------------------------------------------------------------ | ------------ |
+| `true`              | The report, like any other                                         | On release   |
+| `false`             | "Awaiting doctor review", with the name of the test and the date   | None yet     |
+| `null`              | "Collect from your doctor", with the name of the test and the date | Never        |
+
+The release flag is ignored for all other categories: those reports are shown as soon as they are ready.
+
+**"New report" messages.** Every minute a job asks for the reports that changed since the last time, and tells each linked account about those that became final or were released. The message has the person's name and the test, and for a sensitive report only the person's name. `sync_positions` holds how far the job got, with 10 minutes of overlap, and `report_announcements` holds which reports were announced. A report is announced once, so a later correction is not news. Nobody is told about a report that was ready before they were linked to the person.
+
+A real adapter must therefore:
+
+- **Give each report a precise category.** If HIV tests are filed under "serology", they cannot be told apart from harmless ones.
+- **Keep `reportedAt` at the moment the report became final,** also after a correction.
+- **List changed reports of all patients by time** (`listReportChanges`), including a release, at most 10 minutes after they happen.
+- **Give the out-of-range flags.** The app shows the lab's flags and does not compare values with ranges itself.
+- **Put only text meant for the patient in a visit's `summary`,** and report a discharge summary only once it is signed. Neither the app nor the backend can tell whether such a text mentions a result that is still held back.
 
 ## Findings
 

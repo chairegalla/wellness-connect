@@ -235,6 +235,8 @@ describe('consents and data exports', () => {
       expect(rows(content, 'Payments')).toMatchObject([
         { 'Amount (Rs)': '800.50', Status: 'Paid', Person: fullName },
       ]);
+      // Reports stay in the hospital system. Hers has one that her doctor has not released.
+      expect(JSON.stringify(content)).not.toMatch(/biopsy|histopathology|HbA1c/i);
     });
 
     it('covers dependants, but not adults with their own number or ended links', async () => {

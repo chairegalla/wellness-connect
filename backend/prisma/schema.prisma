@@ -87,6 +87,7 @@ model Profile {
   appointmentHolds             AppointmentHold[]
   appointmentReminders         AppointmentReminder[]
   videoNoShowChecks            VideoNoShowCheck[]
+  reportAnnouncements          ReportAnnouncement[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -389,6 +390,28 @@ model VideoNoShowCheck {
   @@index([profileId])
   @@index([dueAt])
   @@map("video_no_show_checks")
+}
+
+// ---------------------------------------------------------------- News from the hospital
+
+/// How far each feed of changes from the HIS has been handled.
+model SyncPosition {
+  name     String   @id
+  syncedAt DateTime @map("synced_at") @db.Timestamptz(3)
+
+  @@map("sync_positions")
+}
+
+/// A report that patients have been told about, so that nobody is told twice.
+model ReportAnnouncement {
+  /// The HIS report.
+  reportId    String   @id @map("report_id")
+  profileId   String   @map("profile_id") @db.Uuid
+  announcedAt DateTime @default(now()) @map("announced_at") @db.Timestamptz(3)
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("report_announcements")
 }
 
 // ---------------------------------------------------------------- Payment ledger
