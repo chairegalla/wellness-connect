@@ -4,12 +4,14 @@ import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { AppointmentListService } from './appointment-list.service.js';
+import { AlternativeService } from './alternative.service.js';
 import { AppointmentsController } from './appointments.controller.js';
 import { BookingService } from './booking.service.js';
 import { ChangeProcessor } from './change.processor.js';
 import { CHANGE_QUEUE, ChangeService } from './change.service.js';
 import { HoldProcessor } from './hold.processor.js';
 import { HOLD_QUEUE, HoldService } from './hold.service.js';
+import { HospitalChangeService } from './hospital-change.service.js';
 import { LimitService } from './limit.service.js';
 import { NoShowService } from './no-show.service.js';
 import { NoticeService } from './notice.service.js';
@@ -36,6 +38,8 @@ import { SlotService } from './slot.service.js';
     NoticeService,
     ReminderService,
     NoShowService,
+    HospitalChangeService,
+    AlternativeService,
   ],
   exports: [HoldService],
 })

@@ -71,6 +71,15 @@ export interface SlotHold {
 export type HisAppointmentStatus =
   'booked' | 'checked-in' | 'in-consultation' | 'completed' | 'cancelled' | 'no-show';
 
+/** Coded, because free text from the hospital could hold health information. */
+export type HospitalChangeReason = 'doctor-unavailable' | 'branch-closed' | 'other';
+
+export interface HospitalChange {
+  kind: 'cancelled' | 'moved';
+  reason: HospitalChangeReason;
+  changedAt: IsoDateTime;
+}
+
 export interface HisAppointment {
   appointmentId: string;
   patientId: string;
@@ -82,8 +91,8 @@ export interface HisAppointment {
   status: HisAppointmentStatus;
   /** The patient's place in the queue once checked in. */
   queueNumber?: number;
-  /** Set when the hospital cancelled or moved the appointment. */
-  hospitalChangeReason?: string;
+  /** The last time the hospital itself cancelled or moved it, not the patient. */
+  hospitalChange?: HospitalChange;
 }
 
 /** Branches, doctors, slots and appointments, all owned by the HIS. */
@@ -120,6 +129,9 @@ export abstract class SchedulingPort {
   abstract markNoShow(appointmentId: string): Promise<HisAppointment>;
 
   abstract getAppointment(appointmentId: string): Promise<HisAppointment | null>;
+
+  /** The appointments of all patients that were booked or changed in any way since then. */
+  abstract listChangedAppointments(since: IsoDateTime): Promise<HisAppointment[]>;
 
   abstract listAppointments(patientId: string): Promise<HisAppointment[]>;
 }

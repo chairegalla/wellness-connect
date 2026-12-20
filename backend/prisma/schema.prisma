@@ -88,6 +88,7 @@ model Profile {
   appointmentReminders         AppointmentReminder[]
   videoNoShowChecks            VideoNoShowCheck[]
   depositNotices               DepositNotice[]
+  hospitalChanges              HospitalChange[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -390,6 +391,45 @@ model VideoNoShowCheck {
   @@index([profileId])
   @@index([dueAt])
   @@map("video_no_show_checks")
+}
+
+enum HospitalChangeKind {
+  CANCELLED
+  MOVED
+
+  @@map("hospital_change_kind")
+}
+
+/// An appointment that the hospital itself cancelled or moved, once the patient has been told. Why
+/// and to when is only in the HIS.
+model HospitalChange {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  /// The HIS appointment, and when the hospital changed it.
+  appointmentId String             @map("appointment_id")
+  changedAt     DateTime           @map("changed_at") @db.Timestamptz(3)
+  kind          HospitalChangeKind
+  profileId     String             @map("profile_id") @db.Uuid
+  /// When the patient accepted the new time, or chose another one.
+  answeredAt    DateTime?          @map("answered_at") @db.Timestamptz(3)
+  /// When the SMS was sent, or was no longer needed.
+  textedAt      DateTime?          @map("texted_at") @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile       Profile            @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, changedAt])
+  @@index([profileId])
+  @@index([textedAt])
+  @@map("hospital_changes")
+}
+
+// ---------------------------------------------------------------- Hospital system
+
+/// How far each list of changes in the HIS has been read and dealt with.
+model SyncPosition {
+  name     String   @id
+  syncedAt DateTime @map("synced_at") @db.Timestamptz(3)
+
+  @@map("sync_positions")
 }
 
 // ---------------------------------------------------------------- Payment ledger

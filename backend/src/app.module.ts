@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AppConfigModule } from './app-config/app-config.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -25,6 +26,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     AuditModule,
     JobsModule,
     IntegrationsModule.forRoot(),
+    AppConfigModule,
     HealthModule,
     AuthModule,
     ProfileModule,

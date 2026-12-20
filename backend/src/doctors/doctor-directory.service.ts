@@ -1,12 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { OpenScheduleService } from '../app-config/open-schedule.service.js';
 import { apiError } from '../config/api-error.js';
-import {
-  SchedulingPort,
-  type Branch,
-  type ConsultationMode,
-  type Doctor,
-  type DoctorFee,
-  type Slot,
+import type {
+  Branch,
+  ConsultationMode,
+  Doctor,
+  DoctorFee,
+  Slot,
 } from '../integrations/ports/scheduling.port.js';
 import { relatedSpecialties, specialtiesForTerms, wordsOf } from './doctor-terms.js';
 import { slotWindow } from './slot-window.js';
@@ -54,12 +54,12 @@ const MAX_SUGGESTIONS = 3;
 /** Doctors with their fees and free times. The hospital system owns all of it; nothing is kept. */
 @Injectable()
 export class DoctorDirectoryService {
-  constructor(private readonly scheduling: SchedulingPort) {}
+  constructor(private readonly schedule: OpenScheduleService) {}
 
   async search(text: string | undefined, filters: DoctorFilters): Promise<DoctorSearchResult> {
     const [all, branches] = await Promise.all([
-      this.scheduling.listDoctors(),
-      this.scheduling.listBranches(),
+      this.schedule.listDoctors(),
+      this.schedule.listBranches(),
     ]);
     const specialties = uniqueSorted(all.map((doctor) => doctor.specialty));
     const options = {
@@ -71,7 +71,7 @@ export class DoctorDirectoryService {
       return { doctors: [], options, ...suggest(all, specialties, text, filters) };
     }
 
-    const nextSlots = await this.scheduling.listNextSlots({
+    const nextSlots = await this.schedule.listNextSlots({
       doctors: matches.map(({ doctor, fees }) => ({ doctorId: doctor.doctorId, places: fees })),
       ...slotWindow(),
     });
@@ -103,13 +103,13 @@ export class DoctorDirectoryService {
   }
 
   async profile(doctorId: string): Promise<DoctorProfile> {
-    const doctor = await this.scheduling.getDoctor(doctorId);
+    const doctor = await this.schedule.getDoctor(doctorId);
     if (!doctor) {
       throw apiError(HttpStatus.NOT_FOUND, 'DOCTOR_NOT_FOUND', 'This doctor was not found.');
     }
     const [branches, slots] = await Promise.all([
-      this.scheduling.listBranches(),
-      this.scheduling.listSlots({ doctorId, ...slotWindow() }),
+      this.schedule.listBranches(),
+      this.schedule.listSlots({ doctorId, ...slotWindow() }),
     ]);
     const { branchIds, ...details } = doctor;
     return { ...details, branches: branchesOf(branchIds, branches), slots };

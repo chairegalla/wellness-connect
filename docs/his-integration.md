@@ -60,6 +60,8 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 21. Can we ask for all open advance deposit requests in one call, or be told about new ones? Does the final bill list the deposits that it deducts, and what happens to a deposit that is larger than the final bill?
 22. For each line of a bill, can we get the GST rate, the GST amount and the HSN or SAC code? May the bill number serve as the number of the GST tax invoice (at most 16 characters, without gaps within a financial year), or does the HIS issue its own invoices? The hospital's accountant has to approve the invoice layout.
 
+17. Can we ask for all appointments that were booked or changed since a given time? Does the HIS record whether the hospital or the patient made the change, when, and a coded reason?
+
 ## Doctor search
 
 The backend reads all doctors from `SchedulingPort` for each search, and does the searching and filtering itself, so the HIS does not need a search of its own. Nothing is stored. The branch, consultation type and fee filters must all fit the same fee: a doctor with a cheap video consultation does not show up under in-person visits at that price.
@@ -93,7 +95,15 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 - A move keeps the doctor and the consultation type. A paid appointment cannot move to a branch with a different fee (`FEE_DIFFERS`).
 - A cancellation refunds whatever was paid, in full. The refund is recorded before the HIS is asked to cancel, and a job sends it afterwards. If the HIS gives no answer, the job finds out later whether the appointment was cancelled, and sends or drops the refund.
 
-**Reminders.** Every account linked to the patient is reminded 24 hours and 2 hours before the start, in the inbox and by push. The reminders to come are in `appointment_reminders`, and a job sends the due ones every minute. It first checks the appointment in the HIS, so nobody is reminded of one that was cancelled. Only appointments booked in the app get reminders until task 6.6 reads the others from the HIS.
+**Reminders.** Every account linked to the patient is reminded 24 hours and 2 hours before the start, in the inbox and by push. The reminders to come are in `appointment_reminders`, and a job sends the due ones every minute. It first checks the appointment in the HIS, so nobody is reminded of one that was cancelled.
+
+**Changes made by the hospital.** Every minute a job asks the HIS for the appointments that were booked or changed since the last time (`SchedulingPort.listChangedAppointments`, with 5 minutes of overlap). `sync_positions` keeps how far it got, and `hospital_changes` what patients have been told, so nothing is told twice or lost.
+
+- Appointments booked at a branch, by phone or on the website get reminders too.
+- If the hospital cancels an appointment, every linked account gets an inbox message, a push and an SMS, and whatever was paid is refunded in full. `GET /v1/appointments/:id/alternatives` suggests other times with the same doctor and with other doctors of the specialty.
+- If the hospital moves one, the patient is asked to accept the new time (`POST /v1/appointments/:id/accept`). Until then they can cancel it with a full refund, also within the 2 hours before the start.
+
+The adapter must say who made a change: `hospitalChange` is only for changes by the hospital, with a coded reason, never free text, which could hold health information. The two SMS texts have to be registered with the operator before launch.
 
 ## Payments
 

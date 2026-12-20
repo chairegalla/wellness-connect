@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
+  alternativesSchema,
   appointmentListSchema,
   appointmentSchema,
   bookingSchema,
@@ -15,6 +16,7 @@ import type { Queue } from 'bullmq';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_MS, startOfIndianDay } from '../config/india-time.js';
 import type { PrismaService } from '../database/prisma.service.js';
+import type { MockSchedulingAdapter } from '../integrations/mock/mock-scheduling.adapter.js';
 import type { MockPaymentGatewayAdapter } from '../integrations/mock/mock-payment-gateway.adapter.js';
 import { PortError } from '../integrations/ports/common.js';
 import { PaymentGateway } from '../integrations/ports/payment-gateway.port.js';
@@ -24,11 +26,13 @@ import {
   type HisAppointment,
   type Slot,
 } from '../integrations/ports/scheduling.port.js';
+import { SmsSender } from '../integrations/ports/sms.port.js';
 import { NotificationService } from '../notifications/notification.service.js';
 import { TestApi } from '../testing/test-api.js';
 import { AppointmentsModule } from './appointments.module.js';
 import { CHANGE_QUEUE, ChangeService } from './change.service.js';
 import { HOLD_QUEUE, HoldService } from './hold.service.js';
+import { HospitalChangeService } from './hospital-change.service.js';
 import { NoShowService } from './no-show.service.js';
 import { ReminderService } from './reminder.service.js';
 
@@ -1173,6 +1177,269 @@ describe('appointments', () => {
       expect((await list(asha)).past[0]).toMatchObject({ status: 'no-show', refund: null });
       await cancel(asha, appointmentId).expect(409);
       await expect(prisma.refund.count()).resolves.toBe(0);
+    });
+  });
+
+  describe('changes made by the hospital', () => {
+    let hospital: MockSchedulingAdapter;
+    let hospitalChanges: HospitalChangeService;
+
+    beforeAll(() => {
+      hospital = scheduling as unknown as MockSchedulingAdapter;
+      hospitalChanges = api.app.get(HospitalChangeService);
+    });
+    beforeEach(() => void (api.texts.length = 0));
+
+    const inbox = () => prisma.notification.findMany({ orderBy: { createdAt: 'asc' } });
+    const rows = () => prisma.hospitalChange.findMany();
+    const at = (ms: number) => {
+      const { startsAt } = startingIn(ms);
+      return { startsAt, endsAt: new Date(Date.parse(startsAt) + 15 * MINUTE).toISOString() };
+    };
+    const accept = (person: Person, id: string, startsAt: string) =>
+      api.call(
+        'post',
+        `appointments/${id}/accept`,
+        { startsAt },
+        person.accessToken,
+        person.profileId,
+      );
+
+    it('a cancellation is told by push and SMS, and refunded in full', async () => {
+      const { appointmentId, amountPaise } = await bookPaidVideo(asha);
+      const sendPush = vi.spyOn(api.app.get(NotificationService), 'sendPush');
+      hospital.simulateHospitalCancel(appointmentId);
+
+      await changeQueue.add('sweep', {});
+
+      await vi.waitFor(async () => {
+        expect((await rows())[0]?.textedAt).toBeTruthy();
+        expect((await prisma.refund.findFirst())?.gatewayRefundId).toBeTruthy();
+      }, 10_000);
+      const [message] = await inbox();
+      expect(message).toMatchObject({
+        accountId: asha.accountId,
+        profileId: asha.profileId,
+        title: 'Appointment cancelled by the hospital',
+        deepLink: `/appointment?id=${appointmentId}`,
+      });
+      expect(message!.body).toContain('Dr. Ananya Rao');
+      expect(message!.body).toContain('The doctor is not available');
+      expect(sendPush).toHaveBeenCalledTimes(1);
+      expect(api.texts).toEqual([
+        expect.objectContaining({
+          mobile: ASHA.mobile,
+          template: 'appointment-cancelled',
+          values: expect.objectContaining({ doctor: 'Dr. Ananya Rao' }),
+        }),
+      ]);
+      expect((await list(asha)).past[0]).toMatchObject({
+        status: 'cancelled',
+        hospitalChange: { kind: 'cancelled', reason: 'doctor-unavailable' },
+        refund: { amountPaise },
+      });
+      await expect(prisma.appointmentReminder.count()).resolves.toBe(0);
+      await expect(prisma.videoNoShowCheck.count()).resolves.toBe(0);
+    });
+
+    it('is told and refunded once, however often the sync runs', async () => {
+      const { appointmentId } = await bookPaidVideo(asha);
+      hospital.simulateHospitalCancel(appointmentId);
+
+      await Promise.all([hospitalChanges.sync(), hospitalChanges.sync()]);
+      await hospitalChanges.sync();
+
+      await expect(inbox()).resolves.toHaveLength(1);
+      await expect(prisma.refund.count()).resolves.toBe(1);
+    });
+
+    it('is not a message when the patient cancelled or moved it', async () => {
+      const [first, second] = await slotsByDay();
+      const { appointmentId } = await bookNow(asha, first![0]!);
+      await move(asha, appointmentId, second![0]!).expect(200);
+      await hospitalChanges.sync();
+      await cancel(asha, appointmentId).expect(200);
+      await hospitalChanges.sync();
+
+      await expect(inbox()).resolves.toEqual([]);
+      expect(api.texts).toEqual([]);
+      expect((await list(asha)).past[0]!.hospitalChange).toBeNull();
+    });
+
+    it('goes to every account linked to the person', async () => {
+      await prisma.profileLink.create({
+        data: { accountId: ravi.accountId, profileId: asha.profileId, relationship: 'SPOUSE' },
+      });
+      const { appointmentId } = await bookNow(asha, await firstFree());
+      hospital.simulateHospitalCancel(appointmentId, 'branch-closed');
+
+      await hospitalChanges.sync();
+
+      expect((await inbox()).map(({ title }) => title).sort()).toEqual([
+        'Appointment cancelled by the hospital',
+        'Appointment cancelled by the hospital for a family member',
+      ]);
+      expect(api.texts.map(({ mobile }) => mobile).sort()).toEqual([ASHA.mobile, RAVI.mobile]);
+    });
+
+    it('sends the text later when the SMS service is down, without a second message', async () => {
+      const { appointmentId } = await bookNow(asha, await firstFree());
+      hospital.simulateHospitalCancel(appointmentId);
+      vi.spyOn(api.app.get(SmsSender), 'send').mockRejectedValueOnce(
+        new PortError('UNAVAILABLE', 'Down'),
+      );
+      await expect(hospitalChanges.sync()).rejects.toThrow('still to be handled');
+      expect(api.texts).toEqual([]);
+
+      await hospitalChanges.sync();
+
+      expect(api.texts).toHaveLength(1);
+      await expect(inbox()).resolves.toHaveLength(1);
+    });
+
+    it('one that cannot be handled does not hold up the others, and is tried again', async () => {
+      const days = await slotsByDay();
+      const first = await bookNow(asha, days[0]![0]!);
+      const second = await bookNow(asha, days[1]![0]!);
+      hospital.simulateHospitalCancel(first.appointmentId);
+      hospital.simulateHospitalCancel(second.appointmentId);
+      vi.spyOn(changes, 'refundCancelled').mockRejectedValueOnce(new Error('Broken'));
+
+      await expect(hospitalChanges.sync()).rejects.toThrow('1 appointment changes');
+      await expect(inbox()).resolves.toHaveLength(1);
+      await expect(prisma.syncPosition.count({ where: { name: 'appointments' } })).resolves.toBe(0);
+
+      await hospitalChanges.sync();
+      await expect(inbox()).resolves.toHaveLength(2);
+    });
+
+    it('a move asks the patient to accept, and the reminders follow', async () => {
+      const { appointmentId } = await bookNow(asha, (await slotsByDay()).at(-1)![0]!);
+      const { startsAt } = hospital.simulateHospitalMove(appointmentId, at(4 * DAY_MS));
+
+      await hospitalChanges.sync();
+
+      const [message] = await inbox();
+      expect(message!.title).toBe('Appointment moved by the hospital');
+      expect(message!.body).toContain('Please accept the new time');
+      expect(api.texts[0]).toMatchObject({ template: 'appointment-moved' });
+      const due = await prisma.appointmentReminder.findMany({ orderBy: { dueAt: 'asc' } });
+      expect(due.map(({ dueAt }) => dueAt.getTime())).toEqual(
+        [24, 2].map((hours) => Date.parse(startsAt) - hours * HOUR),
+      );
+      expect((await list(asha)).upcoming[0]!.hospitalChange).toEqual({
+        kind: 'moved',
+        reason: 'doctor-unavailable',
+      });
+
+      const { body } = await accept(asha, appointmentId, startsAt).expect(200);
+
+      expect(appointmentSchema.parse(body).hospitalChange).toBeNull();
+      expect((await list(asha)).upcoming[0]!.hospitalChange).toBeNull();
+      await accept(asha, appointmentId, startsAt).expect(200);
+      await expect(
+        prisma.auditLog.count({
+          where: { entityId: appointmentId, action: 'appointment.move_accepted' },
+        }),
+      ).resolves.toBe(1);
+    });
+
+    it('a moved one can be cancelled with a full refund after the 2-hour cutoff', async () => {
+      const { appointmentId, amountPaise } = await bookPaidVideo(asha);
+      hospital.simulateHospitalMove(appointmentId, at(HOUR));
+
+      const { body } = await cancel(asha, appointmentId).expect(200);
+
+      expect(body).toMatchObject({ status: 'cancelled', refund: { amountPaise } });
+    });
+
+    it('but not once the patient has accepted, or it has started', async () => {
+      const { appointmentId } = await bookNow(asha, await firstFree());
+      const { startsAt } = hospital.simulateHospitalMove(appointmentId, at(HOUR));
+      await accept(asha, appointmentId, startsAt).expect(200);
+      expect((await cancel(asha, appointmentId).expect(409)).body.code).toBe('TOO_LATE_TO_CHANGE');
+
+      hospital.simulateHospitalMove(appointmentId, at(-MINUTE));
+      await cancel(asha, appointmentId).expect(409);
+    });
+
+    it('never accepts a time the patient has not seen', async () => {
+      const { appointmentId, startsAt: original } = await bookNow(asha, await firstFree());
+      await accept(asha, appointmentId, original).expect(409);
+      const { startsAt } = hospital.simulateHospitalMove(appointmentId, at(3 * DAY_MS));
+      hospital.simulateHospitalMove(appointmentId, at(5 * DAY_MS));
+
+      const { body } = await accept(asha, appointmentId, startsAt).expect(409);
+
+      expect(body.code).toBe('APPOINTMENT_CHANGED');
+      expect((await list(asha)).upcoming[0]!.hospitalChange?.kind).toBe('moved');
+      await accept(ravi, appointmentId, startsAt).expect(404);
+    });
+
+    it('choosing another time answers a move too', async () => {
+      const { appointmentId } = await bookNow(asha, await firstFree());
+      hospital.simulateHospitalMove(appointmentId, at(3 * DAY_MS));
+
+      const { body } = await move(asha, appointmentId, (await slotsByDay()).at(-1)![0]!).expect(
+        200,
+      );
+
+      expect(body.hospitalChange).toBeNull();
+      await hospitalChanges.sync();
+      await expect(inbox()).resolves.toEqual([]);
+    });
+
+    it('plans reminders for appointments booked outside the app, also from before', async () => {
+      const before = addToHospital({ ...at(3 * DAY_MS) });
+      await hospitalChanges.sync();
+      const appointments = async () =>
+        (await prisma.appointmentReminder.findMany()).map(({ appointmentId }) => appointmentId);
+      await expect(appointments()).resolves.toEqual([before.appointmentId, before.appointmentId]);
+
+      // Later, when the patient is no longer new.
+      await prisma.profile.updateMany({ data: { createdAt: new Date(Date.now() - DAY_MS) } });
+      const slot = (await slotsByDay()).at(-1)![0]!;
+      made.add(slot.slotId);
+      const { holdId } = await scheduling.holdSlot(slot.slotId, ravi.hisPatientId);
+      const { appointmentId } = await scheduling.confirmHold(holdId);
+      await hospitalChanges.sync();
+
+      expect((await appointments()).filter((id) => id === appointmentId)).toHaveLength(2);
+      await expect(inbox()).resolves.toEqual([]);
+    });
+
+    it('does not tell a new patient about changes from before they joined', async () => {
+      const changedAt = new Date(Date.now() - HOUR).toISOString();
+      addToHospital({
+        status: 'cancelled',
+        hospitalChange: { kind: 'cancelled', reason: 'other', changedAt },
+      });
+      await hospitalChanges.sync();
+      await expect(inbox()).resolves.toEqual([]);
+    });
+
+    it('suggests other times: the same doctor, and others of the specialty', async () => {
+      const { appointmentId } = await bookNow(asha, await firstFree());
+      hospital.simulateHospitalCancel(appointmentId);
+      const path = `appointments/${appointmentId}/alternatives`;
+      const ask = (person: Person) =>
+        api.call('get', path, undefined, person.accessToken, person.profileId);
+
+      const { sameDoctor, otherDoctors } = alternativesSchema.parse(
+        (await ask(asha).expect(200)).body,
+      );
+
+      expect(sameDoctor).toHaveLength(5);
+      for (const slot of sameDoctor) {
+        expect(slot).toMatchObject({ branchId: 'BR-AMP', mode: 'in-person' });
+      }
+      expect(otherDoctors.length).toBeGreaterThan(0);
+      for (const { doctor, nextSlot } of otherDoctors) {
+        expect(doctor.doctorId).not.toBe(DOCTOR);
+        expect(doctor.specialty).toBe('General Medicine');
+        expect(nextSlot.mode).toBe('in-person');
+      }
+      await ask(ravi).expect(404);
     });
   });
 

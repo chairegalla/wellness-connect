@@ -64,8 +64,10 @@ appId: host.exp.exponent
 - runFlow:
     file: choose-pin.yaml
 - extendedWaitUntil:
-    visible: 'Your next appointment.*'
+    visible: 'Quick actions'
     timeout: 15000
+- runFlow:
+    file: home.yaml
 - runFlow:
     file: find-doctor.yaml
 - runFlow:
@@ -84,7 +86,7 @@ appId: host.exp.exponent
 - runFlow:
     file: choose-pin.yaml
 - extendedWaitUntil:
-    visible: 'Your next appointment.*'
+    visible: 'Quick actions'
     timeout: 15000
 - runFlow:
     file: profile.yaml

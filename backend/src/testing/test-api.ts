@@ -6,6 +6,7 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer } from '@testcontainers/redis';
 import request from 'supertest';
 import { vi } from 'vitest';
+import { AppConfigModule } from '../app-config/app-config.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { APP_OPTIONS, configureApp } from '../configure-app.js';
@@ -51,6 +52,7 @@ export class TestApi {
         AuditModule,
         JobsModule,
         IntegrationsModule.forRoot({}),
+        AppConfigModule,
         AuthModule,
         ...features,
       ],
@@ -81,6 +83,7 @@ export class TestApi {
     await this.prisma.paymentAttempt.deleteMany();
     await this.prisma.dataRequest.deleteMany();
     await this.prisma.account.deleteMany();
+    await this.prisma.syncPosition.deleteMany();
     await this.prisma.profile.deleteMany();
     await this.app.get(RedisService).flushdb();
   }
