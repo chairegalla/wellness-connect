@@ -25,6 +25,15 @@ updates:
       - dependency-name: 'react-native-*'
       - dependency-name: '@react-native-*'
 
+  - package-ecosystem: terraform
+    directories: [/infra/account, /infra/app]
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Kolkata
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

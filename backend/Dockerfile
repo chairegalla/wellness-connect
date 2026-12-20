@@ -17,8 +17,16 @@ COPY backend backend
 COPY packages/contracts packages/contracts
 RUN npm run build --workspace backend
 
+# The authorities that sign the certificates of Amazon's databases in Mumbai. Node only trusts them
+# when NODE_EXTRA_CA_CERTS names this file. A change of the file stops the build: check it, then
+# update the number.
+FROM scratch AS authorities
+ADD --checksum=sha256:ca4a9dc14e06c3f84274eff3ffed0e5d4d3463141593e1159eb4a0904df6cd74 --chmod=444 \
+  https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /rds-ca.pem
+
 FROM build AS migrate
 WORKDIR /app/backend
+COPY --from=authorities /rds-ca.pem /app/rds-ca.pem
 USER node
 CMD ["npx", "prisma", "migrate", "deploy"]
 
@@ -31,6 +39,7 @@ ENV NODE_ENV=production
 COPY --from=production-packages /app/node_modules /app/node_modules
 COPY --from=build /app/backend/package.json ./
 COPY --from=build /app/backend/dist dist
+COPY --from=authorities /rds-ca.pem /app/rds-ca.pem
 USER node
 EXPOSE 3000
 CMD ["node", "dist/main.js"]

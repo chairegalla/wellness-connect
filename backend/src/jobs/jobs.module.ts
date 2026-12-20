@@ -17,12 +17,23 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
 };
 
 /**
+ * In the cloud one service answers the app and another runs the jobs, from the same image. With
+ * RUN_JOBS=false this one only adds jobs.
+ */
+function runsJobs(): boolean {
+  const value = process.env.RUN_JOBS?.trim() || 'true';
+  if (value !== 'true' && value !== 'false') throw new Error('RUN_JOBS must be true or false.');
+  return value === 'true';
+}
+
+/**
  * The Redis connection and retry rules shared by every job queue (design decision 9). A feature
  * adds a queue with `BullModule.registerQueue({ name })` and handles it with a `JobProcessor`.
  */
 @Module({
   imports: [
     BullModule.forRootAsync({
+      extraOptions: { manualRegistration: !runsJobs() },
       useFactory: () => ({
         connection: redisOptions(requireEnv('REDIS_URL')),
         prefix: 'wellness',

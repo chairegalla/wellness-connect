@@ -10,28 +10,28 @@ Every minute a job copies new rows to write-once storage (`backend/src/audit-arc
 
 **Before going live:**
 
-- Create a bucket in Mumbai with **Object Lock**, which can only be turned on for a new bucket with versioning. Set `AUDIT_ARCHIVE_ADAPTER=s3` and `AUDIT_ARCHIVE_BUCKET`. The default mock keeps the files in memory only. Each file is locked for 3 years in compliance mode: nobody can delete it earlier, **not even AWS support or the owner of the account**. So use another bucket for tests.
+- Terraform creates the bucket with **Object Lock** and gives the backend the rights below, in production only ([infra/README.md](../infra/README.md)). The default mock keeps the files in memory only. Each file is locked for 3 years in compliance mode: nobody can delete it earlier, **not even AWS support or the owner of the account**. So use another bucket for tests.
 - The role of the backend needs `s3:PutObject` and `s3:PutObjectRetention` on it, and nothing else.
-- Reading it needs a role of its own, for named security and compliance staff, with CloudTrail data events on the bucket to record each access (task 14.1).
+- Reading it needs a role of its own, for named security and compliance staff, with CloudTrail data events on the bucket to record each access (task 15.10). Name them in `audit_readers`.
 
-A "Job failed" line of the queue `audit-archive` in the server log needs a person if it goes on for an hour.
+A "Job failed" line of the queue `audit-archive` in the server log needs a person if it goes on for an hour, and there is an alarm for it.
 
 ## How long data is kept
 
 A job deletes old data at 2:30 every night and logs how much it was. The periods are in `RETENTION_DAYS` in `backend/src/retention/retention.service.ts`.
 
-| Data                                      | Kept for                                      | Deleted by                       |
-| ----------------------------------------- | --------------------------------------------- | -------------------------------- |
-| One-time codes, and what limits them      | At most an hour                               | Redis                            |
-| Notification inbox                        | 90 days                                       | The nightly job                  |
-| Problem reports                           | 1 year                                        | The nightly job                  |
-| Signed-in devices                         | 1 year after they were signed out, or ran out | The nightly job                  |
-| A person whom no account is linked to     | 30 days after the last link ended             | The nightly job                  |
-| Files of a data export                    | 7 days                                        | The hourly sweep                 |
-| Uploaded prescriptions that no order used | 1 day                                         | The pharmacy sweep               |
-| App data of a deleted account             | 30 days                                       | The deletion job                 |
-| Uploads with malware                      | 30 days                                       | A rule on the bucket (task 14.1) |
-| Payments, refunds and the audit log       | As the law requires, without names            | Nobody yet                       |
+| Data                                      | Kept for                                      | Deleted by           |
+| ----------------------------------------- | --------------------------------------------- | -------------------- |
+| One-time codes, and what limits them      | At most an hour                               | Redis                |
+| Notification inbox                        | 90 days                                       | The nightly job      |
+| Problem reports                           | 1 year                                        | The nightly job      |
+| Signed-in devices                         | 1 year after they were signed out, or ran out | The nightly job      |
+| A person whom no account is linked to     | 30 days after the last link ended             | The nightly job      |
+| Files of a data export                    | 7 days                                        | The hourly sweep     |
+| Uploaded prescriptions that no order used | 1 day                                         | The pharmacy sweep   |
+| App data of a deleted account             | 30 days                                       | The deletion job     |
+| Uploads with malware                      | 30 days                                       | A rule on the bucket |
+| Payments, refunds and the audit log       | As the law requires, without names            | Nobody yet           |
 
 A person is not erased while a medicine order is on its way or a payment is open. Hospital records are never deleted: they belong to the hospital system.
 
@@ -48,18 +48,19 @@ If the key was **stolen**, put a new one into `JWT_SECRET` at once and keep noth
 
 ## Alerts
 
-These lines in the server log begin with "Security:" and are in the audit log too, except the one about webhooks. Alarms on them come with the cloud setup (tasks 14.1 and 15.10). **Until then nobody is told.** What to do is in [incident-response.md](incident-response.md).
+These lines in the server log begin with "Security:" and are in the audit log too, except the last two. In the cloud each has an alarm, which sends an e-mail to `alarm_emails` (`infra/app/modules/monitoring`). A test fails when a new line has none. **Until the cloud setup has been created, nobody is told.** What to do is in [incident-response.md](incident-response.md).
 
-| In the audit log              | Meaning                                                        | Alarm when             |
-| ----------------------------- | -------------------------------------------------------------- | ---------------------- |
-| `record.bulk_access`          | One account opened over 100 different records within an hour   | Every time             |
-| `session.token_reused`        | A sign-in was used twice, so it may have been stolen           | Every time             |
-| `upload.malware_found`        | An upload had malware in it                                    | Every time             |
-| `otp.bulk_requests_blocked`   | A device or address asked for codes for many numbers           | Every time             |
-| `record.access_denied`        | Someone asked for a record that is not theirs, or is not there | Over 20 within an hour |
-| `profile.access_denied`       | Someone asked for a person whom their account is not linked to | Over 20 within an hour |
-| `session.too_many_wrong_pins` | Five wrong PINs (no "Security:" line)                          | Over 20 within an hour |
-| None                          | A payment webhook had a wrong signature                        | Over 5 within an hour  |
+| In the audit log              | Meaning                                                              | Alarm when             |
+| ----------------------------- | -------------------------------------------------------------------- | ---------------------- |
+| `record.bulk_access`          | One account opened over 100 different records within an hour         | Every time             |
+| `session.token_reused`        | A sign-in was used twice, so it may have been stolen                 | Every time             |
+| `upload.malware_found`        | An upload had malware in it                                          | Every time             |
+| `otp.bulk_requests_blocked`   | A device or address asked for codes for many numbers                 | Every time             |
+| `record.access_denied`        | Someone asked for a record that is not theirs, or is not there       | Over 20 within an hour |
+| `profile.access_denied`       | Someone asked for a person whom their account is not linked to       | Over 20 within an hour |
+| `session.too_many_wrong_pins` | Five wrong PINs                                                      | Over 20 within an hour |
+| None                          | A payment webhook had a wrong signature                              | Over 5 within an hour  |
+| None                          | Someone used a wrong or old link of a doctor to a video consultation | Over 20 within an hour |
 
 ## What stays on the phone
 

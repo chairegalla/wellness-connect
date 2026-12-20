@@ -193,7 +193,7 @@ export class DoctorVisitsService {
       include: { profile: true },
     });
     if (!visit) {
-      this.logger.warn({ visitId }, "Security: a doctor's link to a video visit was refused");
+      this.logger.warn({ visitId }, 'Security: the link of a doctor to a video visit was refused');
       throw visitNotFound();
     }
     const appointment = await this.scheduling.getAppointment(visit.appointmentId);
