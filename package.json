@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "check:packages": "node scripts/check-packages.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -26,6 +27,7 @@
     "typescript-eslint": "^8.75.0"
   },
   "overrides": {
-    "react": "19.3.0"
+    "react": "19.3.0",
+    "effect": "3.22.6"
   }
 }
