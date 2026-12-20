@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { limitReachedSchema } from './appointments';
+import { allergyMatchSchema } from './medications';
+import { amountRefusedSchema, paymentInProgressSchema } from './payments';
 import { slotSchema } from './doctors';
 
 /** Response of POST /v1/auth/otp/request. */
@@ -41,6 +43,12 @@ export const apiErrorSchema = z.object({
   nextSlots: z.array(slotSchema).optional(),
   // Come with BOOKING_LIMIT_REACHED and DOCTOR_DAY_LIMIT_REACHED.
   ...limitReachedSchema.partial().shape,
+  // Comes with ALLERGY_MATCH.
+  ...allergyMatchSchema.partial().shape,
+  // Come with AMOUNT_TOO_LOW and AMOUNT_TOO_HIGH.
+  ...amountRefusedSchema.partial().shape,
+  // Comes with PAYMENT_IN_PROGRESS.
+  ...paymentInProgressSchema.partial().shape,
 });
 
 export type PolicyVersions = z.infer<typeof policyVersionsSchema>;

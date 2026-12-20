@@ -54,6 +54,7 @@ export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
     return {
       ok: status < 300,
       status,
+      arrayBuffer: async () => new TextEncoder().encode(String(body)).buffer,
       json: async () => {
         if (body === undefined) throw new SyntaxError('No body');
         return body;

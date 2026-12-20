@@ -9,6 +9,7 @@ import { useAppConfigStore } from '@/features/app-config/appConfigStore';
 import { GateScreen } from '@/features/app-config/GateScreen';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
+import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { createQueryClient } from '@/lib/queryClient';
 import { colors } from '@/lib/theme';
@@ -38,9 +39,15 @@ export default function RootLayout() {
     void restore();
     void refresh();
     void useSessionStore.getState().restore();
+    removeDocuments();
     // However a session ends, nothing fetched during it may stay in memory.
     const stopWatching = useSessionStore.subscribe((state, previous) => {
-      if (previous.status === 'signedIn' && state.status === 'signedOut') queryClient.clear();
+      if (previous.status !== 'signedIn' || state.status !== 'signedOut') return;
+      queryClient.clear();
+      removeDocuments();
+    });
+    const stopWatchingLock = useLockStore.subscribe((state, previous) => {
+      if (previous.status === 'unlocked' && state.status === 'locked') removeDocuments();
     });
     const appState = AppState.addEventListener('change', (next) => {
       const { comeBack, leave } = useLockStore.getState();
@@ -53,6 +60,7 @@ export default function RootLayout() {
     });
     return () => {
       stopWatching();
+      stopWatchingLock();
       appState.remove();
     };
   }, [queryClient]);
@@ -89,6 +97,18 @@ export default function RootLayout() {
               <Stack.Screen
                 name="branch"
                 options={{ headerShown: true, title: t('branches.one') }}
+              />
+              <Stack.Screen
+                name="report"
+                options={{ headerShown: true, title: t('records.report') }}
+              />
+              <Stack.Screen
+                name="prescription"
+                options={{ headerShown: true, title: t('records.prescription') }}
+              />
+              <Stack.Screen
+                name="visit"
+                options={{ headerShown: true, title: t('records.visit') }}
               />
               <Stack.Screen
                 name="notifications"

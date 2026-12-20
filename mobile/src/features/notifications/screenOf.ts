@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 
 /** The screens that a message may open. */
-const SCREENS = ['/appointment', '/family', '/download-data'];
+const SCREENS = ['/appointment', '/report', '/family', '/download-data'];
 
 /** Null for a message that opens nothing, or a screen that this version of the app does not have. */
 export function screenOf(deepLink: string | null): Href | null {

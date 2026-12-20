@@ -7,7 +7,6 @@
     "profile": "Profile"
   },
   "placeholder": {
-    "records": "Lab reports, prescriptions and visit history from every branch.",
     "pharmacy": "Order medicines for pickup or home delivery."
   },
   "common": {
@@ -16,7 +15,8 @@
     "loading": "Loading…",
     "ok": "OK",
     "today": "Today",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "cancel": "Cancel"
   },
   "emergency": {
     "call": "Emergency call",
@@ -127,7 +127,11 @@
     "APPOINTMENT_NOT_CHANGEABLE": "This appointment can no longer be changed in the app. Please call the branch.",
     "TOO_LATE_TO_CHANGE": "Less than 2 hours are left, so you can no longer change this appointment in the app. Please call the branch.",
     "FEE_DIFFERS": "You have already paid, and the fee at this branch is different. Choose a time at the same branch, or cancel for a full refund and book again.",
-    "APPOINTMENT_CHANGED": "The hospital has changed this appointment again. Please check the new time."
+    "APPOINTMENT_CHANGED": "The hospital has changed this appointment again. Please check the new time.",
+    "RECORD_NOT_FOUND": "We could not find this record. It may have been removed by the hospital.",
+    "DOCUMENT_NOT_READY": "This document is not ready yet. Please try again later.",
+    "REPORT_NOT_RELEASED": "Your doctor has not released this report yet.",
+    "PRESCRIPTION_ENDED": "The course of every medicine on this prescription is over."
   },
   "lock": {
     "title": "Welcome back",
@@ -524,5 +528,79 @@
     },
     "promotionsNote": "Off unless you turn it on. Turning it on also gives your consent to receive them.",
     "security": "Messages about the security of your account always come."
+  },
+  "documents": {
+    "open": "Open PDF",
+    "share": "Share PDF",
+    "warning": "A shared PDF is no longer protected by this app. Anyone who receives it can read it.",
+    "hideWarning": "Do not show this message again",
+    "noViewer": "Your phone has no app that can open a PDF. Share it instead, for example with yourself by email."
+  },
+  "records": {
+    "show": "Show",
+    "reports": "Reports",
+    "prescriptions": "Prescriptions",
+    "visits": "Visits",
+    "report": "Report",
+    "prescription": "Prescription",
+    "visit": "Visit",
+    "noReports": "There are no reports yet.",
+    "noPrescriptions": "There are no prescriptions yet.",
+    "noVisits": "There are no past visits yet.",
+    "statuses": {
+      "pending": "Being prepared",
+      "partial": "Some results ready",
+      "final": "Ready",
+      "awaiting-review": "Awaiting doctor review",
+      "collect-from-doctor": "Collect from your doctor"
+    },
+    "explain": {
+      "pending": "This report is being prepared. We will notify you when it is ready.",
+      "partial": "Some results are still to come. We will notify you when the report is complete.",
+      "awaiting-review": "Your doctor will discuss this result with you. It will appear here once they release it.",
+      "collect-from-doctor": "Please collect this report from your doctor, who will discuss it with you."
+    },
+    "expected": "Expected by {{time}}",
+    "results": "Results",
+    "range": "Normal range: {{range}}",
+    "flags": {
+      "low": "Low",
+      "high": "High",
+      "critical": "Critical",
+      "abnormal": "Outside the normal range"
+    },
+    "orderedBy": "Ordered by {{name}}",
+    "bookDoctor": "Book a visit with your doctor",
+    "bookFollowUp": "Book a follow-up",
+    "confirmTitle": "Confirm that it is you",
+    "confirmBody": "This report can hold sensitive results.",
+    "medicines": "Medicines",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "order": "Order from pharmacy",
+    "visitTo": "{{specialty}} visit",
+    "visitTypes": {
+      "outpatient": "Hospital visit",
+      "inpatient": "Hospital stay",
+      "teleconsultation": "Video consultation"
+    },
+    "discharge": "Discharge summary",
+    "openDischarge": "Open discharge summary",
+    "admitted": "Admitted on",
+    "discharged": "Discharged on",
+    "notDischarged": "Still admitted",
+    "date": "Date",
+    "doctor": "Doctor",
+    "branch": "Branch",
+    "summary": "Summary"
+  },
+  "medicines": {
+    "addFromPrescription": "Add to my medicines",
+    "added": "These are in your medicines now: {{names}}.",
+    "ended": "Left out, because the course is over: {{names}}.",
+    "allergy": "{{name}} may contain something you are allergic to: {{allergies}}.",
+    "allergyAdvice": "Please ask your doctor or pharmacist before taking it.",
+    "addAnyway": "Add it anyway",
+    "doNotAdd": "Do not add it"
   }
 }
