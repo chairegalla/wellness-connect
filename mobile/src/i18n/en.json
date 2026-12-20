@@ -95,6 +95,13 @@
   "signOut": {
     "action": "Sign out"
   },
+  "offline": {
+    "banner": "You are offline. You can still see what was loaded before."
+  },
+  "crash": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. The problem has been reported to us."
+  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "We could not reach the hospital. Check your internet connection and try again.",

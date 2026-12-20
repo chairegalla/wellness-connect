@@ -77,6 +77,7 @@ export default function LockSetupScreen() {
             label={t('lockSetup.useBiometrics')}
             onPress={() => void turnOnBiometrics(step.pin)}
             busy={save.isPending}
+            worksOffline
           />
           <Button
             variant="secondary"

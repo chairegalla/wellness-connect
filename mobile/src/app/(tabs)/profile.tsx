@@ -30,6 +30,7 @@ export default function ProfileScreen() {
             label={t('signOut.action')}
             onPress={() => leave.mutate()}
             busy={leave.isPending}
+            worksOffline
           />
           <Button
             variant="link"

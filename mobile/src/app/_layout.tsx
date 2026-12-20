@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useAppConfigStore } from '@/features/app-config/appConfigStore';
+import { CrashScreen } from '@/components/CrashScreen';
+import { WithOfflineBanner } from '@/components/OfflineBanner';
 import { GateScreen } from '@/features/app-config/GateScreen';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
@@ -13,12 +15,17 @@ import { MedicineReminders } from '@/features/medicines/MedicineReminders';
 import { stopReminders } from '@/features/medicines/refreshReminders';
 import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
+import { watchNetwork } from '@/lib/network';
 import { createQueryClient } from '@/lib/queryClient';
 import { colors } from '@/lib/theme';
 import { useSessionStore } from '@/store/session';
 
 // Before anything renders, so that a crash during startup is reported too.
 startMonitoring();
+
+/** For a crash of the app around the screens, and for one of any single screen. */
+export { CrashScreen as ErrorBoundary };
+export const unstable_settings = { screenErrorBoundary: CrashScreen };
 
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -42,6 +49,7 @@ export default function RootLayout() {
     void refresh();
     void useSessionStore.getState().restore();
     removeDocuments();
+    const stopWatchingNetwork = watchNetwork();
     // However a session ends, nothing fetched during it may stay in memory.
     const stopWatching = useSessionStore.subscribe((state, previous) => {
       if (previous.status !== 'signedIn' || state.status !== 'signedOut') return;
@@ -63,6 +71,7 @@ export default function RootLayout() {
     });
     return () => {
       stopWatching();
+      stopWatchingNetwork();
       stopWatchingLock();
       appState.remove();
     };
@@ -74,130 +83,135 @@ export default function RootLayout() {
       {isLoading || (isLocked && !hasOpened) || gate === 'update' ? null : (
         // Hidden rather than removed, so that the patient returns to where they were.
         <View style={gate || isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
-          <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
-            <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen
-                name="find-doctor"
-                options={{ headerShown: true, title: t('doctors.title') }}
-              />
-              <Stack.Screen
-                name="doctor"
-                options={{ headerShown: true, title: t('doctor.title') }}
-              />
-              <Stack.Screen
-                name="book"
-                options={{ headerShown: true, title: t('booking.title') }}
-              />
-              <Stack.Screen
-                name="appointment"
-                options={{ headerShown: true, title: t('appointments.one') }}
-              />
-              <Stack.Screen
-                name="branches"
-                options={{ headerShown: true, title: t('branches.title') }}
-              />
-              <Stack.Screen
-                name="branch"
-                options={{ headerShown: true, title: t('branches.one') }}
-              />
-              <Stack.Screen name="bills" options={{ headerShown: true, title: t('bills.title') }} />
-              <Stack.Screen name="bill" options={{ headerShown: true, title: t('bills.one') }} />
-              <Stack.Screen
-                name="deposit"
-                options={{ headerShown: true, title: t('deposits.one') }}
-              />
-              <Stack.Screen
-                name="payment"
-                options={{ headerShown: true, title: t('payments.one') }}
-              />
-              <Stack.Screen
-                name="report"
-                options={{ headerShown: true, title: t('records.report') }}
-              />
-              <Stack.Screen
-                name="prescription"
-                options={{ headerShown: true, title: t('records.prescription') }}
-              />
-              <Stack.Screen
-                name="visit"
-                options={{ headerShown: true, title: t('records.visit') }}
-              />
-              <Stack.Screen
-                name="medicines"
-                options={{ headerShown: true, title: t('medicines.title') }}
-              />
-              <Stack.Screen
-                name="medicine"
-                options={{ headerShown: true, title: t('medicines.one') }}
-              />
-              <Stack.Screen
-                name="edit-medicine"
-                options={{ headerShown: true, title: t('editMedicine.title') }}
-              />
-              <Stack.Screen
-                name="notifications"
-                options={{ headerShown: true, title: t('inbox.title') }}
-              />
-              <Stack.Screen
-                name="notification-settings"
-                options={{ headerShown: true, title: t('inbox.settings') }}
-              />
-              <Stack.Screen
-                name="edit-profile"
-                options={{ headerShown: true, title: t('editProfile.title') }}
-              />
-              <Stack.Screen
-                name="change-mobile"
-                options={{ headerShown: true, title: t('changeMobile.title') }}
-              />
-              <Stack.Screen
-                name="switch-profile"
-                options={{
-                  headerShown: true,
-                  title: t('family.switchTitle'),
-                  presentation: 'modal',
-                }}
-              />
-              <Stack.Screen
-                name="family"
-                options={{ headerShown: true, title: t('family.title') }}
-              />
-              <Stack.Screen
-                name="add-family-member"
-                options={{ headerShown: true, title: t('addMember.title') }}
-              />
-              <Stack.Screen
-                name="adult-consent"
-                options={{ headerShown: true, title: t('adultConsent.title') }}
-              />
-              <Stack.Screen
-                name="data-access"
-                options={{ headerShown: true, title: t('dataAccess.title') }}
-              />
-              <Stack.Screen
-                name="privacy"
-                options={{ headerShown: true, title: t('privacy.title') }}
-              />
-              <Stack.Screen
-                name="download-data"
-                options={{ headerShown: true, title: t('downloadData.title') }}
-              />
-              <Stack.Screen
-                name="delete-account"
-                options={{ headerShown: true, title: t('deleteAccount.title') }}
-              />
-            </Stack.Protected>
-            <Stack.Protected guard={isSignedIn && hasFoundRecord}>
-              <Stack.Screen name="record-found" />
-            </Stack.Protected>
-            <Stack.Protected guard={isSignedIn && !hasFoundRecord && needsSetup}>
-              <Stack.Screen name="lock-setup" />
-            </Stack.Protected>
-            <Stack.Protected guard={status === 'signedOut'}>
-              <Stack.Screen name="(auth)" />
-            </Stack.Protected>
-          </Stack>
+          <WithOfflineBanner>
+            <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
+              <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen
+                  name="find-doctor"
+                  options={{ headerShown: true, title: t('doctors.title') }}
+                />
+                <Stack.Screen
+                  name="doctor"
+                  options={{ headerShown: true, title: t('doctor.title') }}
+                />
+                <Stack.Screen
+                  name="book"
+                  options={{ headerShown: true, title: t('booking.title') }}
+                />
+                <Stack.Screen
+                  name="appointment"
+                  options={{ headerShown: true, title: t('appointments.one') }}
+                />
+                <Stack.Screen
+                  name="branches"
+                  options={{ headerShown: true, title: t('branches.title') }}
+                />
+                <Stack.Screen
+                  name="branch"
+                  options={{ headerShown: true, title: t('branches.one') }}
+                />
+                <Stack.Screen
+                  name="bills"
+                  options={{ headerShown: true, title: t('bills.title') }}
+                />
+                <Stack.Screen name="bill" options={{ headerShown: true, title: t('bills.one') }} />
+                <Stack.Screen
+                  name="deposit"
+                  options={{ headerShown: true, title: t('deposits.one') }}
+                />
+                <Stack.Screen
+                  name="payment"
+                  options={{ headerShown: true, title: t('payments.one') }}
+                />
+                <Stack.Screen
+                  name="report"
+                  options={{ headerShown: true, title: t('records.report') }}
+                />
+                <Stack.Screen
+                  name="prescription"
+                  options={{ headerShown: true, title: t('records.prescription') }}
+                />
+                <Stack.Screen
+                  name="visit"
+                  options={{ headerShown: true, title: t('records.visit') }}
+                />
+                <Stack.Screen
+                  name="medicines"
+                  options={{ headerShown: true, title: t('medicines.title') }}
+                />
+                <Stack.Screen
+                  name="medicine"
+                  options={{ headerShown: true, title: t('medicines.one') }}
+                />
+                <Stack.Screen
+                  name="edit-medicine"
+                  options={{ headerShown: true, title: t('editMedicine.title') }}
+                />
+                <Stack.Screen
+                  name="notifications"
+                  options={{ headerShown: true, title: t('inbox.title') }}
+                />
+                <Stack.Screen
+                  name="notification-settings"
+                  options={{ headerShown: true, title: t('inbox.settings') }}
+                />
+                <Stack.Screen
+                  name="edit-profile"
+                  options={{ headerShown: true, title: t('editProfile.title') }}
+                />
+                <Stack.Screen
+                  name="change-mobile"
+                  options={{ headerShown: true, title: t('changeMobile.title') }}
+                />
+                <Stack.Screen
+                  name="switch-profile"
+                  options={{
+                    headerShown: true,
+                    title: t('family.switchTitle'),
+                    presentation: 'modal',
+                  }}
+                />
+                <Stack.Screen
+                  name="family"
+                  options={{ headerShown: true, title: t('family.title') }}
+                />
+                <Stack.Screen
+                  name="add-family-member"
+                  options={{ headerShown: true, title: t('addMember.title') }}
+                />
+                <Stack.Screen
+                  name="adult-consent"
+                  options={{ headerShown: true, title: t('adultConsent.title') }}
+                />
+                <Stack.Screen
+                  name="data-access"
+                  options={{ headerShown: true, title: t('dataAccess.title') }}
+                />
+                <Stack.Screen
+                  name="privacy"
+                  options={{ headerShown: true, title: t('privacy.title') }}
+                />
+                <Stack.Screen
+                  name="download-data"
+                  options={{ headerShown: true, title: t('downloadData.title') }}
+                />
+                <Stack.Screen
+                  name="delete-account"
+                  options={{ headerShown: true, title: t('deleteAccount.title') }}
+                />
+              </Stack.Protected>
+              <Stack.Protected guard={isSignedIn && hasFoundRecord}>
+                <Stack.Screen name="record-found" />
+              </Stack.Protected>
+              <Stack.Protected guard={isSignedIn && !hasFoundRecord && needsSetup}>
+                <Stack.Screen name="lock-setup" />
+              </Stack.Protected>
+              <Stack.Protected guard={status === 'signedOut'}>
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+            </Stack>
+          </WithOfflineBanner>
         </View>
       )}
       {isSignedIn ? <MedicineReminders /> : null}
