@@ -76,7 +76,7 @@ export class StepUpService {
   }
 
   async isValid({ accountId, sessionId }: SignedIn, token: string | undefined): Promise<boolean> {
-    const owner = token ? await this.tokens.verify('wellness-step-up', token) : null;
+    const owner = await this.tokens.verify('wellness-step-up', token ?? '');
     return owner?.accountId === accountId && owner.sessionId === sessionId;
   }
 
