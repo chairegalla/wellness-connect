@@ -55,6 +55,8 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 17. Which report categories exist, and which of them must wait for the doctor? Are HIV tests, biopsies and cancer markers each in a category of their own? (See "Medical records".)
 18. Does the HIS record when a report became final and when it was released? Can it list the reports of all patients that changed since a given time?
 19. Are there PDF files of reports, prescriptions and signed discharge summaries? Are visit notes written for patients, or only for doctors? May a prescription be ordered again, and does the HIS record that for each medicine?
+20. For each prescribed medicine, can we get the generic names, the times of the day as data rather than text, and an ID that stays the same when the prescription is changed?
+21. Can the hospital's pharmacists give us a list of medicine families, so that a penicillin allergy also warns about amoxicillin?
 
 ## Doctor search
 
@@ -114,6 +116,18 @@ A real adapter must therefore:
 - **List changed reports of all patients by time** (`listReportChanges`), including a release, at most 10 minutes after they happen.
 - **Give the out-of-range flags.** The app shows the lab's flags and does not compare values with ranges itself.
 - **Put only text meant for the patient in a visit's `summary`,** and report a discharge summary only once it is signed. Neither the app nor the backend can tell whether such a text mentions a result that is still held back.
+
+## Medicines
+
+`/v1/medications` is the list of medicines that a person takes, with the doses they logged. The code is in `backend/src/medications/`. Unlike the records, this list belongs to the app: nothing is sent to the HIS, and the hospital's doctors do not see it.
+
+**From a prescription.** `POST /v1/medications/from-prescription` copies each medicine with its dose, frequency and duration. The course starts on the day the prescription was issued, also when the patient adds it later, and medicines whose course is over are left out. The reminder times come from `timing`: morning 8:00, afternoon 13:00, evening 18:00 and night 21:00. Without `timing` there are no reminders until the patient chooses times: the backend does not guess what a text such as "1-0-1" means.
+
+**Allergies.** Before a medicine is saved, its name and ingredients are compared with the allergies on the profile. A match gives 409 `ALLERGY_MATCH`, and the medicine is only saved with `confirmAllergyMatch: true`. For a medicine that the patient typed in, the ingredients come from the pharmacy's catalog (`PharmacyPort.searchCatalog`). If the catalog does not answer, the medicine is not saved. **The check compares names only.** A patient with a penicillin allergy is not warned about amoxicillin. Warning about families of medicines needs a list from the hospital's pharmacists.
+
+**Doses.** `POST /v1/medications/doses` takes what phones logged while they were offline. There is one log for each dose. If two phones disagree, taken wins over skipped, and skipped over missed, whichever came first: believing that a dose was not taken when it was can lead to a second one. It also means that "taken" cannot be changed back.
+
+A real adapter must therefore give each medicine of a prescription an ID that never changes, its ingredients by generic name, and structured times of the day.
 
 ## Findings
 

@@ -23,5 +23,6 @@ import { VisitsService } from './visits.service.js';
     ReportAnnouncementService,
     ReportProcessor,
   ],
+  exports: [RecordAccessService],
 })
 export class RecordsModule {}
