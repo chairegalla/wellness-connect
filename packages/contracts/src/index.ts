@@ -19,3 +19,4 @@ export * from './notifications';
 export * from './support';
 export * from './video-visits';
 export * from './devices';
+export * from './step-up';

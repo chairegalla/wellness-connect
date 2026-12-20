@@ -1,0 +1,10 @@
+# Before a sensitive action the app asks for the PIN, unless it did so in the last 5 minutes.
+appId: host.exp.exponent
+---
+- runFlow:
+    when:
+      visible: 'Confirm that it is you'
+    commands:
+      - takeScreenshot: confirm
+      - tapOn: '4-digit PIN'
+      - inputText: '2580'

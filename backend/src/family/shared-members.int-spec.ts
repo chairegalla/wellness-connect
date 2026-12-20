@@ -416,6 +416,8 @@ describe('family members of 18 and shared ones', () => {
       verificationToken: await api.verifyMobile(mobile),
       device: registration(LAKSHMI, '').device,
     };
-    return (await api.call('post', 'auth/sign-in', body).expect(200)).body;
+    const { body: signedIn } = await api.call('post', 'auth/sign-in', body).expect(200);
+    await api.confirmIdentity(signedIn);
+    return signedIn;
   }
 });

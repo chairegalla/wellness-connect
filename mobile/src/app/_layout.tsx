@@ -11,6 +11,7 @@ import { WithOfflineBanner } from '@/components/OfflineBanner';
 import { GateScreen } from '@/features/app-config/GateScreen';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
+import { StepUpScreen } from '@/features/lock/StepUpScreen';
 import { MedicineReminders } from '@/features/medicines/MedicineReminders';
 import { stopReminders } from '@/features/medicines/refreshReminders';
 import { useAppLanguage } from '@/i18n/language';
@@ -19,6 +20,7 @@ import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { watchNetwork } from '@/lib/network';
 import { removeAllPicked } from '@/lib/pickFile';
 import { createQueryClient } from '@/lib/queryClient';
+import { useStepUpStore } from '@/lib/stepUp';
 import { colors } from '@/lib/theme';
 import { useSessionStore } from '@/store/session';
 
@@ -40,10 +42,12 @@ export default function RootLayout() {
   const isCovered = useLockStore((state) => state.isCovered);
 
   const gate = useAppConfigStore((state) => state.gate);
+  const isConfirming = useStepUpStore((state) => state.isAsking);
 
   const isSignedIn = status === 'signedIn';
   const isLocked = isSignedIn && lockStatus === 'locked';
   const needsSetup = lockStatus === 'setup';
+  const isHidden = gate || isLocked || (isSignedIn && (isCovered || isConfirming));
   const isLoading = status === 'loading' || (isSignedIn && lockStatus === 'loading');
 
   useEffect(() => {
@@ -87,7 +91,7 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       {isLoading || (isLocked && !hasOpened) || gate === 'update' ? null : (
         // Hidden rather than removed, so that the patient returns to where they were.
-        <View style={gate || isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
+        <View style={isHidden ? styles.hidden : styles.app}>
           <WithOfflineBanner>
             {/* Titles of up to 19 characters still fit when the text is at 200%. */}
             <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
@@ -267,7 +271,13 @@ export default function RootLayout() {
         </View>
       )}
       {isSignedIn ? <MedicineReminders /> : null}
-      {gate ? <GateScreen gate={gate} /> : isLocked ? <LockScreen /> : null}
+      {gate ? (
+        <GateScreen gate={gate} />
+      ) : isLocked ? (
+        <LockScreen />
+      ) : isConfirming ? (
+        <StepUpScreen />
+      ) : null}
     </QueryClientProvider>
   );
 }

@@ -183,7 +183,13 @@ describe('a report', () => {
   });
 
   it('asks for the PIN before a released sensitive one', async () => {
-    await open('/report?id=R-1', { [REPORT]: { body: report({ needsUnlock: true }) } });
+    await open('/report?id=R-1', {
+      [REPORT]: ({ stepUp }) =>
+        stepUp === 'pass'
+          ? { body: report({ needsUnlock: true }) }
+          : { status: 403, body: { code: 'STEP_UP_REQUIRED', message: 'x' } },
+      'POST /v1/auth/step-up': { body: { token: 'pass', expiresInSeconds: 300 } },
+    });
     await see('Confirm that it is you');
     expect(has('Lipid profile')).toBe(false);
 
