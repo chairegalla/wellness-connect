@@ -1,20 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable, Logger, type HttpException } from '@nestjs/common';
-import { SignJWT, jwtVerify } from 'jose';
 import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
-import { requireEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Platform, Prisma, Session, SessionEndReason } from '../generated/prisma/client.js';
 import type { RequestInfo } from './request-info.js';
 import { SessionAlertService } from './session-alert.service.js';
+import { TokenService } from './token.service.js';
 
 export const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const SESSION_DAYS = 30;
-const ISSUER = 'wellness-connect';
-const AUDIENCE = 'wellness-app';
-const ALGORITHM = 'HS256';
-const MIN_SECRET_LENGTH = 32;
 
 export interface SignedIn {
   accountId: string;
@@ -45,19 +40,13 @@ export function sessionEnded(): HttpException {
 @Injectable()
 export class SessionService {
   private readonly logger = new Logger(SessionService.name);
-  private readonly key: Uint8Array;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly alerts: SessionAlertService,
-  ) {
-    const secret = requireEnv('JWT_SECRET');
-    if (secret.length < MIN_SECRET_LENGTH) {
-      throw new Error(`JWT_SECRET must have at least ${MIN_SECRET_LENGTH} characters.`);
-    }
-    this.key = new TextEncoder().encode(secret);
-  }
+    private readonly signer: TokenService,
+  ) {}
 
   /** Signs a patient in, and tells them if the account was never used on this device before. */
   async signIn(accountId: string, device: Device, info: RequestInfo): Promise<SessionTokens> {
@@ -157,17 +146,8 @@ export class SessionService {
    * at once instead of when the token expires.
    */
   async authenticate(accessToken: string): Promise<SignedIn> {
-    let signedIn: SignedIn;
-    try {
-      const { payload } = await jwtVerify(accessToken, this.key, {
-        algorithms: [ALGORITHM],
-        issuer: ISSUER,
-        audience: AUDIENCE,
-      });
-      signedIn = { accountId: String(payload.sub), sessionId: String(payload.sid) };
-    } catch {
-      throw sessionEnded();
-    }
+    const signedIn = await this.signer.verify('wellness-app', accessToken);
+    if (!signedIn) throw sessionEnded();
     const session = await this.prisma.session.findFirst({
       where: {
         id: signedIn.sessionId,
@@ -232,18 +212,8 @@ export class SessionService {
     );
   }
 
-  private async tokens(
-    { accountId, sessionId }: SignedIn,
-    refreshToken: string,
-  ): Promise<SessionTokens> {
-    const accessToken = await new SignJWT({ sid: sessionId })
-      .setProtectedHeader({ alg: ALGORITHM })
-      .setSubject(accountId)
-      .setIssuer(ISSUER)
-      .setAudience(AUDIENCE)
-      .setIssuedAt()
-      .setExpirationTime(`${ACCESS_TOKEN_SECONDS}s`)
-      .sign(this.key);
+  private async tokens(session: SignedIn, refreshToken: string): Promise<SessionTokens> {
+    const accessToken = await this.signer.sign('wellness-app', session, ACCESS_TOKEN_SECONDS);
     return { accessToken, accessTokenExpiresInSeconds: ACCESS_TOKEN_SECONDS, refreshToken };
   }
 }
