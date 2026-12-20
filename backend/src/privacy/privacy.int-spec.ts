@@ -11,6 +11,7 @@ import { FileStorage } from '../integrations/ports/file-storage.port.js';
 import { PushSender } from '../integrations/ports/push.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import { ProfileModule } from '../profile/profile.module.js';
+import { addPharmacyOrder } from '../testing/pharmacy-order.js';
 import { TestApi } from '../testing/test-api.js';
 import { EXPORT_QUEUE } from './data-export.service.js';
 import type { ExportContent } from './export-archive.js';
@@ -185,7 +186,7 @@ describe('consents and data exports', () => {
     sections.find((section) => section.title === title)?.rows;
 
   describe('what an export contains', () => {
-    it('has the profile, consents, appointments, payments, medicines, doses and policies', async () => {
+    it('has the profile, consents, appointments, payments, medicines, doses, policies and orders', async () => {
       await prisma.medication.create({
         data: {
           profileId: user.profile.id,
@@ -209,6 +210,10 @@ describe('consents and data exports', () => {
           cardFrontKey: 'front',
           cardBackKey: 'back',
         },
+      });
+      await addPharmacyOrder(api, user.profile.id);
+      await prisma.prescriptionUpload.create({
+        data: { id: randomUUID(), profileId: user.profile.id, fileKey: 'prescription' },
       });
       await prisma.paymentAttempt.create({
         data: {
@@ -254,6 +259,10 @@ describe('consents and data exports', () => {
           End: '2027-05-31',
         },
       ]);
+      expect(rows(content, `${fullName}: pharmacy orders`)).toMatchObject([
+        { Medicine: 'Paracetamol 650 mg Tablet', Packs: '1', 'Amount (Rs)': '32.00' },
+      ]);
+      expect(rows(content, `${fullName}: uploaded prescriptions`)).toHaveLength(1);
       expect(rows(content, 'Payments')).toMatchObject([
         { 'Amount (Rs)': '800.50', Status: 'Paid', Person: fullName },
       ]);

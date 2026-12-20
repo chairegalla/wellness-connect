@@ -13,6 +13,7 @@ import {
 import { PortError } from '../integrations/ports/common.js';
 import { PaymentGateway, type GatewayPayment } from '../integrations/ports/payment-gateway.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
+import { OrderBalanceService } from '../pharmacy/order-balance.service.js';
 import { PaymentJobs } from './payment-jobs.js';
 import { PaymentNoticeService } from './payment-notice.service.js';
 import { RefundService } from './refund.service.js';
@@ -28,8 +29,8 @@ const refundBatch = (paymentId: string) => `payment:${paymentId}`;
 
 /**
  * Follows a payment from the gateway to what it was for. `check` asks the gateway what happened and
- * records it. `fulfil` then puts the money on the bill or books the appointment, or refunds it if
- * neither is possible. Every step can be repeated, and can meet itself.
+ * records it. `fulfil` then puts the money on the bill, books the appointment or places the pharmacy
+ * order, or refunds it if that is not possible. Every step can be repeated, and can meet itself.
  */
 @Injectable()
 export class SettlementService {
@@ -42,6 +43,7 @@ export class SettlementService {
     private readonly billing: BillingPort,
     private readonly scheduling: SchedulingPort,
     private readonly holds: HoldService,
+    private readonly orders: OrderBalanceService,
     private readonly refunds: RefundService,
     private readonly notices: PaymentNoticeService,
     private readonly jobs: PaymentJobs,
@@ -108,11 +110,10 @@ export class SettlementService {
     payment: PaymentAttempt,
   ): Promise<{ outcome: PaymentOutcome; hisReceiptId?: string }> {
     if (payment.purpose === 'APPOINTMENT') return { outcome: await this.book(payment) };
-    const target = targetOf(payment);
-    if (!target) throw new Error(`Payments for a ${payment.purpose} are not supported yet`);
+    if (payment.purpose === 'PHARMACY_ORDER') return { outcome: await this.orders.use(payment) };
     const receipt = await this.billing
       .postPayment({
-        target,
+        target: targetOf(payment),
         amountPaise: payment.amountPaise,
         gatewayPaymentId: payment.gatewayPaymentId!,
         paidAt: payment.paidAt!.toISOString(),
@@ -266,7 +267,7 @@ export class SettlementService {
   }
 }
 
-function targetOf({ purpose, targetId }: PaymentAttempt): PaymentTarget | null {
+function targetOf({ purpose, targetId }: PaymentAttempt): PaymentTarget {
   if (purpose === 'BILL') return { type: 'bill', billId: targetId };
-  return purpose === 'DEPOSIT' ? { type: 'deposit', depositId: targetId } : null;
+  return { type: 'deposit', depositId: targetId };
 }

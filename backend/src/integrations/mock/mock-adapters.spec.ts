@@ -21,6 +21,7 @@ import {
   INSURERS,
   MEDICINES,
   PATIENT,
+  PHARMACIES,
   POLICY,
   SLOT_DAYS_AHEAD,
   buildAppointments,
@@ -82,14 +83,23 @@ describeBillingContract('mock', () => {
   };
 });
 
-describePharmacyContract('mock', () => ({
-  adapter: new MockPharmacyAdapter(),
-  patientId: PATIENT.lakshmi,
-  branchId: BRANCH.ameerpet,
-  searchText: 'metformin',
-  orderableMedicineId: 'MED-007',
-  restrictedMedicineId: 'MED-020',
-}));
+describePharmacyContract('mock', () => {
+  const adapter = new MockPharmacyAdapter();
+  return {
+    adapter,
+    patientId: PATIENT.lakshmi,
+    branchId: BRANCH.ameerpet,
+    searchText: 'metformin',
+    orderableMedicineId: 'MED-007',
+    restrictedMedicineId: 'MED-020',
+    outOfStock: { medicineId: 'MED-015', substituteId: 'MED-022' },
+    proposeSubstitute: async ({ orderId }, medicineId, substituteId) =>
+      adapter.simulateProposal(orderId, medicineId, substituteId),
+    rejectItem: async ({ orderId }, medicineId) =>
+      adapter.simulateRejection(orderId, [medicineId], 'The photo cannot be read'),
+    pack: async ({ orderId }) => adapter.simulateStatus(orderId, 'packed'),
+  };
+});
 
 const POLICY_DETAILS = {
   reference: 'policy-1',
@@ -207,6 +217,10 @@ describe('seeded fixtures', () => {
     expect(MEDICINES.length).toBeGreaterThanOrEqual(20);
     expect(MEDICINES.some((medicine) => medicine.restricted)).toBe(true);
     expect(MEDICINES.some((medicine) => !medicine.prescriptionRequired)).toBe(true);
+    expect(MEDICINES.some((medicine) => medicine.pickupOnly === 'schedule-x')).toBe(true);
+    expect(PHARMACIES.map(({ branchId }) => branchId).sort()).toEqual(
+      BRANCHES.map(({ branchId }) => branchId).sort(),
+    );
     expect(INSURERS.length).toBeGreaterThanOrEqual(5);
     expect(INSURERS.some(({ cashlessBranchIds }) => cashlessBranchIds.length === 0)).toBe(true);
   });

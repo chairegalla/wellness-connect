@@ -21,11 +21,10 @@ import {
 } from '@wellness/contracts';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PHONE, TestApi } from './test-api.js';
+import { addPharmacyOrder } from './pharmacy-order.js';
 import { BranchesModule } from '../branches/branches.module.js';
 import { DoctorsModule } from '../doctors/doctors.module.js';
 import { FamilyModule } from '../family/family.module.js';
-import { PATIENT } from '../integrations/mock/fixtures/patients.js';
-import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
 import { PrivacyModule } from '../privacy/privacy.module.js';
 import { ProfileModule } from '../profile/profile.module.js';
 
@@ -84,13 +83,7 @@ describe('responses match the contracts shared with the app', () => {
       mobile: '+919000000001',
       dateOfBirth: '1986-03-14',
     });
-    await api.app.get(PharmacyPort).placeOrder({
-      patientId: PATIENT.lakshmi,
-      branchId: 'BR-AMP',
-      items: [{ medicineId: 'MED-001', quantity: 1, substituteAllowed: true }],
-      fulfilment: 'pickup',
-      prescriptionIds: [],
-    });
+    await addPharmacyOrder(api, own.id);
     const profile = await api.call('get', 'profile', undefined, accessToken, own.id).expect(200);
     profileSchema.parse(profile.body);
     for (const bloodGroup of BLOOD_GROUPS) {

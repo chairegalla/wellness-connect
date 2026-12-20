@@ -80,8 +80,8 @@ export class TestApi {
 
   /** Empties the database and Redis. Patients created in the mock hospital system stay there. */
   async reset(): Promise<void> {
-    await this.prisma.refund.deleteMany();
-    await this.prisma.paymentAttempt.deleteMany();
+    // Together, because a job of the last test may still be adding a refund.
+    await this.prisma.$executeRaw`TRUNCATE "payment_attempts", "refunds"`;
     await this.prisma.dataRequest.deleteMany();
     await this.prisma.account.deleteMany();
     await this.prisma.syncPosition.deleteMany();
