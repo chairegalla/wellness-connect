@@ -103,7 +103,7 @@ Because bills can be paid in part, the idempotency key is per payment attempt, n
 - Health data is redacted before anything is logged or sent to a monitoring service (see decision 10).
 
 ### 19. Hosting
-The default is **AWS in the Mumbai region (ap-south-1)**, so that patient data stays in India, with **Hyderabad (ap-south-2)** for disaster recovery. Azure Central India or Google Cloud Mumbai are equal alternatives if the hospital group already uses them; the design depends only on managed containers, PostgreSQL, Redis and object storage.
+The user chose **AWS in the Mumbai region (ap-south-1)** (2026-12-20), so that patient data stays in India, with **Hyderabad (ap-south-2)** for disaster recovery. The design depends only on managed containers, PostgreSQL, Redis and object storage.
 
 | Part | Service |
 |---|---|
