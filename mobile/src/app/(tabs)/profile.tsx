@@ -116,6 +116,7 @@ function AccountLinks() {
         label={t('profile.privacy')}
         onPress={() => router.push('/privacy')}
       />
+      <Button variant="secondary" label={t('help.title')} onPress={() => router.push('/help')} />
     </>
   );
 }

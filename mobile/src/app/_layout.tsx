@@ -188,6 +188,15 @@ export default function RootLayout() {
                   name="data-access"
                   options={{ headerShown: true, title: t('dataAccess.title') }}
                 />
+                <Stack.Screen name="help" options={{ headerShown: true, title: t('help.title') }} />
+                <Stack.Screen
+                  name="report-problem"
+                  options={{ headerShown: true, title: t('problem.title') }}
+                />
+                <Stack.Screen
+                  name="grievance"
+                  options={{ headerShown: true, title: t('grievance.title') }}
+                />
                 <Stack.Screen
                   name="privacy"
                   options={{ headerShown: true, title: t('privacy.title') }}
