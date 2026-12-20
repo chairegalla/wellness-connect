@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { limitReachedSchema } from './appointments';
 import { slotSchema } from './doctors';
 
 /** Response of POST /v1/auth/otp/request. */
@@ -38,6 +39,8 @@ export const apiErrorSchema = z.object({
   fields: z.array(z.string()).optional(),
   /** Comes with SLOT_TAKEN: the next free times at the same branch, of the same type. */
   nextSlots: z.array(slotSchema).optional(),
+  // Come with BOOKING_LIMIT_REACHED and DOCTOR_DAY_LIMIT_REACHED.
+  ...limitReachedSchema.partial().shape,
 });
 
 export type PolicyVersions = z.infer<typeof policyVersionsSchema>;

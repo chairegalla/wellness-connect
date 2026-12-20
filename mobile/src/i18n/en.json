@@ -127,7 +127,8 @@
     "APPOINTMENT_NOT_FOUND": "We could not find this appointment. It may have changed: look in your list of appointments.",
     "APPOINTMENT_NOT_CHANGEABLE": "This appointment can no longer be changed in the app. Please call the branch.",
     "TOO_LATE_TO_CHANGE": "Less than 2 hours are left, so you can no longer change this appointment in the app. Please call the branch.",
-    "FEE_DIFFERS": "You have already paid, and the fee at this branch is different. Choose a time at the same branch, or cancel for a full refund and book again."
+    "FEE_DIFFERS": "You have already paid, and the fee at this branch is different. Choose a time at the same branch, or cancel for a full refund and book again.",
+    "APPOINTMENT_CHANGED": "The hospital has changed this appointment again. Please check the new time."
   },
   "lock": {
     "title": "Welcome back",
@@ -444,7 +445,19 @@
     "cancel": "Cancel appointment",
     "cancelWarning": "This frees your time for someone else. Anything you paid online is refunded in full.",
     "cancelConfirm": "Yes, cancel it",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "inQueue": "Checked in · number {{number}} in the queue",
+    "cancelledByHospital": "Cancelled by the hospital",
+    "needsAnswer": "New time: please accept or cancel",
+    "movedBy": {
+      "doctor-unavailable": "The doctor is not available at your original time, so the hospital has moved this appointment. Please accept the new time, or cancel with a full refund.",
+      "branch-closed": "The branch is closed at your original time, so the hospital has moved this appointment. Please accept the new time, or cancel with a full refund.",
+      "other": "The hospital has moved this appointment. Please accept the new time, or cancel with a full refund."
+    },
+    "accept": "Accept the new time",
+    "otherTimes": "Other times",
+    "noOtherTimes": "There are no free times with this doctor or the same specialty in the next 14 days. Please call the branch.",
+    "bookAgain": "Book again"
   },
   "booking": {
     "title": "Choose a time",
@@ -458,6 +471,13 @@
     "nextTimes": "Next free times",
     "videoSoon": "Video consultations are paid online, which is not ready in the app yet. Please choose an in-person time, or call the branch.",
     "confirm": "Confirm booking",
-    "confirmMove": "Move my appointment"
+    "confirmMove": "Move my appointment",
+    "limit_one": "You can have {{count}} upcoming appointment at a time. Cancel it to book another.",
+    "limit_other": "You can have {{count}} upcoming appointments at a time. Cancel one to book another.",
+    "dayLimit_one": "You can have {{count}} appointment with the same doctor on one day.",
+    "dayLimit_other": "You can have {{count}} appointments with the same doctor on one day.",
+    "heldSlot": "A time that is still waiting for your payment counts too. It is freed after 10 minutes.",
+    "changeThatOne": "Change the time of that appointment",
+    "otherTime": "Choose another time"
   }
 }
