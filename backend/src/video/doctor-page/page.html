@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Video consultation · Wellness Connect</title>
+    <link rel="stylesheet" href="/doctor-visit/page.css" />
+    <script src="/doctor-visit/page.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <p>Wellness Connect</p>
+      <h1>Video consultation</h1>
+    </header>
+    <main>
+      <noscript><p class="message bad">This page needs JavaScript.</p></noscript>
+      <p id="message" class="message" role="status" hidden></p>
+      <button id="retry" type="button" hidden>Try again</button>
+
+      <div id="visit" hidden>
+        <section aria-labelledby="patient-title">
+          <h2 id="patient-title">Patient</h2>
+          <dl>
+            <div>
+              <dt>Name</dt>
+              <dd id="patient-name"></dd>
+            </div>
+            <div>
+              <dt>Age and gender</dt>
+              <dd id="patient-age"></dd>
+            </div>
+            <div>
+              <dt>Hospital ID</dt>
+              <dd id="patient-id"></dd>
+            </div>
+            <div id="holder" hidden>
+              <dt>With the patient</dt>
+              <dd id="holder-name"></dd>
+            </div>
+            <div>
+              <dt>Appointment</dt>
+              <dd id="starts-at"></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="call-title">
+          <h2 id="call-title">1. Call</h2>
+          <p id="call-text"></p>
+          <button id="join" type="button" class="main">Open the call</button>
+          <p id="call-link-text" hidden>
+            Your browser did not open the call.
+            <a id="call-link" target="_blank" rel="noopener noreferrer">Open it here</a>
+          </p>
+        </section>
+
+        <section id="identity" aria-labelledby="identity-title">
+          <h2 id="identity-title">2. Identity</h2>
+          <p id="identity-text"></p>
+          <button id="confirm" type="button">This is the patient</button>
+        </section>
+
+        <section id="outcome" aria-labelledby="outcome-title">
+          <h2 id="outcome-title">3. Notes and prescription</h2>
+          <form id="form" autocomplete="off">
+            <label for="summary">Notes for the patient</label>
+            <p class="hint" id="summary-hint">The patient reads this text in the app.</p>
+            <textarea
+              id="summary"
+              rows="6"
+              maxlength="5000"
+              required
+              aria-describedby="summary-hint"
+            ></textarea>
+            <fieldset id="prescription">
+              <legend>E-prescription</legend>
+              <p class="hint" id="prescription-hint"></p>
+              <div id="medicines"></div>
+              <button id="add" type="button">Add a medicine</button>
+            </fieldset>
+            <button type="submit" class="main">Check before saving</button>
+          </form>
+
+          <div id="review" hidden>
+            <h3 id="review-title" tabindex="-1">Is everything right?</h3>
+            <p>Saving ends the call for both of you, and cannot be undone.</p>
+            <h4>Notes for the patient</h4>
+            <p id="review-summary" class="text"></p>
+            <h4>E-prescription</h4>
+            <ol id="review-medicines"></ol>
+            <p id="review-none">No medicines</p>
+            <div class="buttons">
+              <button id="save" type="button" class="main">Save and end the consultation</button>
+              <button id="change" type="button">Change something</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <template id="medicine">
+      <div class="medicine" role="group">
+        <label class="wide">
+          Medicine and strength
+          <input name="medicineName" maxlength="200" required />
+        </label>
+        <label class="wide">
+          Active ingredients, with commas (the app checks them against allergies)
+          <input name="ingredients" maxlength="2000" />
+        </label>
+        <label>
+          Dose
+          <input name="dose" maxlength="100" placeholder="1 tablet" required />
+        </label>
+        <label>
+          How often
+          <input name="frequency" maxlength="100" placeholder="Twice a day" required />
+        </label>
+        <label>
+          For how many days
+          <input name="durationDays" type="number" min="1" max="365" step="1" />
+        </label>
+        <fieldset class="wide">
+          <legend>When</legend>
+          <label class="choice"
+            ><input type="checkbox" name="timing" value="morning" />Morning</label
+          >
+          <label class="choice">
+            <input type="checkbox" name="timing" value="afternoon" />Afternoon
+          </label>
+          <label class="choice"
+            ><input type="checkbox" name="timing" value="evening" />Evening</label
+          >
+          <label class="choice"><input type="checkbox" name="timing" value="night" />Night</label>
+        </fieldset>
+        <label class="wide">
+          Instructions
+          <input name="instructions" maxlength="500" placeholder="After food" />
+        </label>
+        <label class="choice wide">
+          <input type="checkbox" name="refillable" />The patient may order it again
+        </label>
+        <button type="button" class="remove">Remove this medicine</button>
+      </div>
+    </template>
+  </body>
+</html>

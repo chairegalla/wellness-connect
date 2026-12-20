@@ -28,7 +28,7 @@ export interface DoctorVisit {
   startsAt: string;
   opensAt: string;
   closesAt: string;
-  state: 'early' | 'open' | 'missed' | 'over';
+  state: 'early' | 'open' | 'missed' | 'cancelled' | 'over';
   patient: { name: string; age: number; gender: 'female' | 'male' | 'other'; hospitalId: string };
   /** Who is present for a family member. Null when it is the patient, or nobody has joined yet. */
   accountHolder: { name: string; relationship: string } | null;
@@ -213,6 +213,8 @@ export class DoctorVisitsService {
     const now = new Date();
     let state: DoctorVisit['state'] = now < opensAt ? 'early' : 'open';
     if (!isLive(appointment.status) || visit.outcomeSavedAt || closesAt < now) state = 'over';
+    // Nobody can write notes for these two.
+    if (['cancelled', 'no-show'].includes(appointment.status)) state = 'cancelled';
     if (visit.doctorMissedAt) state = 'missed';
     return {
       startsAt: visit.startsAt.toISOString(),

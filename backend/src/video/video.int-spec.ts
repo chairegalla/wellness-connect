@@ -33,6 +33,7 @@ import {
 } from '../integrations/ports/scheduling.port.js';
 import { VideoProvider } from '../integrations/ports/video.port.js';
 import { RecordsModule } from '../records/records.module.js';
+import { openDoctorPage } from '../testing/browser-page.js';
 import { TestApi } from '../testing/test-api.js';
 import { VideoModule } from './video.module.js';
 import { VisitFollowService } from './visit-follow.service.js';
@@ -848,5 +849,166 @@ describe('video visits', () => {
       await expect(doctorSees(appointmentId)).resolves.toMatchObject({ state: 'early' });
     }
     await expect(prisma.videoVisit.count({ where: { closedAt: null } })).resolves.toBe(2);
+  });
+
+  describe('the page of the doctor', () => {
+    const pages: Awaited<ReturnType<typeof openDoctorPage>>[] = [];
+    afterEach(() => pages.splice(0).forEach((page) => page.close()));
+
+    async function openPage(id: string) {
+      if (!doctorLinks.has(id)) await follower.follow(await rowOf(id));
+      const page = await openDoctorPage(api.app, `#${doctorLinks.get(id)!.split('#')[1]}`);
+      pages.push(page);
+      await page.until(() => expect(page.text('patient-name')).toBe('Asha Kumari'));
+      return page;
+    }
+
+    it('may load nothing from elsewhere, and never leaks the key', async () => {
+      const page = await openPage(await addVisit(0));
+
+      const policy = page.headers.get('content-security-policy');
+      expect(policy).toContain("default-src 'none'");
+      expect(policy).toContain("frame-ancestors 'none'");
+      expect(policy).not.toContain('unsafe');
+      expect(page.headers.get('referrer-policy')).toBe('no-referrer');
+      expect(page.headers.get('cache-control')).toBe('no-store');
+      // Also not in the address bar, and with it the history.
+      expect(page.window.location.hash).toBe('');
+      expect(page.requests).toHaveLength(1);
+      expect(page.requests[0]).toMatch(/^GET \/v1\/doctor-visits\/[\da-f-]{36}$/);
+      const { port } = page.window.location;
+      for (const [file, type] of [
+        ['page.js', 'text/javascript'],
+        ['page.css', 'text/css'],
+      ]) {
+        const answer = await fetch(`http://localhost:${port}/doctor-visit/${file}`);
+        expect([answer.status, answer.headers.get('content-type')]).toEqual([
+          200,
+          `${type}; charset=utf-8`,
+        ]);
+      }
+    });
+
+    it('leads the doctor from the call to the saved prescription', async () => {
+      const id = await addVisit(0);
+      const page = await openPage(id);
+      expect(page.text('patient-id')).toBe(asha.hisPatientId);
+      expect(page.get('prescription').disabled).toBe(true);
+
+      page.press('join');
+      await page.until(() => expect(page.callTab.location.replace).toHaveBeenCalled());
+      expect(page.callTab.opener).toBeNull();
+      // The patient is not there yet.
+      page.press('confirm');
+      await page.until(() =>
+        expect(page.text('message')).toMatch(/you and the patient have joined/),
+      );
+      expect(page.get('prescription').disabled).toBe(true);
+
+      await joinCall(id);
+      page.press('confirm');
+      await page.until(() => expect(page.get('prescription').disabled).toBe(false));
+
+      // Spaces are no notes.
+      page.fill(page.get('summary'), '   ');
+      page.submit();
+      expect(page.isShown('review')).toBe(false);
+      page.fill(page.get('summary'), 'Rest <b>for</b> two days.');
+      page.press('add');
+      const medicine = page.get('medicines').firstElementChild!;
+      const field = (name: string) => medicine.querySelector<HTMLInputElement>(`[name=${name}]`)!;
+      page.submit();
+      expect(page.isShown('review')).toBe(false);
+      page.fill(field('medicineName'), 'Paracetamol 650 mg');
+      page.fill(field('ingredients'), 'Paracetamol, ');
+      page.fill(field('dose'), '1 tablet');
+      page.fill(field('frequency'), 'Twice a day');
+      page.fill(field('durationDays'), '3');
+      field('timing').checked = true;
+      page.submit();
+
+      expect(page.text('review-summary')).toBe('Rest <b>for</b> two days.');
+      expect(page.text('review-medicines')).toBe(
+        'Paracetamol 650 mg · 1 tablet · Twice a day · morning · for 3 days · contains Paracetamol',
+      );
+      expect(statusOf(id)).toBe('booked');
+      const save = vi.spyOn(api.app.get(RecordsPort), 'saveConsultation');
+      page.press('save');
+      await page.until(() => expect(page.text('message')).toMatch(/^Saved/));
+
+      expect(save.mock.calls[0]![0].medicines).toMatchObject([
+        { ingredients: ['Paracetamol'], timing: ['morning'], refillable: false },
+      ]);
+      expect(page.isShown('outcome')).toBe(false);
+      expect(page.get('summary').value).toBe('');
+      const { visitId, prescriptionId } = await read(id);
+      const visit = await call('get', `visits/${visitId}`).expect(200);
+      expect(visit.body.summary).toBe('Rest <b>for</b> two days.');
+      const prescription = await call('get', `prescriptions/${prescriptionId}`).expect(200);
+      expect(prescription.body.items).toMatchObject([
+        { medicineName: 'Paracetamol 650 mg', dose: '1 tablet', durationDays: 3 },
+      ]);
+    });
+
+    it('keeps what was written when saving fails, and can repeat it', async () => {
+      const id = await startCall();
+      const page = await openPage(id);
+      vi.spyOn(scheduling, 'completeAppointment').mockRejectedValueOnce(
+        new PortError('UNAVAILABLE', 'No answer'),
+      );
+      page.fill(page.get('summary'), 'Rest.');
+      page.submit();
+      page.press('save');
+      await page.until(() => expect(page.text('message')).toMatch(/try again/));
+      expect(page.text('review-summary')).toBe('Rest.');
+
+      page.press('save');
+      await page.until(() => expect(page.text('message')).toMatch(/^Saved/));
+      await expect(read(id)).resolves.toMatchObject({ state: 'over', prescriptionId: null });
+    });
+
+    it('says who is there for a family member', async () => {
+      const { profileId, accountId } = asha;
+      const holder = { accountId: ravi.accountId, profileId, relationship: 'SPOUSE' as const };
+      await prisma.profileLink.create({ data: holder });
+      const id = await startCall();
+      await prisma.videoVisit.updateMany({
+        where: { appointmentId: id, joinedAccountId: accountId },
+        data: { joinedAccountId: ravi.accountId },
+      });
+      const page = await openPage(id);
+      expect(page.text('holder-name')).toMatch(/, for their spouse$/);
+    });
+
+    it('does not open the call too early, nor offers notes for one that was cancelled', async () => {
+      const early = await openPage(await addVisit(DAY_MS));
+      expect(early.text('call-text')).toMatch(/^You can open the call from/);
+      expect(early.get('join').disabled).toBe(true);
+      expect(early.isShown('outcome')).toBe(false);
+
+      const id = await addVisit(0);
+      await follower.follow(await rowOf(id));
+      hisAppointments.set(id, { ...hisAppointments.get(id)!, status: 'cancelled' });
+      const cancelled = await openPage(id);
+      expect(cancelled.text('call-text')).toMatch(/was cancelled/);
+      expect([cancelled.isShown('join'), cancelled.isShown('outcome')]).toEqual([false, false]);
+    });
+
+    it('still takes the notes after the call', async () => {
+      const id = await startCall();
+      await passTo(id, -60 * MINUTE);
+      const page = await openPage(id);
+      expect([page.isShown('join'), page.isShown('outcome')]).toEqual([false, true]);
+    });
+
+    it.each(['', '#nonsense', `#${randomUUID()}.wrong`])(
+      'shows nothing with the link %j',
+      async (hash) => {
+        const page = await openDoctorPage(api.app, hash);
+        pages.push(page);
+        await page.until(() => expect(page.text('message')).toMatch(/^This link does not work/));
+        expect([page.isShown('visit'), page.isShown('retry')]).toEqual([false, false]);
+      },
+    );
   });
 });

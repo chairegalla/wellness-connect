@@ -26,6 +26,8 @@ docker run -d --name "$name-api" --network "$name" --env-file backend/.env.examp
 for _ in $(seq 60); do
   if docker exec "$name-api" wget -qO- http://127.0.0.1:3000/health; then
     echo
+    # Its files are not compiled, so they could be missing from the image.
+    docker exec "$name-api" wget -qO- http://127.0.0.1:3000/doctor-visit/page.js >/dev/null
     docker stop -t 20 "$name-api" >/dev/null
     code=$(docker inspect -f '{{.State.ExitCode}}' "$name-api")
     # 137 means that it did not stop by itself and was killed.
