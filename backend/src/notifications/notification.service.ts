@@ -5,6 +5,8 @@ import { PushSender } from '../integrations/ports/push.port.js';
 
 export interface NewNotification {
   accountId: string;
+  /** The person it is about: the app switches to them when it is opened. */
+  profileId?: string;
   category: NotificationCategory;
   /** Shown on locked phones: never health information. */
   title: string;
@@ -32,11 +34,12 @@ export class NotificationService {
   }
 
   /** Sends a push. The inbox already has the message, so a failure is logged and not repeated. */
-  async sendPush({ accountId, title, body, deepLink }: NewNotification): Promise<void> {
+  async sendPush(notification: NewNotification): Promise<void> {
+    const { accountId, profileId, title, body, deepLink } = notification;
     try {
       const devices = await this.prisma.deviceToken.findMany({ where: { accountId } });
       if (devices.length === 0) return;
-      const data = deepLink ? { deepLink } : undefined;
+      const data = deepLink ? { deepLink, ...(profileId && { profileId }) } : undefined;
       const results = await this.push.send(
         devices.map(({ token: deviceToken }) => ({ deviceToken, title, body, data })),
       );

@@ -60,6 +60,21 @@ export class RefundService {
     });
   }
 
+  /** The batches with this prefix that were prepared before then and never sent. */
+  async unsentBatches(prefix: string, before: Date): Promise<string[]> {
+    const refunds = await this.prisma.refund.findMany({
+      where: {
+        idempotencyKey: { startsWith: prefix },
+        status: 'INITIATED',
+        gatewayRefundId: null,
+        createdAt: { lt: before },
+      },
+    });
+    // The rest of the key is the payment's ID.
+    const batches = refunds.map(({ idempotencyKey: key }) => key.slice(0, key.lastIndexOf(':')));
+    return [...new Set(batches)];
+  }
+
   /** Asks the gateway for every prepared refund, and returns the totals of the whole batch. */
   async send(batch: string): Promise<{ startedPaise: number; failedPaise: number }> {
     const prepared = await this.prisma.refund.findMany({

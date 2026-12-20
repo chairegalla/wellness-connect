@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { branchSchema } from './branches';
 import { consultationModeSchema, slotSchema, type ConsultationMode } from './doctors';
 
-const appointmentSchema = z.object({
+export const appointmentSchema = z.object({
   /** The booking ID shown to the patient. */
   appointmentId: z.string(),
   status: z.enum(['confirmed', 'checked-in', 'completed', 'cancelled', 'no-show']),
@@ -14,6 +14,10 @@ const appointmentSchema = z.object({
   /** Null when the branch is no longer listed. */
   branch: branchSchema
     .pick({ branchId: true, name: true, city: true, address: true, phone: true })
+    .nullable(),
+  /** What is being paid back for a cancelled appointment. Null when nothing is. */
+  refund: z
+    .object({ amountPaise: z.number(), status: z.enum(['started', 'processed', 'failed']) })
     .nullable(),
 });
 
@@ -50,6 +54,15 @@ export interface NewBooking {
   mode: ConsultationMode;
   slotId: string;
 }
+
+/**
+ * Body of POST /v1/appointments/:appointmentId/reschedule. The doctor and the consultation type
+ * stay the same. This and .../cancel, which has no body, answer with the `Appointment`.
+ */
+export type Reschedule = Pick<NewBooking, 'branchId' | 'slotId'>;
+
+/** Comes with the error TOO_LATE_TO_CHANGE, less than 2 hours before the start. */
+export const tooLateSchema = z.object({ branchPhone: z.string().nullable() });
 
 export type Appointment = z.infer<typeof appointmentSchema>;
 export type AppointmentList = z.infer<typeof appointmentListSchema>;

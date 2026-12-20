@@ -84,11 +84,15 @@ The system SHALL notify the patient by push notification and SMS when the hospit
 - **THEN** the patient is notified of the new time and can accept it, or cancel with a full refund regardless of the 2-hour cutoff
 
 ### Requirement: Reschedule appointment
-The system SHALL let a patient reschedule a confirmed appointment to another available slot with the same doctor up to 2 hours before the appointment.
+The system SHALL let a patient reschedule a confirmed appointment to another available slot with the same doctor up to 2 hours before the appointment. The consultation type SHALL stay the same. A prepaid appointment SHALL NOT move to a branch where the fee is different.
 
 #### Scenario: Reschedule in time
 - **WHEN** a patient picks a new slot more than 2 hours before the original appointment
 - **THEN** the system moves the booking and releases the original slot
+
+#### Scenario: Prepaid, other fee at the new branch
+- **WHEN** a patient tries to move a prepaid appointment to a branch where the doctor's fee is different
+- **THEN** the system keeps the appointment as it is and tells the patient to cancel it, with a full refund, and book again
 
 #### Scenario: Too late to reschedule
 - **WHEN** a patient tries to reschedule less than 2 hours before the appointment

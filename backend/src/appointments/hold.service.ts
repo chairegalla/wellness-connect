@@ -7,6 +7,7 @@ import type { AppointmentHold } from '../generated/prisma/client.js';
 import { PortError } from '../integrations/ports/common.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { RefundService } from '../payments/refund.service.js';
+import { ReminderService } from './reminder.service.js';
 
 export const HOLD_QUEUE = 'appointment-holds';
 const HOLD_MS = 10 * 60_000;
@@ -37,6 +38,7 @@ export class HoldService {
     private readonly audit: AuditService,
     private readonly scheduling: SchedulingPort,
     private readonly refunds: RefundService,
+    private readonly reminders: ReminderService,
   ) {}
 
   /** Reserves the slot for 10 minutes. Returns null if someone else has it. */
@@ -81,6 +83,7 @@ export class HoldService {
         data: { appointmentId },
       });
       if (count === 0) return;
+      await this.reminders.plan(profileId, appointment, tx);
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },

@@ -64,27 +64,28 @@ enum Gender {
 
 /// A person receiving care. One row per hospital patient, shared by every account linked to them.
 model Profile {
-  id                           String           @id @default(uuid(7)) @db.Uuid
+  id                           String                @id @default(uuid(7)) @db.Uuid
   /// The hospital's patient ID (MRN).
-  hisPatientId                 String           @unique @map("his_patient_id")
-  fullName                     String           @map("full_name")
-  dateOfBirth                  DateTime         @map("date_of_birth") @db.Date
+  hisPatientId                 String                @unique @map("his_patient_id")
+  fullName                     String                @map("full_name")
+  dateOfBirth                  DateTime              @map("date_of_birth") @db.Date
   gender                       Gender
   /// The person's own number. Null for a dependent without one.
-  mobile                       String?          @db.VarChar(16)
-  email                        String?          @db.VarChar(254)
+  mobile                       String?               @db.VarChar(16)
+  email                        String?               @db.VarChar(254)
   address                      String?
-  bloodGroup                   String?          @map("blood_group") @db.VarChar(3)
-  allergies                    String[]         @default([])
-  emergencyContactName         String?          @map("emergency_contact_name")
-  emergencyContactMobile       String?          @map("emergency_contact_mobile") @db.VarChar(16)
-  emergencyContactRelationship String?          @map("emergency_contact_relationship")
-  createdAt                    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bloodGroup                   String?               @map("blood_group") @db.VarChar(3)
+  allergies                    String[]              @default([])
+  emergencyContactName         String?               @map("emergency_contact_name")
+  emergencyContactMobile       String?               @map("emergency_contact_mobile") @db.VarChar(16)
+  emergencyContactRelationship String?               @map("emergency_contact_relationship")
+  createdAt                    DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                    DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   links                        ProfileLink[]
   consents                     Consent[]
   medications                  Medication[]
   appointmentHolds             AppointmentHold[]
+  appointmentReminders         AppointmentReminder[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -347,6 +348,29 @@ model AppointmentHold {
   @@index([profileId, slotId])
   @@index([status, expiresAt])
   @@map("appointment_holds")
+}
+
+enum ReminderKind {
+  DAY_BEFORE
+  TWO_HOURS_BEFORE
+
+  @@map("reminder_kind")
+}
+
+/// A reminder still to be sent. The row is deleted when it is sent or no longer needed.
+model AppointmentReminder {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  /// The HIS appointment.
+  appointmentId String       @map("appointment_id")
+  profileId     String       @map("profile_id") @db.Uuid
+  kind          ReminderKind
+  dueAt         DateTime     @map("due_at") @db.Timestamptz(3)
+  profile       Profile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, kind])
+  @@index([profileId])
+  @@index([dueAt])
+  @@map("appointment_reminders")
 }
 
 // ---------------------------------------------------------------- Payment ledger
