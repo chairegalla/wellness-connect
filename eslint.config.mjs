@@ -101,6 +101,21 @@ export default tseslint.config(
     },
   },
   {
+    // A script for the browser, which is not compiled.
+    files: ['backend/src/video/doctor-page/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: Object.fromEntries(
+        (
+          'AbortSignal clearTimeout document fetch history location sessionStorage setTimeout URL ' +
+          'window'
+        )
+          .split(' ')
+          .map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+  {
     files: ['mobile/src/**/*.tsx'],
     ignores: ['**/*.test.tsx'],
     rules: { 'no-restricted-syntax': ['error', ...ACCESSIBILITY] },

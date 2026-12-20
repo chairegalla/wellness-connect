@@ -100,7 +100,8 @@ export const doctorVisitSchema = z.object({
   startsAt: isoTime,
   opensAt: isoTime,
   closesAt: isoTime,
-  state: z.enum(['early', 'open', 'missed', 'over']),
+  /** `cancelled`: also when the patient did not come. `over`: notes may still be missing. */
+  state: z.enum(['early', 'open', 'missed', 'cancelled', 'over']),
   patient: z.object({
     name: z.string(),
     age: z.number(),

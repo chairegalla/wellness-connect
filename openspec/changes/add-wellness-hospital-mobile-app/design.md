@@ -17,7 +17,7 @@ Wellness Hospitals is based in Hyderabad. Its website lists 7 hospitals, all in 
 **Non-Goals:**
 - Offline editing or sync. The app is online-first; only dose reminders and the last-viewed screens work offline.
 - A multi-tenant setup for other hospital groups.
-- The doctor-facing app. Doctors join video calls through a web link served by the video provider.
+- The doctor-facing app. Doctors get a link to one small web page of the backend for each video consultation (decision 7); the call itself opens in the web client of the video provider.
 
 ## Decisions
 
@@ -53,6 +53,8 @@ Hosted checkout with a gateway that supports UPI, cards, net banking and wallets
 
 ### 7. Video consultations
 A managed WebRTC provider SDK behind `VideoProvider`. The candidates are Daily, Twilio Video, Vonage and Agora; Daily is the default for its HIPAA BAA and its Expo-compatible React Native SDK. The backend mints room tokens for a single room, valid only inside the join window. Recording is turned off at the room level.
+
+The page for the doctor (`backend/src/video/doctor-page/`) is plain HTML, CSS and JavaScript without a build step, served by the API itself. So it needs no hosting of its own and no CORS, and a strict content security policy lets it load nothing from elsewhere. The key of the link is behind a `#`, so it is in no request address or log.
 
 ### 8. Notifications
 Remote push goes through Expo Notifications, which uses FCM and APNs. It covers appointment reminders, report-ready alerts, order and claim updates and refund updates. Dose reminders are **local scheduled notifications**, so they work offline, and they are rescheduled whenever the medication list changes. Push payloads never carry PHI such as result values or diagnoses.

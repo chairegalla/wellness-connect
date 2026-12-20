@@ -34,7 +34,7 @@ const DEPOSIT = 'DEP-6001';
 
 /** Routes that are not about one profile, so they do not need the `X-Profile-Id` header. */
 const WITHOUT_PROFILE =
-  /^\/(health|v1\/(app-config|auth|account|branches|doctors|family|notification|problem-reports|payments\/webhook|mock-|doctor-visits))/;
+  /^\/(health|doctor-visit|v1\/(app-config|auth|account|branches|doctors|family|notification|problem-reports|payments\/webhook|mock-|doctor-visits))/;
 /** Their IDs are not of a patient's record, or a secret key protects them. */
 const NOT_A_RECORD = /^\/v1\/(doctors|mock-files|mock-checkout|doctor-visits)\//;
 
