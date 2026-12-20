@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from './app-config/app-config.module.js';
 import { AppointmentsModule } from './appointments/appointments.module.js';
+import { AuditArchiveModule } from './audit-archive/audit-archive.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BranchesModule } from './branches/branches.module.js';
@@ -19,6 +20,7 @@ import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { RecordsModule } from './records/records.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { RetentionModule } from './retention/retention.module.js';
 import { SupportModule } from './support/support.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 import { VideoModule } from './video/video.module.js';
@@ -48,6 +50,8 @@ import { VideoModule } from './video/video.module.js';
     PharmacyModule,
     VideoModule,
     SupportModule,
+    RetentionModule,
+    AuditArchiveModule,
   ],
 })
 export class AppModule {}
