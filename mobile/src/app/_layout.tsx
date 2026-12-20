@@ -195,6 +195,10 @@ export default function RootLayout() {
                   options={{ headerShown: true, title: t('headers.adultConsent') }}
                 />
                 <Stack.Screen
+                  name="devices"
+                  options={{ headerShown: true, title: t('devices.title') }}
+                />
+                <Stack.Screen
                   name="data-access"
                   options={{ headerShown: true, title: t('dataAccess.title') }}
                 />

@@ -1,13 +1,19 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { DeniedAccessInterceptor } from './denied-access.interceptor.js';
 import { DeniedAccessService } from './denied-access.service.js';
+import { DevicesController } from './devices.controller.js';
+import { DevicesService } from './devices.service.js';
 import { HospitalRecordService } from './hospital-record.service.js';
 import { OtpController } from './otp.controller.js';
 import { OtpService } from './otp.service.js';
+import { SessionAlertProcessor } from './session-alert.processor.js';
+import { SESSION_ALERT_QUEUE, SessionAlertService } from './session-alert.service.js';
 import { SessionService } from './session.service.js';
 
 /**
@@ -15,10 +21,14 @@ import { SessionService } from './session.service.js';
  * signed-in patient unless it is marked `@Public()`.
  */
 @Module({
-  controllers: [OtpController, AuthController],
+  imports: [NotificationsModule, BullModule.registerQueue({ name: SESSION_ALERT_QUEUE })],
+  controllers: [OtpController, AuthController, DevicesController],
   providers: [
     OtpService,
     SessionService,
+    SessionAlertService,
+    SessionAlertProcessor,
+    DevicesService,
     AccountService,
     HospitalRecordService,
     DeniedAccessService,

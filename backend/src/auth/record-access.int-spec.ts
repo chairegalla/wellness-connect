@@ -205,6 +205,7 @@ describe('asking for what belongs to someone else', () => {
       },
       201,
     );
+    const phone = await prisma.session.findFirstOrThrow({ where: { accountId } });
     const { export: copy } = await mine('/v1/account/export', {}, 202);
 
     const APPOINTMENT = { id: 'AP-7001', code: 'APPOINTMENT_NOT_FOUND' };
@@ -274,6 +275,7 @@ describe('asking for what belongs to someone else', () => {
       'post /v1/family/:profileId/adult-consent': { ...MEMBER, body: code },
       'delete /v1/family/:profileId': MEMBER,
       'delete /v1/family/access/:id': { id: access.id, code: 'ACCESS_NOT_FOUND' },
+      'delete /v1/account/devices/:id': { id: phone.id, code: 'DEVICE_NOT_FOUND' },
       'post /v1/account/consents/:id/withdraw': { id: consent.id, code: 'CONSENT_NOT_FOUND' },
       'post /v1/account/export/:id/request-code': EXPORT,
       'post /v1/account/export/:id/download': { ...EXPORT, body: code },

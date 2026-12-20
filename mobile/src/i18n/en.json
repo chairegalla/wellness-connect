@@ -176,7 +176,8 @@
     "VISIT_NOT_FOUND": "We could not find this video consultation.",
     "JOIN_TOO_EARLY": "It is too early to join this video consultation.",
     "VISIT_OVER": "This video consultation is over.",
-    "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back."
+    "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back.",
+    "DEVICE_NOT_FOUND": "This device is no longer signed in."
   },
   "lock": {
     "title": "Welcome back",
@@ -1222,5 +1223,18 @@
     "agreed": "You have agreed to this video consultation.",
     "update": "Please update the app to read the latest consent text.",
     "notYet": "Video calls cannot be opened in this version of the app. Please update the app, or call the branch."
+  },
+  "devices": {
+    "title": "Signed-in devices",
+    "intro": "These devices are signed in to your account.",
+    "near": "Near {{location}}",
+    "signedIn": "Signed in on {{time}}",
+    "lastActive": "Last used on {{time}}",
+    "current": "This is the device you are using now.",
+    "signOut": "Sign out {{model}}",
+    "warning": "{{model}} is signed out at once. To use it again, someone needs a new code sent to your mobile number.",
+    "confirm": "Yes, sign it out",
+    "keep": "Keep it signed in",
+    "note": "We send you an SMS when your account is used on a new device."
   }
 }

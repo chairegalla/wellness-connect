@@ -45,6 +45,8 @@ When the API answers 401, the app exchanges the refresh token and repeats the re
 
 On the phone the tokens are kept in the encrypted storage of the operating system. Patient data is only kept in memory. All of it is cleared when the session ends.
 
+**Signed-in devices.** `GET /v1/account/devices` lists them, and `DELETE /v1/account/devices/:id` signs one out at once and stops its push messages. The patient gets an SMS, a push and an inbox entry when the account is used on a device for the first time, and when a stolen refresh token ended every session. A failed SMS is sent again. A reinstalled app counts as a new device. The location of a device is empty until a service that finds places by network address is chosen: `sessions.location` is ready for it.
+
 ## The app lock
 
 Every new session starts with choosing a 4-digit PIN. Fingerprint or face unlock is optional, and the PIN keeps working beside it.
