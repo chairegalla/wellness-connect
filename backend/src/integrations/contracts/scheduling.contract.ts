@@ -144,6 +144,15 @@ export function describeSchedulingContract(
       await expectPortError(ctx.adapter.confirmHold(hold.holdId), 'CONFLICT');
     });
 
+    it('gives the same booking when a hold is confirmed again, and keeps it on release', async () => {
+      const hold = await ctx.adapter.holdSlot(freeSlot(0).slotId, ctx.patientId);
+      const booked = await ctx.adapter.confirmHold(hold.holdId);
+
+      await expect(ctx.adapter.confirmHold(hold.holdId)).resolves.toEqual(booked);
+      await ctx.adapter.releaseHold(hold.holdId);
+      await expect(ctx.adapter.getAppointment(booked.appointmentId)).resolves.toEqual(booked);
+    });
+
     it('reschedules an appointment to another free slot', async () => {
       const booked = await book(freeSlot(0));
       const target = freeSlot(1);

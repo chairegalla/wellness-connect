@@ -17,6 +17,17 @@ The system SHALL let patients search doctors by name, specialty or symptom keywo
 - **WHEN** a search matches no doctors
 - **THEN** the system says there were no matches and suggests related specialties
 
+### Requirement: Emergency symptoms in search
+The system SHALL show the emergency call action above the search results, with advice not to wait for an appointment, when the searched text contains a symptom that can be an emergency, such as "chest pain" or "stroke". It SHALL work without a connection to the backend. The results SHALL still be shown.
+
+#### Scenario: Search for an emergency symptom
+- **WHEN** a patient types "chest pain" in the doctor search
+- **THEN** the emergency call action appears above the results, and the matching doctors are still listed
+
+#### Scenario: Search for an ordinary symptom
+- **WHEN** a patient searches for "back pain"
+- **THEN** no emergency call action is added to the search
+
 ### Requirement: Search filters
 The system SHALL let patients filter doctor results by branch, specialty, consultation type (in-person or video), language spoken, gender and fee range.
 

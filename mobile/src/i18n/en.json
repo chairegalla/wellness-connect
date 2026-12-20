@@ -24,7 +24,8 @@
     "call": "Emergency call",
     "hint": "Opens the phone dialer",
     "failedTitle": "Could not open the phone app",
-    "failedBody": "Call {{phone}} for an emergency or an ambulance."
+    "failedBody": "Call {{phone}} for an emergency or an ambulance.",
+    "searchWarning": "This can be an emergency. If it is happening now, call for help. Do not wait for an appointment."
   },
   "signIn": {
     "title": "Your care, across every branch",

@@ -9,6 +9,7 @@ import {
   type Slot,
 } from '../integrations/ports/scheduling.port.js';
 import { relatedSpecialties, specialtiesForTerms, wordsOf } from './doctor-terms.js';
+import { slotWindow } from './slot-window.js';
 
 export interface DoctorFilters {
   branchId?: string;
@@ -48,10 +49,7 @@ interface Match {
   fees: DoctorFee[];
 }
 
-const SLOT_DAYS = 14;
 const MAX_SUGGESTIONS = 3;
-const DAY_MS = 24 * 60 * 60_000;
-const IST_OFFSET_MS = 330 * 60_000;
 
 /** Doctors with their fees and free times. The hospital system owns all of it; nothing is kept. */
 @Injectable()
@@ -178,16 +176,6 @@ function suggest(
 
 function branchesOf(branchIds: string[], branches: Branch[]): Branch[] {
   return branchIds.flatMap((id) => branches.find((branch) => branch.branchId === id) ?? []);
-}
-
-/** From now until the end of the 14th day after today, in India. */
-function slotWindow(): { from: string; to: string } {
-  const now = Date.now();
-  const today = Math.floor((now + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
-  return {
-    from: new Date(now).toISOString(),
-    to: new Date(today + (SLOT_DAYS + 1) * DAY_MS).toISOString(),
-  };
 }
 
 function uniqueSorted(values: string[]): string[] {

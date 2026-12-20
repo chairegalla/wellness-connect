@@ -4,14 +4,17 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EmergencyCallButton } from '@/components/EmergencyCallButton';
 import { QueryStatus } from '@/components/QueryStatus';
 import { Button } from '@/components/ui/Button';
+import { Notice } from '@/components/ui/Notice';
 import { Body } from '@/components/ui/Screen';
 import { TextField } from '@/components/ui/TextField';
 import { useBranches } from '@/features/auth/authApi';
 import { DoctorRow } from '@/features/doctors/DoctorRow';
 import { FilterSheet } from '@/features/doctors/FilterSheet';
 import { useDoctorSearch } from '@/features/doctors/doctorsApi';
+import { mayBeEmergency } from '@/features/doctors/emergencyTerms';
 import { describeFilters, type Filters } from '@/features/doctors/filters';
 import { colors } from '@/lib/theme';
 import { useDebounced } from '@/lib/useDebounced';
@@ -61,6 +64,12 @@ export default function FindDoctorScreen() {
               autoCorrect={false}
               returnKeyType="search"
             />
+            {mayBeEmergency(text) ? (
+              <>
+                <Notice tone="danger" text={t('emergency.searchWarning')} />
+                <EmergencyCallButton />
+              </>
+            ) : null}
             <Button
               variant="secondary"
               label={

@@ -103,9 +103,13 @@ export abstract class SchedulingPort {
   /** Throws `CONFLICT` if the slot is already held or booked. */
   abstract holdSlot(slotId: string, patientId: string): Promise<SlotHold>;
 
+  /** Frees the slot. Does nothing if the hold is gone or has become a booking. */
   abstract releaseHold(holdId: string): Promise<void>;
 
-  /** Turns a hold into a booking. Throws `CONFLICT` if the hold has expired. */
+  /**
+   * Turns a hold into a booking. Throws `CONFLICT` if the hold has expired. Confirming it again
+   * returns the same booking, so that a lost answer can be asked for again.
+   */
   abstract confirmHold(holdId: string): Promise<HisAppointment>;
 
   abstract rescheduleAppointment(appointmentId: string, newSlotId: string): Promise<HisAppointment>;

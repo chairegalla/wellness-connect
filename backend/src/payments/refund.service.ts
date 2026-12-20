@@ -5,9 +5,12 @@ import type { Prisma, RefundStatus } from '../generated/prisma/client.js';
 import { PortError } from '../integrations/ports/common.js';
 import { PaymentGateway, type Refund } from '../integrations/ports/payment-gateway.port.js';
 
-/** What was paid for: an appointment or a pharmacy order, by its ID in the hospital system. */
+/**
+ * What was paid for: an appointment or a pharmacy order, by its ID in the hospital system, or a
+ * held slot that never became an appointment, by the ID of its `AppointmentHold`.
+ */
 export interface PaidItem {
-  type: 'appointment' | 'pharmacy_order';
+  type: 'appointment' | 'appointment_hold' | 'pharmacy_order';
   id: string;
 }
 
@@ -108,9 +111,8 @@ export class RefundService {
 }
 
 function paymentFor({ type, id }: PaidItem): Prisma.PaymentAttemptWhereInput {
-  return type === 'appointment'
-    ? { purpose: 'APPOINTMENT', appointmentId: id }
-    : { purpose: 'PHARMACY_ORDER', targetId: id };
+  if (type === 'appointment') return { purpose: 'APPOINTMENT', appointmentId: id };
+  return { purpose: type === 'pharmacy_order' ? 'PHARMACY_ORDER' : 'APPOINTMENT', targetId: id };
 }
 
 const inBatch = (batch: string) => ({ idempotencyKey: { startsWith: `${batch}:` } });
