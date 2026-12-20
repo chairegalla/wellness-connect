@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AccountService } from './account.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
+import { DeniedAccessInterceptor } from './denied-access.interceptor.js';
+import { DeniedAccessService } from './denied-access.service.js';
 import { HospitalRecordService } from './hospital-record.service.js';
 import { OtpController } from './otp.controller.js';
 import { OtpService } from './otp.service.js';
@@ -19,8 +21,10 @@ import { SessionService } from './session.service.js';
     SessionService,
     AccountService,
     HospitalRecordService,
+    DeniedAccessService,
     { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: DeniedAccessInterceptor },
   ],
-  exports: [OtpService, SessionService, HospitalRecordService],
+  exports: [DeniedAccessService, OtpService, SessionService, HospitalRecordService],
 })
 export class AuthModule {}

@@ -113,8 +113,8 @@
 
 ## 15. Security and privacy (spec: security-privacy)
 
-- [ ] 15.1 Add CodeQL, `npm audit`, Dependabot, gitleaks and the ad and tracking SDK deny-list check to CI; verify that a pull request with a planted test secret and a denied package fails
-- [ ] 15.2 Backend: the record-access guard and repository filtering by linked profile IDs, returning "not found" and logging a security event; verify with an automated test that requests another profile's ID on every profile-scoped endpoint
+- [x] 15.1 Add CodeQL, `npm audit`, Dependabot, gitleaks and the ad and tracking SDK deny-list check to CI; verify that a pull request with a planted test secret and a denied package fails
+- [x] 15.2 Backend: the record-access guard and repository filtering by linked profile IDs, returning "not found" and logging a security event; verify with an automated test that requests another profile's ID on every profile-scoped endpoint
 - [ ] 15.3 Backend: refresh token families with reuse detection, the sessions table, the active-sessions list and remote sign-out, and new-device alerts by SMS and push; verify with tests for token reuse, remote sign-out and the new-device alert
 - [ ] 15.4 Backend and mobile: step-up re-authentication with biometrics or PIN for the listed sensitive actions, valid for 5 minutes; verify with tests that each listed endpoint rejects a request without a fresh step-up token
 - [ ] 15.5 Backend and mobile: OTP rate limits per number, device and IP address, bulk-request blocking, the "never share" OTP text and SMS auto-read; verify with tests for the sixth request in an hour and for bulk requests from one device
