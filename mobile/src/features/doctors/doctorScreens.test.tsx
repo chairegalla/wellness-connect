@@ -100,6 +100,7 @@ let server: ReturnType<typeof startFakeServer>;
 async function open(screenPath: string, routes: Routes = {}) {
   server = startFakeServer({
     'GET /v1/branches': { body: [AMEERPET, KOMPALLY] },
+    'GET /v1/appointments': { body: { upcoming: [], past: [] } },
     'GET /v1/doctors/DR-004': { body: PROFILE },
     [`POST ${SEARCH}`]: found('Dr. Arjun Reddy', 'Dr. Kavitha Nair'),
     ...routes,
@@ -334,14 +335,6 @@ describe('a doctor', () => {
     await see('In-person · Kompally');
     await see('2:00 pm');
     expect(screen.queryByText('6:00 pm')).toBeNull();
-  });
-
-  it('says that booking is not ready yet', async () => {
-    await open('/doctor?id=DR-004');
-
-    await press('Book appointment');
-
-    await see(/^Booking in the app is not ready yet/);
   });
 
   it('copes with a full calendar and missing details', async () => {

@@ -1,0 +1,154 @@
+import type { Appointment } from '@wellness/contracts';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { CallBranchButton } from '@/components/CallBranchButton';
+import { QueryStatus } from '@/components/QueryStatus';
+import { Button } from '@/components/ui/Button';
+import { DetailRow } from '@/components/ui/DetailRow';
+import { Notice } from '@/components/ui/Notice';
+import { Body, Screen, Title } from '@/components/ui/Screen';
+import { useAppointments, useCancel } from '@/features/appointments/appointmentsApi';
+import { describePlace, doctorName, isInTimeToChange } from '@/features/appointments/describe';
+import { errorText } from '@/features/auth/errorText';
+import { ProfileBanner } from '@/features/family/ProfileBanner';
+import { errorCode } from '@/lib/api';
+import { formatDateTime } from '@/lib/dates';
+import { formatRupees } from '@/lib/money';
+
+type Params = {
+  id: string;
+  /** Set right after booking or moving it, to confirm that. */
+  done?: 'booked' | 'moved';
+  feeDuePaise?: string;
+};
+
+export default function AppointmentScreen() {
+  const { t } = useTranslation();
+  const { id, done, feeDuePaise } = useLocalSearchParams<Params>();
+  const appointments = useAppointments();
+  const { data } = appointments;
+  const appointment = data && findAppointment([...data.upcoming, ...data.past], id);
+  const fee = Number(feeDuePaise);
+  return (
+    <>
+      <ProfileBanner />
+      <Screen>
+        {appointment ? (
+          <>
+            {done && appointment.status === 'confirmed' ? (
+              <Notice
+                tone="info"
+                text={
+                  done === 'booked' && fee > 0
+                    ? t('appointments.bookedWithFee', { fee: formatRupees(fee) })
+                    : t(`appointments.${done}`)
+                }
+              />
+            ) : null}
+            <Details appointment={appointment} />
+          </>
+        ) : data ? (
+          <Body>{t('errors.APPOINTMENT_NOT_FOUND')}</Body>
+        ) : (
+          <QueryStatus query={appointments} />
+        )}
+      </Screen>
+    </>
+  );
+}
+
+function findAppointment(items: Appointment[], id: string): Appointment | undefined {
+  return items.find((item) => item.appointmentId === id);
+}
+
+function Details({ appointment }: { appointment: Appointment }) {
+  const { t } = useTranslation();
+  const { appointmentId, status, mode, startsAt, endsAt, doctor, branch, refund } = appointment;
+  const isOver = Date.parse(endsAt) <= new Date().getTime();
+  return (
+    <>
+      <View>
+        <Title>{doctorName(t, appointment)}</Title>
+        {doctor ? <Body>{doctor.specialty}</Body> : null}
+      </View>
+      <View>
+        <DetailRow label={t('appointments.time')} value={formatDateTime(startsAt)} />
+        <DetailRow label={t('appointments.place')} value={describePlace(t, mode, branch)} />
+        {branch && mode === 'in-person' ? (
+          <DetailRow label={t('appointments.address')} value={branch.address} />
+        ) : null}
+        {status === 'confirmed' && isOver ? null : (
+          <DetailRow
+            label={t('appointments.status')}
+            value={t(`appointments.statuses.${status}`)}
+          />
+        )}
+        {refund ? (
+          <DetailRow
+            label={t('appointments.refund')}
+            value={t(`appointments.refunds.${refund.status}`, {
+              amount: formatRupees(refund.amountPaise),
+            })}
+          />
+        ) : null}
+        <DetailRow label={t('appointments.bookingId')} value={appointmentId} />
+      </View>
+      {status === 'confirmed' && !isOver ? <Changes appointment={appointment} /> : null}
+    </>
+  );
+}
+
+function Changes({ appointment }: { appointment: Appointment }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const [isAsking, setIsAsking] = useState(false);
+  const cancel = useCancel();
+  const { appointmentId, doctor, branch } = appointment;
+
+  if (!isInTimeToChange(appointment) || errorCode(cancel.error) === 'TOO_LATE_TO_CHANGE') {
+    return (
+      <>
+        <Notice tone="info" text={t('errors.TOO_LATE_TO_CHANGE')} />
+        {branch ? <CallBranchButton phone={branch.phone} /> : null}
+      </>
+    );
+  }
+  if (isAsking) {
+    return (
+      <>
+        <Notice tone="danger" text={t('appointments.cancelWarning')} />
+        {cancel.error ? <Notice tone="danger" text={errorText(t, cancel.error)} /> : null}
+        <Button
+          variant="danger"
+          label={t('appointments.cancelConfirm')}
+          onPress={() => cancel.mutate(appointmentId)}
+          busy={cancel.isPending}
+        />
+        <Button
+          label={t('appointments.keep')}
+          onPress={() => setIsAsking(false)}
+          disabled={cancel.isPending}
+        />
+      </>
+    );
+  }
+  return (
+    <>
+      {doctor ? (
+        <Button
+          variant="secondary"
+          label={t('appointments.reschedule')}
+          onPress={() =>
+            router.push({
+              pathname: '/book',
+              params: { doctorId: doctor.doctorId, appointmentId },
+            })
+          }
+        />
+      ) : null}
+      <Button variant="danger" label={t('appointments.cancel')} onPress={() => setIsAsking(true)} />
+    </>
+  );
+}

@@ -45,8 +45,8 @@
 
 - [x] 6.1 Backend: booking through `SchedulingPort` with slot-taken handling, saving the appointment ID on its payment (`PaymentAttempt.appointmentId`) so that a cancellation can refund it, a 10-minute hold for video slots with a release job, and listing upcoming and past appointments with status; verify with tests covering a booking race and hold expiry
 - [x] 6.2 Backend: reschedule and cancel with the 2-hour cutoff, starting a refund for prepaid bookings, and reminder jobs at 24 hours and 2 hours; verify with tests on cutoff boundaries and reminder scheduling
-- [ ] 6.3 Mobile: slot picker (opened by "Book appointment" on the doctor profile, which only shows a "not ready yet" notice until then), booking confirmation, appointments list, and reschedule and cancel flows, with an `/appointment?id=` screen for one appointment, which reminders link to; verify with screen tests and a Maestro booking flow
-- [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify on a physical device with a test push
+- [x] 6.3 Mobile: slot picker (opened by "Book appointment" on the doctor profile, which only shows a "not ready yet" notice until then), booking confirmation, appointments list, and reschedule and cancel flows, with an `/appointment?id=` screen for one appointment, which reminders link to; verify with screen tests and a Maestro booking flow
+- [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify with a test push on the Android emulator (a development build, as Expo Go cannot receive pushes); physical phones are checked in 16.5
 - [ ] 6.5 Backend: booking limits (5 upcoming per profile, 1 per doctor per day, configurable; slots held for payment count too), the "Pay now" or "Pay at branch" choice for in-person bookings, check-in status and queue token sync from the HIS, and patient no-show marking (in-person from the HIS, video when the join window closes) with no refund; verify with tests on each limit, payment choice and no-show path
 - [ ] 6.6 Backend: hospital-initiated cancel and move from the HIS, reminders (`ReminderService.plan`) for appointments booked outside the app, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
 - [ ] 6.7 Mobile: limit messages, payment choice at booking, check-in and queue token display, no-show "Book again" action and the accept-or-cancel screen for a moved appointment; verify with screen tests
@@ -55,7 +55,7 @@
 
 - [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling (a payment that arrives after its booking or order was cancelled is refunded), a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
 - [ ] 7.2 Mobile: bills screens, gateway checkout, the "Payment processing" state, receipt download and refund status; verify with screen tests and a sandbox payment on a device
-- [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout: the payment's `targetId` is the `holdId`, the confirmed payment calls `HoldService.confirmPaid`, and the patient is told when it came too late and is refunded; verify end to end that an unpaid hold is released and a paid hold is confirmed
+- [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout: the payment's `targetId` is the `holdId`, the confirmed payment calls `HoldService.confirmPaid`, "Confirm booking" in `book.tsx` works for video slots too (it is off until then), and the patient is told when it came too late and is refunded; verify end to end that an unpaid hold is released and a paid hold is confirmed
 - [ ] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup
 - [ ] 7.5 Mobile: amount entry for partial payment, the deposit request screen and invoice download; verify with screen tests and a sandbox partial payment
 
@@ -131,6 +131,7 @@
 - [ ] 16.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
 - [ ] 16.3 Have an independent CERT-In empanelled auditor run a penetration test of the app, API and cloud setup in staging; verify that all critical and high findings are fixed and retested before launch
 - [ ] 16.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
+- [ ] 16.5 Check push notifications on physical Android phones, including brands that limit background apps (Xiaomi, Oppo, Vivo, Samsung), and on an iPhone; verify that reminders arrive with the app closed and open the right appointment
 
 ## Workflow follow-up
 

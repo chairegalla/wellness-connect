@@ -64,6 +64,14 @@ export default function RootLayout() {
                 options={{ headerShown: true, title: t('doctor.title') }}
               />
               <Stack.Screen
+                name="book"
+                options={{ headerShown: true, title: t('booking.title') }}
+              />
+              <Stack.Screen
+                name="appointment"
+                options={{ headerShown: true, title: t('appointments.one') }}
+              />
+              <Stack.Screen
                 name="branches"
                 options={{ headerShown: true, title: t('branches.title') }}
               />

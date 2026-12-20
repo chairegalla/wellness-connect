@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { slotSchema } from './doctors';
 
 /** Response of POST /v1/auth/otp/request. */
 export const otpRequestedSchema = z.object({ expiresInSeconds: z.number() });
@@ -35,6 +36,8 @@ export const apiErrorSchema = z.object({
   attemptsRemaining: z.number().optional(),
   retryAfterSeconds: z.number().optional(),
   fields: z.array(z.string()).optional(),
+  /** Comes with SLOT_TAKEN: the next free times at the same branch, of the same type. */
+  nextSlots: z.array(slotSchema).optional(),
 });
 
 export type PolicyVersions = z.infer<typeof policyVersionsSchema>;
