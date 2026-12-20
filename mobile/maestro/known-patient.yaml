@@ -1,0 +1,164 @@
+# A patient whom the mock hospital knows registers, looks at records, pays a bill and a visit, and
+# deletes the account. The app has to be signed out.
+# Run it with `npm run e2e:records --workspace mobile`, which passes the values in ${...}.
+appId: host.exp.exponent
+---
+- openLink: ${APP_URL}
+- extendedWaitUntil:
+    visible: 'Mobile number'
+    timeout: 120000
+- runFlow:
+    file: verify-number.yaml
+- extendedWaitUntil:
+    visible: 'Step 2 of 3.*'
+    timeout: 15000
+- tapOn: 'Full name'
+- inputText: 'Lakshmi Prasanna Rao'
+- tapOn: 'Date of birth'
+- inputText: '14031986'
+- hideKeyboard
+- tapOn: 'Female'
+- scrollUntilVisible:
+    element: 'Continue'
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'I accept the Terms of use.*'
+    timeout: 15000
+- tapOn: 'I accept the Terms of use.*'
+- tapOn: 'I accept the Privacy policy.*'
+- tapOn:
+    text: 'Create account'
+    enabled: true
+- extendedWaitUntil:
+    visible: 'We found your hospital record'
+    timeout: 15000
+- takeScreenshot: record-found
+- tapOn: 'Continue'
+- runFlow:
+    file: choose-pin.yaml
+
+- extendedWaitUntil:
+    visible: 'Amount due'
+    timeout: 15000
+- takeScreenshot: home-known
+- tapOn: 'Records.*'
+- extendedWaitUntil:
+    visible: 'Breast Biopsy.*Awaiting doctor review'
+    timeout: 15000
+# The phone blocks pictures of records, so this one has to be black.
+- takeScreenshot: records-blocked
+- tapOn: 'Breast Biopsy.*'
+- extendedWaitUntil:
+    visible: 'Your doctor will discuss this result.*'
+    timeout: 15000
+- assertNotVisible: 'Results'
+- back
+- scrollUntilVisible:
+    element: 'Lipid Profile.*'
+- tapOn: 'Lipid Profile.*'
+- extendedWaitUntil:
+    visible: '.*High.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Share PDF'
+- tapOn: 'Share PDF'
+- assertVisible: 'A shared PDF is no longer protected.*'
+- tapOn: 'Cancel'
+- back
+- tapOn: 'Prescriptions'
+- tapOn: 'Dr. .*'
+- scrollUntilVisible:
+    element: 'Add to my medicines'
+- back
+- tapOn: 'Visits'
+- extendedWaitUntil:
+    visible: '.* visit.*'
+    timeout: 15000
+
+- tapOn: 'Home.*'
+- tapOn: '.*open bill.*'
+- extendedWaitUntil:
+    visible: '.*Lab tests.*To pay'
+    timeout: 15000
+- tapOn: '.*Lab tests.*To pay'
+- scrollUntilVisible:
+    element: 'Pay part of it'
+- tapOn: 'Pay part of it'
+- tapOn: 'Amount in rupees'
+- inputText: '500'
+- hideKeyboard
+- tapOn: 'Pay this amount'
+- extendedWaitUntil:
+    visible: 'Test checkout.*'
+    timeout: 15000
+- tapOn: 'Pay \(test\)'
+- extendedWaitUntil:
+    visible: 'Your payment has been received.*'
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'Open receipt'
+- back
+- scrollUntilVisible:
+    element: 'Pay ₹1,250'
+- back
+- back
+
+- tapOn: 'Book a visit'
+- tapOn: 'Doctor, specialty or symptom'
+- inputText: 'Ananya'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: '1 doctor at .*'
+    timeout: 15000
+- tapOn: 'Dr. Ananya Rao.*'
+- scrollUntilVisible:
+    element: 'Book appointment'
+- tapOn: 'Book appointment'
+- extendedWaitUntil:
+    visible: '9:30.am'
+    timeout: 15000
+- tapOn: '9:30.am'
+- scrollUntilVisible:
+    element: 'Now'
+- tapOn: 'Now'
+- scrollUntilVisible:
+    element: 'Continue to payment'
+- takeScreenshot: pay-now
+- tapOn: 'Continue to payment'
+- extendedWaitUntil:
+    visible: 'Test checkout.*'
+    timeout: 15000
+- tapOn: 'Pay \(test\)'
+- extendedWaitUntil:
+    visible: '.*your appointment is booked.'
+    timeout: 60000
+- scrollUntilVisible:
+    element: 'View the appointment'
+- tapOn: 'View the appointment'
+- extendedWaitUntil:
+    visible: 'Dr. Ananya Rao'
+    timeout: 15000
+- takeScreenshot: paid-appointment
+- back
+
+- tapOn: 'Profile.*'
+- extendedWaitUntil:
+    visible: 'Hospital ID.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Delete my account'
+- tapOn: 'Delete my account'
+- extendedWaitUntil:
+    visible: 'What will happen'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'I understand that this cannot be undone'
+- tapOn: 'I understand that this cannot be undone'
+- scrollUntilVisible:
+    element: 'Delete my account'
+- tapOn:
+    text: 'Delete my account'
+    enabled: true
+- extendedWaitUntil:
+    visible: 'Your account is closed.*'
+    timeout: 15000

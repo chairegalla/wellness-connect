@@ -1,4 +1,4 @@
-// Runs the Maestro flow on a running Android emulator. It starts the backend itself, to read the
+// Runs a Maestro flow (registration, or the one named on the command line) on a running Android emulator. It starts the backend itself, to read the
 // one-time passwords that the mock SMS sender prints, and stops it afterwards.
 //
 // Before running it:
@@ -18,6 +18,12 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const APP_PORT = 8082;
 const API_PORT = 3000;
 const START_TIMEOUT_MS = 90_000;
+
+const flowName = process.argv[2] ?? 'registration';
+// A new patient every time, or one of the mock hospital. Nothing is sent to the number: the SMS
+// sender is a mock.
+const mobile =
+  flowName === 'known-patient' ? '9000000001' : `9${String(randomInt(1e9)).padStart(9, '0')}`;
 
 const isWindows = process.platform === 'win32';
 const backendDirectory = join(import.meta.dirname, '..', '..', 'backend');
@@ -63,7 +69,7 @@ async function serveCode() {
 
 function runMaestro(variables) {
   const flags = Object.entries(variables).flatMap(([name, value]) => ['-e', `${name}=${value}`]);
-  const flow = join(import.meta.dirname, 'registration.yaml');
+  const flow = join(import.meta.dirname, `${flowName}.yaml`);
   const options = {
     stdio: 'inherit',
     env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
@@ -97,8 +103,7 @@ try {
   process.exitCode = await runMaestro({
     APP_URL: `exp://127.0.0.1:${APP_PORT}`,
     CODE_URL: `http://127.0.0.1:${codes.address().port}`,
-    // A new patient every time. Nothing is sent to the number: the SMS sender is a mock.
-    MOBILE: `9${String(randomInt(1e9)).padStart(9, '0')}`,
+    MOBILE: mobile,
   });
 } finally {
   codes.close();

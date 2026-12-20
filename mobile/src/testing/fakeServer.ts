@@ -13,6 +13,9 @@ const DEFAULTS: Record<string, Reply> = {
   'GET /v1/app-config': 'offline',
   'GET /v1/notifications': { body: { notifications: [], unreadCount: 0, nextBefore: null } },
   'GET /v1/appointments': { body: { upcoming: [], past: [] } },
+  'GET /v1/bills': { body: { outstanding: [], paid: [] } },
+  'GET /v1/deposits': { body: { deposits: [] } },
+  'GET /v1/reports': { body: [] },
 };
 
 /**

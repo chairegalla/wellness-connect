@@ -131,7 +131,18 @@
     "RECORD_NOT_FOUND": "We could not find this record. It may have been removed by the hospital.",
     "DOCUMENT_NOT_READY": "This document is not ready yet. Please try again later.",
     "REPORT_NOT_RELEASED": "Your doctor has not released this report yet.",
-    "PRESCRIPTION_ENDED": "The course of every medicine on this prescription is over."
+    "PRESCRIPTION_ENDED": "The course of every medicine on this prescription is over.",
+    "BILL_NOT_FOUND": "We could not find this bill.",
+    "DEPOSIT_NOT_FOUND": "We could not find this request. The branch may have withdrawn it.",
+    "PAYMENT_NOT_FOUND": "We could not find this payment.",
+    "NOTHING_DUE": "There is nothing left to pay. It may have been paid at the branch.",
+    "AMOUNT_TOO_LOW": "This amount is too low now. Please check what is due.",
+    "AMOUNT_TOO_HIGH": "This is more than what is due now. Please check the amount.",
+    "HOLD_EXPIRED": "The time is no longer kept for you. Please choose a time again.",
+    "HOLD_NOT_FOUND": "The time is no longer kept for you. Please choose a time again.",
+    "PAYMENT_IN_PROGRESS": "A payment for this is being processed. Please wait a moment and try again.",
+    "PAYMENTS_UNAVAILABLE": "Payments are not available right now. Nothing was paid. Please try again in a few minutes.",
+    "RECEIPT_NOT_AVAILABLE": "The receipt is not ready yet. Please try again later."
   },
   "lock": {
     "title": "Welcome back",
@@ -473,7 +484,6 @@
     "taken": "Someone else just booked that time. Please choose another one.",
     "takenNext": "Someone else just booked that time. These are the next free ones.",
     "nextTimes": "Next free times",
-    "videoSoon": "Video consultations are paid online, which is not ready in the app yet. Please choose an in-person time, or call the branch.",
     "confirm": "Confirm booking",
     "confirmMove": "Move my appointment",
     "limit_one": "You can have {{count}} upcoming appointment at a time. Cancel it to book another.",
@@ -482,14 +492,23 @@
     "dayLimit_other": "You can have {{count}} appointments with the same doctor on one day.",
     "heldSlot": "A time that is still waiting for your payment counts too. It is freed after 10 minutes.",
     "changeThatOne": "Change the time of that appointment",
-    "otherTime": "Choose another time"
+    "otherTime": "Choose another time",
+    "payWhen": "When do you want to pay?",
+    "atBranch": "At the branch",
+    "now": "Now",
+    "held": "We keep this time for you for a few minutes while you pay.",
+    "continueToPay": "Continue to payment",
+    "videoOff": "A video consultation has to be paid for in the app, and payments are not available right now."
   },
   "home": {
     "nextAppointment": "Next appointment",
     "quickActions": "Quick actions",
     "book": "Book a visit",
     "orderMedicines": "Order medicines",
-    "records": "View records"
+    "records": "View records",
+    "amountDue": "Amount due",
+    "billCount_one": "{{count}} open bill or request",
+    "billCount_other": "{{count}} open bills and requests"
   },
   "update": {
     "requiredTitle": "Please update Wellness Connect",
@@ -602,5 +621,102 @@
     "allergyAdvice": "Please ask your doctor or pharmacist before taking it.",
     "addAnyway": "Add it anyway",
     "doNotAdd": "Do not add it"
+  },
+  "bills": {
+    "title": "Bills and payments",
+    "one": "Bill",
+    "due": "To pay",
+    "paid": "Paid",
+    "payments": "Payments",
+    "noneDue": "There is nothing to pay.",
+    "nonePaid": "There are no paid bills yet.",
+    "noPayments": "There are no payments in the app yet.",
+    "number": "Bill {{id}}",
+    "kinds": {
+      "outpatient": "Hospital visit",
+      "inpatient": "Hospital stay",
+      "lab": "Lab tests",
+      "pharmacy": "Pharmacy"
+    },
+    "statuses": {
+      "open": "To pay",
+      "part-paid": "Partly paid",
+      "paid": "Paid"
+    },
+    "withGst": "{{name}}, with {{percent}}% GST of {{gst}}",
+    "total": "Total",
+    "insurance": "Insurance covers",
+    "deposits": "Advance payments",
+    "paidSoFar": "Paid so far",
+    "amountDue": "Amount due",
+    "paymentsInApp": "Payments in the app"
+  },
+  "deposits": {
+    "title": "Advance payments requested",
+    "one": "Advance payment",
+    "explain": "The branch asks for this payment during a hospital stay. It is deducted from the final bill.",
+    "requested": "Requested",
+    "amount": "Amount requested",
+    "due": "Please pay by",
+    "admission": "Admission number",
+    "statuses": {
+      "paid": "This request has been paid.",
+      "closed": "The final bill has been issued. What was paid is deducted there."
+    }
+  },
+  "payments": {
+    "one": "Payment",
+    "pay": "Pay {{amount}}",
+    "payPart": "Pay part of it",
+    "payAmount": "Pay this amount",
+    "amount": "Amount in rupees",
+    "amountLimits": "Enter an amount from {{minimum}} to {{due}}.",
+    "inProgress": "A payment is being processed. You can pay again only when it has ended.",
+    "viewInProgress": "View this payment",
+    "payBy": "Please pay by {{time}}.",
+    "doNotPay": "Do not pay now",
+    "noCheckout": "Please update the app to pay here, or pay at the branch.",
+    "testCheckout": "Test checkout: no money is taken. The real payment page comes with the hospital’s payment account.",
+    "testPaid": "Pay (test)",
+    "testFailed": "Let the payment fail (test)",
+    "testLate": "Leave it unclear (test)",
+    "purposes": {
+      "BILL": "Hospital bill",
+      "DEPOSIT": "Advance payment",
+      "APPOINTMENT": "Consultation fee",
+      "PHARMACY_ORDER": "Pharmacy order"
+    },
+    "statuses": {
+      "processing": "Being processed",
+      "paid": "Paid",
+      "failed": "Not paid"
+    },
+    "refunds": {
+      "started": "Refund started",
+      "processed": "Refunded",
+      "failed": "Refund delayed"
+    },
+    "refundedOn": "Refunded on {{date}}",
+    "failures": {
+      "declined": "The bank refused the payment. Nothing was paid, and you can try again.",
+      "cancelled": "You did not pay. You can try again.",
+      "expired": "The time to pay is over. Nothing was paid, and you can try again."
+    },
+    "explain": {
+      "processing": "Payment processing. We are waiting for the bank. Please do not pay again: you can close this screen and find the payment under Bills and payments.",
+      "pending": "Your payment has arrived. The hospital is confirming it.",
+      "recorded": "Your payment has been received. Thank you.",
+      "booked": "Your payment has been received, and your appointment is booked.",
+      "refunded": "This payment came too late or was not needed. All of it goes back to you.",
+      "cancelled": "This payment goes back to you.",
+      "refundFailed": "The refund is delayed. Please call the branch, and give the payment number."
+    },
+    "paidOn": "Paid on",
+    "number": "Payment number",
+    "viewAppointment": "View the appointment",
+    "documents": {
+      "receipt": "Open receipt",
+      "tax-invoice": "Open tax invoice"
+    }
   }
 }

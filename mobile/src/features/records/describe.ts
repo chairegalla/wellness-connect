@@ -3,10 +3,11 @@ import type { TFunction } from 'i18next';
 import { shortBranchName } from '@/features/doctors/filters';
 import { formatDayOf } from '@/lib/dates';
 
-type Origin = Pick<ReportSummary, 'doctor' | 'branch'>;
-
 /** For example "Ameerpet · 8 Dec 2026". */
-export function placeAndDay({ branch }: Origin, isoDateTime: string): string {
+export function placeAndDay(
+  { branch }: { branch: { name: string } | null },
+  isoDateTime: string,
+): string {
   return [branch && shortBranchName(branch.name), formatDayOf(isoDateTime)]
     .filter(Boolean)
     .join(' · ');

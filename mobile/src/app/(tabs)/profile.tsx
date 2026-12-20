@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { QueryStatus } from '@/components/QueryStatus';
 import { Button } from '@/components/ui/Button';
 import { Body, Screen, Title } from '@/components/ui/Screen';
+import { useFeature } from '@/features/app-config/appConfigStore';
 import { signOut } from '@/features/auth/authApi';
 import { maskMobile } from '@/features/auth/validation';
 import { useActiveProfile } from '@/features/profile/profileApi';
@@ -17,6 +18,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const profile = useActiveProfile();
+  const hasPayments = useFeature('payments');
   const leave = useMutation({ mutationFn: () => signOut() });
 
   return (
@@ -38,6 +40,13 @@ export default function ProfileScreen() {
       }
     >
       {profile.data ? <Details profile={profile.data} /> : <QueryStatus query={profile} />}
+      {hasPayments ? (
+        <Button
+          variant="secondary"
+          label={t('bills.title')}
+          onPress={() => router.push('/bills')}
+        />
+      ) : null}
       <AccountLinks />
     </Screen>
   );

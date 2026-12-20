@@ -1,5 +1,7 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
+import type { AppConfig } from '@wellness/contracts';
+import { useAppConfigStore } from '@/features/app-config/appConfigStore';
 import { useLockStore } from '@/features/lock/lockStore';
 import { formatDateTime } from '@/lib/dates';
 import { useSessionStore } from '@/store/session';
@@ -16,6 +18,13 @@ jest.setTimeout(60_000);
 type Routes = Parameters<typeof startFakeServer>[0];
 
 const HOUR_MS = 60 * 60_000;
+const ALL_ON = {
+  telehealth: true,
+  records: true,
+  pharmacy: true,
+  medications: true,
+  insurance: true,
+};
 const LIST = 'GET /v1/appointments';
 const BOOK = 'POST /v1/appointments';
 const CANCEL = 'POST /v1/appointments/AP-1/cancel';
@@ -229,13 +238,16 @@ describe('booking', () => {
     await see(/^Your appointment is booked/);
   });
 
-  it('does not hold a video slot that nobody can pay for yet', async () => {
+  it('does not hold a video slot while payments are turned off', async () => {
+    const features = { ...ALL_ON, payments: false };
+    useAppConfigStore.setState({ config: { features } as AppConfig });
     await open('/book?doctorId=DR-004');
     await press('6:00 pm', 'radio');
 
     await see('₹960');
-    await see(/^Video consultations are paid online/);
-    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+    await see(/^A video consultation has to be paid for in the app/);
+    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeDisabled();
+    useAppConfigStore.setState({ config: null });
   });
 
   it('cannot be started without a free time', async () => {

@@ -98,6 +98,16 @@ export default function RootLayout() {
                 name="branch"
                 options={{ headerShown: true, title: t('branches.one') }}
               />
+              <Stack.Screen name="bills" options={{ headerShown: true, title: t('bills.title') }} />
+              <Stack.Screen name="bill" options={{ headerShown: true, title: t('bills.one') }} />
+              <Stack.Screen
+                name="deposit"
+                options={{ headerShown: true, title: t('deposits.one') }}
+              />
+              <Stack.Screen
+                name="payment"
+                options={{ headerShown: true, title: t('payments.one') }}
+              />
               <Stack.Screen
                 name="report"
                 options={{ headerShown: true, title: t('records.report') }}
