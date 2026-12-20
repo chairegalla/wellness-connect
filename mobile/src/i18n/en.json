@@ -504,6 +504,9 @@
   "home": {
     "nextAppointment": "Next appointment",
     "quickActions": "Quick actions",
+    "newReports": "New reports",
+    "reportCount_one": "{{count}} report is ready",
+    "reportCount_other": "{{count}} reports are ready",
     "book": "Book a visit",
     "orderMedicines": "Order medicines",
     "records": "View records",
