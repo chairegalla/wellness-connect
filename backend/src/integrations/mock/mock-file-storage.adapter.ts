@@ -13,6 +13,12 @@ export class MockFileStorageAdapter implements FileStorage {
     this.files.set(key, file);
   }
 
+  async read(key: string): Promise<DocumentFile> {
+    const file = this.files.get(key);
+    if (!file) throw new PortError('NOT_FOUND', 'File not found');
+    return file;
+  }
+
   /** Relative to the API's own address, which differs between an emulator, a phone and a test. */
   async createLink(key: string, expiresInSeconds: number): Promise<string> {
     if (!this.files.has(key)) throw new PortError('NOT_FOUND', 'File not found');

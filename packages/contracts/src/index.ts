@@ -9,6 +9,7 @@ export * from './appointments';
 export * from './payments';
 export * from './records';
 export * from './medications';
+export * from './insurance';
 export * from './profile';
 export * from './privacy';
 export * from './family';

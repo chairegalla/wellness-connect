@@ -185,7 +185,7 @@ describe('consents and data exports', () => {
     sections.find((section) => section.title === title)?.rows;
 
   describe('what an export contains', () => {
-    it('has the profile, consents, appointments, payments, medicines and doses', async () => {
+    it('has the profile, consents, appointments, payments, medicines, doses and policies', async () => {
       await prisma.medication.create({
         data: {
           profileId: user.profile.id,
@@ -195,6 +195,19 @@ describe('consents and data exports', () => {
           startDate: new Date('2026-12-01'),
           source: 'MANUAL',
           doseLogs: { create: { scheduledAt: new Date(), status: 'TAKEN' } },
+        },
+      });
+      await prisma.insurancePolicy.create({
+        data: {
+          profileId: user.profile.id,
+          insurerId: 'INS-01',
+          policyNumberEncrypted: 'v1.x',
+          policyNumberEnding: '5821',
+          holderName: 'Venkat Rao',
+          validFrom: new Date('2026-06-01'),
+          validTo: new Date('2027-05-31'),
+          cardFrontKey: 'front',
+          cardBackKey: 'back',
         },
       });
       await prisma.paymentAttempt.create({
@@ -232,6 +245,15 @@ describe('consents and data exports', () => {
       expect(rows(content, `${fullName}: appointments`)).toHaveLength(booked.length);
       expect(rows(content, `${fullName}: medicines`)).toMatchObject([{ Medicine: 'Metformin' }]);
       expect(rows(content, `${fullName}: doses`)).toMatchObject([{ Status: 'Taken' }]);
+      expect(rows(content, `${fullName}: insurance policies`)).toEqual([
+        {
+          Insurer: 'Suraksha General Insurance',
+          'Policy number ends in': '5821',
+          Policyholder: 'Venkat Rao',
+          Start: '2026-06-01',
+          End: '2027-05-31',
+        },
+      ]);
       expect(rows(content, 'Payments')).toMatchObject([
         { 'Amount (Rs)': '800.50', Status: 'Paid', Person: fullName },
       ]);

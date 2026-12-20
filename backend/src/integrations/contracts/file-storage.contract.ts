@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DocumentFile } from '../ports/common.js';
 import type { FileStorage } from '../ports/file-storage.port.js';
-import type { Setup } from './helpers.js';
+import { expectPortError, type Setup } from './helpers.js';
 
 export interface FileStorageContractSetup {
   adapter: FileStorage;
@@ -32,6 +32,15 @@ export function describeFileStorageContract(
       const data = await ctx.download(await ctx.adapter.createLink(KEY, 60));
 
       expect(new TextDecoder().decode(data!)).toBe('second');
+    });
+
+    it('gives back a file as it was saved, until it is deleted', async () => {
+      await ctx.adapter.save(KEY, file('text'));
+
+      await expect(ctx.adapter.read(KEY)).resolves.toEqual(file('text'));
+
+      await ctx.adapter.delete(KEY);
+      await expectPortError(ctx.adapter.read(KEY), 'NOT_FOUND');
     });
 
     it('stops a link from working once the file is deleted', async () => {

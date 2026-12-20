@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { isAdult } from '../config/age.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Consent, Profile } from '../generated/prisma/client.js';
+import { InsurancePort } from '../integrations/ports/insurance.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import type { ExportContent, ExportSection } from './export-archive.js';
 
@@ -14,6 +15,7 @@ export class ExportContentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scheduling: SchedulingPort,
+    private readonly insurance: InsurancePort,
   ) {}
 
   async gather(accountId: string): Promise<ExportContent> {
@@ -34,6 +36,7 @@ export class ExportContentService {
                   include: { doseLogs: { orderBy: { scheduledAt: 'asc' } } },
                   orderBy: { createdAt: 'asc' },
                 },
+                insurancePolicies: { orderBy: { createdAt: 'asc' } },
               },
             },
           },
@@ -46,6 +49,9 @@ export class ExportContentService {
       .map(({ relationship, profile }) => ({ relationship, ...profile }));
     const branches = new Map(
       (await this.scheduling.listBranches()).map(({ branchId, name }) => [branchId, name]),
+    );
+    const insurers = new Map(
+      (await this.insurance.listInsurers()).map(({ insurerId, name }) => [insurerId, name]),
     );
 
     const sections: ExportSection[] = [
@@ -62,7 +68,7 @@ export class ExportContentService {
       { title: 'Consents', rows: account.consents.map(consentRow) },
     ];
     for (const person of people) {
-      const { fullName, medications } = person;
+      const { fullName, medications, insurancePolicies } = person;
       sections.push(
         { title: `${fullName}: details`, rows: [detailsRow(person)] },
         {
@@ -92,6 +98,16 @@ export class ExportContentService {
               Status: words(status),
             })),
           ),
+        },
+        {
+          title: `${fullName}: insurance policies`,
+          rows: insurancePolicies.map((policy) => ({
+            Insurer: insurers.get(policy.insurerId) ?? policy.insurerId,
+            'Policy number ends in': policy.policyNumberEnding,
+            Policyholder: policy.holderName,
+            Start: isoDay(policy.validFrom),
+            End: isoDay(policy.validTo),
+          })),
         },
       );
     }

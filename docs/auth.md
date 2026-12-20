@@ -67,7 +67,7 @@ Every new session starts with choosing a 4-digit PIN. Fingerprint or face unlock
 What follows runs as background jobs in `backend/src/profile/`:
 
 1. **Cancel and refund, right away.** Upcoming appointments and open pharmacy orders are cancelled, for the patient and for family members that no other account manages. Whatever was paid is refunded in full, except for appointments less than 2 hours after the request. An order that is already out for delivery goes ahead. The patient gets an SMS about the refund.
-2. **Erase, after 30 days.** The profile, medicines, dose logs, consents, sessions, push tokens and notifications are deleted. Payments, refunds and the audit log stay, as the law requires. They keep the account's random ID, which no longer leads to a person. A family member's profile stays while another account manages it, and the patient's own profile stays if they registered again.
+2. **Erase, after 30 days.** The profile, medicines, dose logs, insurance policies with their card images, consents, sessions, push tokens and notifications are deleted. Payments, refunds and the audit log stay, as the law requires. They keep the account's random ID, which no longer leads to a person. A family member's profile stays while another account manages it, and the patient's own profile stays if they registered again.
 
 Every step can be repeated. If the hospital system or the payment gateway is down, the job tries again, and an hourly sweep restarts whatever is still open. Two error messages in the log need a person:
 
