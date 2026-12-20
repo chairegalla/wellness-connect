@@ -1,0 +1,69 @@
+# From the home tab: finds doctors by symptom, filters, opens a doctor and a branch, and goes back.
+appId: host.exp.exponent
+---
+- tapOn: 'Appointments.*'
+- tapOn: 'Find a doctor'
+- extendedWaitUntil:
+    visible: '30 doctors at 7 branches'
+    timeout: 15000
+- takeScreenshot: doctors
+- tapOn: 'Doctor, specialty or symptom'
+- inputText: 'chest pain'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: '9 doctors at .* branches'
+    timeout: 15000
+- takeScreenshot: doctors-by-symptom
+- tapOn: 'Filters'
+- extendedWaitUntil:
+    visible: 'Consultation type'
+    timeout: 15000
+- tapOn: 'Ameerpet'
+- tapOn: 'Video'
+- extendedWaitUntil:
+    visible: 'Show 3 doctors'
+    timeout: 15000
+- takeScreenshot: doctor-filters
+- tapOn: 'Show 3 doctors'
+- extendedWaitUntil:
+    visible: 'Ameerpet · Video'
+    timeout: 15000
+- assertVisible: 'Dr. Arjun Reddy.*'
+- takeScreenshot: doctors-filtered
+- tapOn: 'Dr. Arjun Reddy.*'
+- extendedWaitUntil:
+    visible: '18 years'
+    timeout: 15000
+- takeScreenshot: doctor
+- scrollUntilVisible:
+    element: 'Book appointment'
+- takeScreenshot: doctor-slots
+- back
+- tapOn: 'Clear filters'
+- tapOn: 'Doctor, specialty or symptom'
+- eraseText
+- inputText: 'cardiolgy'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Try a related specialty:'
+    timeout: 15000
+- takeScreenshot: no-doctors
+- tapOn: 'Cardiology \(3\)'
+- extendedWaitUntil:
+    visible: '3 doctors at .* branches'
+    timeout: 15000
+- back
+- tapOn: 'Our branches'
+- extendedWaitUntil:
+    visible: 'Ameerpet\. .*'
+    timeout: 15000
+- takeScreenshot: branches
+- tapOn: 'Ameerpet\. .*'
+- extendedWaitUntil:
+    visible: 'Directions'
+    timeout: 15000
+- assertVisible: 'Departments'
+- takeScreenshot: branch
+- back
+- back
+- tapOn: 'Home.*'
