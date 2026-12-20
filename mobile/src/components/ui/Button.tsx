@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { useIsOnline } from '@/lib/network';
 import { colors, TOUCH_SIZE } from '@/lib/theme';
 
 type Props = {
@@ -6,12 +7,26 @@ type Props = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger' | 'link';
   disabled?: boolean;
-  /** Shows progress and ignores further taps. */
+  /**
+   * Shows progress and ignores further taps. A button that has it sends something, so it is off
+   * without a connection, unless it `worksOffline`.
+   */
   busy?: boolean;
+  worksOffline?: boolean;
   hint?: string;
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled, busy, hint }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled: isDisabled,
+  busy,
+  worksOffline,
+  hint,
+}: Props) {
+  const isOnline = useIsOnline();
+  const disabled = isDisabled || (busy === false && !isOnline && !worksOffline);
   const isOff = Boolean(disabled || busy);
   const isFilled = variant === 'primary';
   const color = isFilled ? colors.background : variant === 'danger' ? colors.danger : colors.accent;

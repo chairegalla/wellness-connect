@@ -60,6 +60,7 @@ export class AccountErasureService {
       await tx.deviceToken.deleteMany(ofAccount);
       await tx.notification.deleteMany(ofAccount);
       await tx.notificationPreference.deleteMany(ofAccount);
+      await tx.problemReport.deleteMany(ofAccount);
       // A profile that stays has a name, so the payments may not lead to it.
       await tx.paymentAttempt.updateMany({ ...ofAccount, data: { profileId: null } });
       await tx.account.update({

@@ -6,6 +6,8 @@ import { useLockStore } from '@/features/lock/lockStore';
 import { useSessionStore } from '@/store/session';
 import { stored } from '@/testing/fakeSecureStore';
 import { startFakeServer } from '@/testing/fakeServer';
+import * as Network from 'expo-network';
+import type * as Connection from '../../../__mocks__/expo-network';
 import type * as Phone from '../../../__mocks__/expo-notifications';
 import { useReminderStore } from './reminderStore';
 
@@ -25,6 +27,7 @@ jest.mock('@react-native-community/datetimepicker', () => ({
 jest.setTimeout(60_000);
 
 const phone = Notifications as unknown as typeof Phone;
+const network = Network as unknown as typeof Connection;
 const MEDICINES = 'GET /v1/medications';
 const DOSES = 'GET /v1/medications/doses';
 const SEND = 'POST /v1/medications/doses';
@@ -180,6 +183,18 @@ describe('reminders', () => {
     await waitFor(() => expect(useReminderStore.getState().queue).toEqual([]));
     // It was taken early, so the phone does not remind of it any more.
     expect(remindedAt()).not.toContain(EVENING);
+  });
+
+  it('send the answers that wait as soon as the connection is back', async () => {
+    await open('/medicines', { [MEDICINES]: { body: [medicine()] }, [SEND]: ['offline', accept] });
+    await waitFor(() => expect(phone.scheduled.size).toBe(3));
+    await act(async () => network.setConnected(false));
+    await press('Taken: Metformin 500 mg, 8:00 am');
+    await waitFor(() => expect(sentDoses()).toHaveLength(1));
+    expect(useReminderStore.getState().queue).toHaveLength(1);
+    await act(async () => network.setConnected(true));
+    await waitFor(() => expect(useReminderStore.getState().queue).toHaveLength(0));
+    expect(logged).toMatchObject([{ scheduledAt: MORNING, status: 'taken' }]);
   });
 
   it('are answered while the app is locked, which shows and loads nothing', async () => {

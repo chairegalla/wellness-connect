@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useFeature } from '@/features/app-config/appConfigStore';
 import { switchProfile } from '@/features/family/familyApi';
 import { useLockStore } from '@/features/lock/lockStore';
+import { useIsOnline } from '@/lib/network';
 import { onReminderAnswered, setUpReminders } from './phoneReminders';
 import { answerDose, refreshReminders, stopReminders } from './refreshReminders';
 
@@ -12,10 +13,11 @@ type Opening = { profileId: string; screen: '/medicines' | '/pharmacy' };
 
 /** Shows nothing. Keeps the phone's reminders right and takes the answers to them. */
 export function MedicineReminders() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isOn = useFeature('medications');
+  const isOnline = useIsOnline();
   const isOpen = useLockStore(({ status, isCovered }) => status === 'unlocked' && !isCovered);
   const [opening, setOpening] = useState<Opening | null>(null);
 
@@ -37,8 +39,9 @@ export function MedicineReminders() {
 
   useEffect(() => {
     if (!isOn) void stopReminders();
-    else if (isOpen) void refreshReminders(queryClient);
-  }, [isOn, isOpen, queryClient]);
+    else if (isOpen && isOnline) void refreshReminders(queryClient);
+    // In a new language, the reminders that are already set get new texts.
+  }, [isOn, isOpen, isOnline, i18n.language, queryClient]);
 
   // Only once the patient has unlocked the app.
   useEffect(() => {

@@ -11,6 +11,7 @@ import { useFeature } from '@/features/app-config/appConfigStore';
 import { UpdateSuggestion } from '@/features/app-config/UpdateSuggestion';
 import { AppointmentRow } from '@/features/appointments/AppointmentRow';
 import { useAppointments } from '@/features/appointments/appointmentsApi';
+import { NewReports } from '@/features/home/NewReports';
 import { useMedicines } from '@/features/medicines/medicinesApi';
 import { TodaysDoses } from '@/features/medicines/TodaysDoses';
 import { useBills, useDeposits } from '@/features/payments/paymentsApi';
@@ -30,6 +31,7 @@ export default function HomeScreen() {
       <UpdateSuggestion />
       <NextAppointment />
       {hasMedicines ? <MedicinesToday /> : null}
+      {hasRecords ? <NewReports /> : null}
       {hasPayments ? <AmountDue /> : null}
       <Heading>{t('home.quickActions')}</Heading>
       <Button label={t('home.book')} onPress={() => router.push('/find-doctor')} />
