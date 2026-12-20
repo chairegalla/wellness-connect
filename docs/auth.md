@@ -156,7 +156,7 @@ The routes are under `/v1/account`, and the code is in `backend/src/privacy/`.
 4. For every download, `POST export/:id/request-code` sends a code to the patient's number, and `POST export/:id/download` exchanges it for a link. The link works for 10 minutes, because anyone who has it can open the file.
 5. After 7 days the copy can no longer be downloaded, and the hourly sweep deletes the file. The sweep also deletes the files of closed accounts, and restarts exports whose job was lost.
 
-Files are kept through the `FileStorage` port. Its mock keeps them in memory, so a restart of the backend loses them, and the patient can then ask for a new copy. Amazon S3 comes with task 14.1.
+Files are kept through the `FileStorage` port. Its mock keeps them in memory, so a restart of the backend loses them, and the patient can then ask for a new copy. With `FILE_STORAGE_ADAPTER=s3` they are in a private S3 bucket.
 
 The log message `Data export is overdue` needs a person: the patient was promised a copy within 72 hours, and preparing it keeps failing. The failed job's own error says why.
 

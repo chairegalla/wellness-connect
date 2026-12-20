@@ -23,6 +23,7 @@ describe('adapter selection', () => {
       'sms',
       'push',
       'fileStorage',
+      'auditArchive',
       'malwareScanner',
     ]);
   });

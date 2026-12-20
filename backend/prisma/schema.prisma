@@ -980,3 +980,13 @@ model AuditLog {
   @@index([profileId, occurredAt])
   @@map("audit_log")
 }
+
+/// A file of the write-once copy of the audit log, and the rows that are in it.
+model AuditArchiveBatch {
+  firstId    BigInt   @id @map("first_id")
+  lastId     BigInt   @unique @map("last_id")
+  fileKey    String   @map("file_key")
+  archivedAt DateTime @default(now()) @map("archived_at") @db.Timestamptz(3)
+
+  @@map("audit_archive_batches")
+}

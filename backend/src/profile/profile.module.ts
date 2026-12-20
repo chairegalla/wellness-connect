@@ -9,6 +9,7 @@ import { AccountController } from './account.controller.js';
 import { AccountErasureService } from './account-erasure.service.js';
 import { DeletionSettlementService } from './deletion-settlement.service.js';
 import { MobileChangeService } from './mobile-change.service.js';
+import { ProfileErasureService } from './profile-erasure.service.js';
 import { ProfileController } from './profile.controller.js';
 import { ProfileService } from './profile.service.js';
 
@@ -28,6 +29,8 @@ import { ProfileService } from './profile.service.js';
     AccountDeletionProcessor,
     DeletionSettlementService,
     AccountErasureService,
+    ProfileErasureService,
   ],
+  exports: [ProfileErasureService],
 })
 export class ProfileModule {}
