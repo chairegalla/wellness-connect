@@ -26,7 +26,7 @@ export type PaymentDetails = ReturnType<typeof describePayment>;
 export interface PaymentRequest {
   purpose: PayablePurpose;
   targetId: string;
-  /** How much of a bill or deposit to pay. Not asked for an appointment, which has one price. */
+  /** How much of a bill or deposit to pay. Not asked for anything else, which has one price. */
   amountPaise?: number;
 }
 

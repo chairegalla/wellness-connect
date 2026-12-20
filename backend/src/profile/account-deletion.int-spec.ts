@@ -11,6 +11,7 @@ import { FileStorage } from '../integrations/ports/file-storage.port.js';
 import { PaymentGateway } from '../integrations/ports/payment-gateway.port.js';
 import { PharmacyPort, type PharmacyOrder } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { addPharmacyOrder } from '../testing/pharmacy-order.js';
 import { TestApi } from '../testing/test-api.js';
 import { DELETION_QUEUE } from './account-deletion.processor.js';
 import { ProfileModule } from './profile.module.js';
@@ -70,16 +71,10 @@ describe('what follows an account deletion', () => {
   }
 
   async function order(patientId: string, status: PharmacyOrder['status'] = 'placed') {
-    const placed = await pharmacy.placeOrder({
-      patientId,
-      branchId: 'BR-AMP',
-      items: [{ medicineId: 'MED-001', quantity: 1, substituteAllowed: true }],
-      fulfilment: 'delivery',
-      prescriptionIds: [],
+    const profile = await prisma.profile.findUniqueOrThrow({
+      where: { hisPatientId: patientId },
     });
-    const { orders } = pharmacy as unknown as Records<PharmacyOrder>;
-    orders!.set(placed.orderId, { ...placed, status });
-    return placed.orderId;
+    return addPharmacyOrder(api, profile.id, status);
   }
 
   /** Pays for a booking or an order. Returns the ID of the payment. */
@@ -143,7 +138,13 @@ describe('what follows an account deletion', () => {
     await reaches('COMPLETED', accountId);
   };
   const statusOf = async (id: string) => (await scheduling.getAppointment(id))!.status;
-  const orderStatus = async (id: string) => (await pharmacy.getOrder(id))!.status;
+  /** At the pharmacy, which has to agree with our own row. */
+  const orderStatus = async (id: string) => {
+    const { hisOrderId, status } = await prisma.pharmacyOrder.findUniqueOrThrow({ where: { id } });
+    const order = (await pharmacy.getOrder(hisOrderId!))!;
+    expect(status.toLowerCase().replaceAll('_', '-')).toBe(order.status);
+    return order.status;
+  };
   const refunds = () =>
     prisma.refund.findMany({
       select: { paymentAttemptId: true, amountPaise: true, status: true, gatewayRefundId: true },
@@ -180,6 +181,26 @@ describe('what follows an account deletion', () => {
       expect(api.texts).toEqual([
         { mobile: LAKSHMI.mobile, template: 'refund-started', values: { amount: '925.50' } },
       ]);
+    });
+
+    it('cancels orders that were not paid yet, or not sent to the pharmacy', async () => {
+      const unpaid = await order(PATIENT.lakshmi);
+      const unsent = await order(PATIENT.lakshmi);
+      const notSent = { hisOrderId: null, sentAt: null };
+      await prisma.pharmacyOrder.update({
+        where: { id: unpaid },
+        data: { ...notSent, status: 'AWAITING_PAYMENT', placedAt: null },
+      });
+      await prisma.pharmacyOrder.update({ where: { id: unsent }, data: notSent });
+      await pay({ orderId: unsent }, 3_200);
+
+      await deleteAccount();
+
+      await expect(prisma.pharmacyOrder.findMany()).resolves.toMatchObject([
+        { status: 'CANCELLED', cancelReason: 'PATIENT' },
+        { status: 'CANCELLED', cancelReason: 'PATIENT' },
+      ]);
+      await expect(refunds()).resolves.toMatchObject([{ amountPaise: 3_200 }]);
     });
 
     it('sends no SMS when nothing was paid, and leaves past visits alone', async () => {
@@ -346,6 +367,12 @@ describe('what follows an account deletion', () => {
       const paymentId = await pay({ appointmentId: book(PATIENT.lakshmi, 300) }, 80_000);
       await addMedicine(profile.id);
       const cards = await addPolicy(profile.id);
+      await addPharmacyOrder(api, profile.id, 'delivered');
+      const prescription = randomUUID();
+      await api.app.get(FileStorage).save(prescription, CARD);
+      await prisma.prescriptionUpload.create({
+        data: { id: randomUUID(), profileId: profile.id, fileKey: prescription },
+      });
       await prisma.deviceToken.create({
         data: { accountId, deviceId: 'd', token: 'push-token', platform: 'ANDROID' },
       });
@@ -379,6 +406,9 @@ describe('what follows an account deletion', () => {
         'medication',
         'doseLog',
         'insurancePolicy',
+        'pharmacyOrder',
+        'pharmacyOrderItem',
+        'prescriptionUpload',
         'session',
         'refreshToken',
         'deviceToken',
@@ -389,7 +419,7 @@ describe('what follows an account deletion', () => {
         const { count } = prisma[table] as unknown as { count: () => Promise<number> };
         expect(await count(), table).toBe(0);
       }
-      for (const key of cards) {
+      for (const key of [...cards, prescription]) {
         await expect(api.app.get(FileStorage).read(key)).rejects.toThrow('not found');
       }
       await expect(prisma.account.findUnique({ where: { id: accountId } })).resolves.toMatchObject({

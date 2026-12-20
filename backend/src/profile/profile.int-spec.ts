@@ -2,8 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { PrismaService } from '../database/prisma.service.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import { PortError } from '../integrations/ports/common.js';
-import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { addPharmacyOrder } from '../testing/pharmacy-order.js';
 import { PHONE, TestApi, registration } from '../testing/test-api.js';
 import { ProfileModule } from './profile.module.js';
 
@@ -186,17 +186,9 @@ describe('profile and account', () => {
     const confirm = () => api.call('post', 'account/deletion', {}, token);
 
     it('lists upcoming appointments, open orders and family members first', async () => {
-      const pharmacy = api.app.get(PharmacyPort);
-      const order = {
-        patientId: PATIENT.lakshmi,
-        branchId: 'BR-AMP',
-        items: [{ medicineId: 'MED-001', quantity: 1, substituteAllowed: true }],
-        fulfilment: 'pickup' as const,
-        prescriptionIds: [],
-      };
-      const open = await pharmacy.placeOrder(order);
-      const cancelled = await pharmacy.placeOrder(order);
-      await pharmacy.cancelOrder(cancelled.orderId, 'test');
+      const self = await prisma.profileLink.findFirstOrThrow({ where: { relationship: 'SELF' } });
+      const open = await addPharmacyOrder(api, self.profileId);
+      await addPharmacyOrder(api, self.profileId, 'cancelled');
       const child = await addFamilyMember(PATIENT.aarav, 'Aarav Rao');
 
       const { body } = await summary().expect(200);
@@ -207,9 +199,7 @@ describe('profile and account', () => {
         expect(Date.parse(startsAt)).toBeGreaterThan(Date.now());
         expect(booked).toContainEqual(expect.objectContaining({ appointmentId, status: 'booked' }));
       }
-      expect(body.openOrders.map(({ orderId }: { orderId: string }) => orderId)).toEqual([
-        open.orderId,
-      ]);
+      expect(body.openOrders.map(({ orderId }: { orderId: string }) => orderId)).toEqual([open]);
       expect(body.familyProfiles).toEqual([{ id: child.id, fullName: 'Aarav Rao' }]);
     });
 

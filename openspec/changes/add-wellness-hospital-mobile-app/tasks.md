@@ -73,9 +73,9 @@
 
 ## 10. Pharmacy orders (spec: pharmacy-orders)
 
-- [ ] 10.1 Backend: catalog search, cart and order creation, a prescription-required check, prescription image upload, pharmacist verify and reject callbacks with a refund for rejected items, delivery-area check, status updates with notifications, and cancellation before packing; verify with integration tests for each status transition and rejection
+- [x] 10.1 Backend: catalog search, cart and order creation, a prescription-required check, prescription image upload, pharmacist verify and reject callbacks with a refund for rejected items, delivery-area check, status updates with notifications, and cancellation before packing; verify with integration tests for each status transition and rejection
 - [ ] 10.2 Mobile: catalog search, cart (including pre-filling it from a prescription), prescription upload, choosing pickup or delivery, checkout and order tracking; verify with screen tests and a Maestro refill flow
-- [ ] 10.3 Backend: delivery fee, free-delivery threshold and minimum order value per branch, pickup-only restricted medicines with the option to split an order, and pharmacist substitution proposals with patient approval, a 24-hour timeout and price-difference charge or refund; verify with integration tests for each rule
+- [x] 10.3 Backend: delivery fee, free-delivery threshold and minimum order value per branch, pickup-only restricted medicines with the option to split an order, and pharmacist substitution proposals with patient approval, a 24-hour timeout and price-difference charge or refund; verify with integration tests for each rule
 - [ ] 10.4 Mobile: delivery charges in the cart, the restricted-item message and split option, and the substitute approval screen; verify with screen tests
 
 ## 11. Medication management (spec: medication-management)

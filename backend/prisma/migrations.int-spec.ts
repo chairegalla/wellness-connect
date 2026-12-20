@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -190,6 +191,50 @@ describe('database rules', () => {
     });
     // A part payment is settled, so the rest of the bill can be paid.
     await expect(createPayment(account.id, 'BILL-1')).resolves.toMatchObject({ status: 'PENDING' });
+  });
+
+  it('refuses an empty pack count, and a second substitute for the same item', async () => {
+    const { id: profileId } = await createProfile();
+    const item = {
+      position: 0,
+      name: 'Salbutamol Inhaler',
+      genericName: 'Salbutamol',
+      form: 'inhaler',
+      strength: '100 mcg/dose',
+      packSize: '200 doses',
+      unitPricePaise: 16_500,
+      prescriptionRequired: true,
+    };
+    const createOrder = (quantity: number) =>
+      db.pharmacyOrder.create({
+        data: {
+          id: randomUUID(),
+          profileId,
+          branchId: 'BR-AMP',
+          fulfilment: 'PICKUP',
+          items: { create: { ...item, medicineId: 'MED-1', quantity } },
+        },
+      });
+    await expect(createOrder(0)).rejects.toThrow(/amount_check/);
+
+    const { id: orderId } = await createOrder(1);
+    const propose = () =>
+      db.pharmacySubstitution.create({
+        data: {
+          orderId,
+          itemMedicineId: 'MED-1',
+          hisId: `SUB-${next()}`,
+          medicineId: 'MED-2',
+          name: 'Another inhaler',
+          packSize: '200 doses',
+          unitPricePaise: 19_500,
+          answerBy: new Date(),
+        },
+      });
+    const { id } = await propose();
+    await expect(propose()).rejects.toMatchObject({ code: 'P2002' });
+    await db.pharmacySubstitution.update({ where: { id }, data: { status: 'WITHDRAWN' } });
+    await expect(propose()).resolves.toMatchObject({ status: 'PROPOSED' });
   });
 
   it('refuses zero amounts, and PAID without a gateway payment', async () => {

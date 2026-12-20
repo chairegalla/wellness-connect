@@ -4,6 +4,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import type { Consent, Profile } from '../generated/prisma/client.js';
 import { InsurancePort } from '../integrations/ports/insurance.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
+import { amountOf, currentSubstitution, WITH_ITEMS } from '../pharmacy/order-amounts.js';
 import type { ExportContent, ExportSection } from './export-archive.js';
 
 /**
@@ -37,6 +38,8 @@ export class ExportContentService {
                   orderBy: { createdAt: 'asc' },
                 },
                 insurancePolicies: { orderBy: { createdAt: 'asc' } },
+                pharmacyOrders: { include: WITH_ITEMS, orderBy: { createdAt: 'asc' } },
+                prescriptionUploads: { orderBy: { createdAt: 'asc' } },
               },
             },
           },
@@ -69,6 +72,7 @@ export class ExportContentService {
     ];
     for (const person of people) {
       const { fullName, medications, insurancePolicies } = person;
+      const { pharmacyOrders, prescriptionUploads } = person;
       sections.push(
         { title: `${fullName}: details`, rows: [detailsRow(person)] },
         {
@@ -107,6 +111,35 @@ export class ExportContentService {
             Policyholder: policy.holderName,
             Start: isoDay(policy.validFrom),
             End: isoDay(policy.validTo),
+          })),
+        },
+        {
+          title: `${fullName}: pharmacy orders`,
+          rows: pharmacyOrders.flatMap((order) =>
+            order.items.map((item) => {
+              const substitution = currentSubstitution(item);
+              return {
+                'Order number': order.id,
+                Date: order.createdAt.toISOString(),
+                Branch: branches.get(order.branchId) ?? order.branchId,
+                Status: words(order.status),
+                Medicine: item.name,
+                Packs: String(item.quantity),
+                'Amount (Rs)': rupees(amountOf(item)),
+                'Item status': words(item.status),
+                Substitute: substitution?.status === 'ACCEPTED' ? substitution.name : null,
+                'Delivery fee for the order (Rs)': rupees(order.deliveryFeePaise),
+                'Delivered to': [order.deliveryAddress, order.pincode].filter(Boolean).join(', '),
+                'Message from the pharmacy': order.pharmacyMessage,
+              };
+            }),
+          ),
+        },
+        {
+          title: `${fullName}: uploaded prescriptions`,
+          rows: prescriptionUploads.map(({ id, createdAt }) => ({
+            'Upload number': id,
+            Uploaded: createdAt.toISOString(),
           })),
         },
       );
