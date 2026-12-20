@@ -107,7 +107,7 @@
 - [ ] 14.1 Write Terraform modules for the network, ECS Fargate (API and worker services), RDS PostgreSQL, ElastiCache Redis, S3 with KMS, Secrets Manager, the load balancer with WAF, ECR and CloudWatch alarms, in the Mumbai region; verify that `terraform plan` is clean for the dev environment
 - [ ] 14.2 Create the dev, staging and production environments in separate AWS accounts (production Multi-AZ, with backups copied to Hyderabad); verify that `GET /health` returns 200 in each environment, and add the S3 adapter for `FileStorage` with its contract test (the adapter is done)
 - [ ] 14.3 Extend CI with container builds pushed to ECR, a migration step, automatic deployment to dev and approval-gated deployment to staging and production; verify with a deployment to dev from a merged pull request (the image and its check in CI are done; still open: ECR and the deployments)
-- [ ] 14.4 Set up EAS build profiles and EAS Update channels for development, staging and production, each with its own API domain; verify that a staging build calls only the staging API
+- [ ] 14.4 Set up EAS build profiles and EAS Update channels for development, staging and production, each with its own API domain; verify that a staging build calls only the staging API (done: the profiles, and a check that stops a build without an HTTPS address; still open: the Expo account, the API domains, `expo-updates` and the first builds, see `docs/app-builds.md`)
 - [ ] 14.5 Connect staging and production to the hospital data centre over the site-to-site VPN; verify that the HIS test endpoint is reachable from staging and from nowhere outside the VPN
 - [ ] 14.6 Run a backup restore drill in the disaster-recovery region; verify that the recovery point and recovery time targets in design decision 19 are met, and record the results in `docs/disaster-recovery.md`
 
@@ -127,7 +127,7 @@
 
 ## 16. Hardening and release readiness
 
-- [ ] 16.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and complete the OWASP MASVS level 2 checklist; verify with a security checklist in `docs/security.md` with every item checked
+- [ ] 16.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and complete the OWASP MASVS level 2 checklist; verify with a security checklist in `docs/security.md` with every item checked (done: the check of storage and push payloads, and the checklist; still open: certificate pinning, which needs the API domains of 14.4, and the items marked open in the checklist)
 - [ ] 16.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
 - [ ] 16.3 Have an independent CERT-In empanelled auditor run a penetration test of the app, API and cloud setup in staging; verify that all critical and high findings are fixed and retested before launch
 - [ ] 16.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices

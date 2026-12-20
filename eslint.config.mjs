@@ -33,6 +33,34 @@ const ACCESSIBILITY = [
   },
 ];
 
+/** Health data may not stay on the phone unencrypted (docs/security.md, MASVS-STORAGE). */
+const only = (name, where) => ({
+  name,
+  message: `Only ${where} may use it: see docs/security.md.`,
+});
+const SECURE_STORE = only('expo-secure-store', 'src/lib/secureStorage.ts');
+const FILES = only('expo-file-system', 'src/lib/documents.ts and pickFile.ts');
+const NEVER_STORED = {
+  paths: [
+    { name: 'zustand/middleware', message: 'Save with src/lib/secureStorage.ts, which encrypts.' },
+  ],
+  patterns: [
+    {
+      group: [
+        '*async-storage*',
+        '@tanstack/*persist*',
+        'react-native-mmkv',
+        'expo-sqlite*',
+        'expo-file-system/*',
+      ],
+      message: 'It does not encrypt. Use src/lib/secureStorage.ts.',
+    },
+  ],
+};
+const storageRule = (...paths) => ({
+  'no-restricted-imports': ['error', { ...NEVER_STORED, paths: [...NEVER_STORED.paths, ...paths] }],
+});
+
 export default tseslint.config(
   {
     ignores: [
@@ -76,6 +104,19 @@ export default tseslint.config(
     files: ['mobile/src/**/*.tsx'],
     ignores: ['**/*.test.tsx'],
     rules: { 'no-restricted-syntax': ['error', ...ACCESSIBILITY] },
+  },
+  {
+    files: ['mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', 'mobile/src/testing/**'],
+    rules: storageRule(SECURE_STORE, FILES),
+  },
+  {
+    files: ['mobile/src/lib/secureStorage.ts', 'mobile/src/lib/device.ts'],
+    rules: storageRule(FILES),
+  },
+  {
+    files: ['mobile/src/lib/documents.ts', 'mobile/src/lib/pickFile.ts'],
+    rules: storageRule(SECURE_STORE),
   },
   prettier,
 );
