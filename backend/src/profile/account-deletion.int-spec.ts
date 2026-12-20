@@ -7,6 +7,7 @@ import type { PrismaService } from '../database/prisma.service.js';
 import { PATIENT } from '../integrations/mock/fixtures/patients.js';
 import type { MockPaymentGatewayAdapter } from '../integrations/mock/mock-payment-gateway.adapter.js';
 import { PortError } from '../integrations/ports/common.js';
+import { FileStorage } from '../integrations/ports/file-storage.port.js';
 import { PaymentGateway } from '../integrations/ports/payment-gateway.port.js';
 import { PharmacyPort, type PharmacyOrder } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
@@ -316,10 +317,35 @@ describe('what follows an account deletion', () => {
         },
       });
 
+    const CARD = {
+      fileName: 'card.pdf',
+      contentType: 'application/pdf',
+      data: Buffer.from('%PDF-'),
+    };
+    /** With a card whose two sides are in the file storage, under these keys. */
+    async function addPolicy(profileId: string) {
+      const keys = { cardFrontKey: randomUUID(), cardBackKey: randomUUID() };
+      for (const key of Object.values(keys)) await api.app.get(FileStorage).save(key, CARD);
+      await prisma.insurancePolicy.create({
+        data: {
+          ...keys,
+          profileId,
+          insurerId: 'INS-01',
+          policyNumberEncrypted: 'v1.x',
+          policyNumberEnding: '5821',
+          holderName: 'Venkat Rao',
+          validFrom: new Date('2026-06-01'),
+          validTo: new Date('2030-05-31'),
+        },
+      });
+      return Object.values(keys);
+    }
+
     it('erases the app data, and keeps payments and the audit log without a person', async () => {
       const { accountId, profile } = user;
       const paymentId = await pay({ appointmentId: book(PATIENT.lakshmi, 300) }, 80_000);
       await addMedicine(profile.id);
+      const cards = await addPolicy(profile.id);
       await prisma.deviceToken.create({
         data: { accountId, deviceId: 'd', token: 'push-token', platform: 'ANDROID' },
       });
@@ -340,6 +366,7 @@ describe('what follows an account deletion', () => {
         'consent',
         'medication',
         'doseLog',
+        'insurancePolicy',
         'session',
         'refreshToken',
         'deviceToken',
@@ -348,6 +375,9 @@ describe('what follows an account deletion', () => {
       ] as const) {
         const { count } = prisma[table] as unknown as { count: () => Promise<number> };
         expect(await count(), table).toBe(0);
+      }
+      for (const key of cards) {
+        await expect(api.app.get(FileStorage).read(key)).rejects.toThrow('not found');
       }
       await expect(prisma.account.findUnique({ where: { id: accountId } })).resolves.toMatchObject({
         status: 'ERASED',
@@ -383,6 +413,7 @@ describe('what follows an account deletion', () => {
       const child = await addFamilyMember(PATIENT.aarav);
       await addFamilyMember(PATIENT.aarav, other.accountId);
       await addMedicine(child.id);
+      const [card] = await addPolicy(child.id);
       await deleteAccount();
 
       await erase();
@@ -394,6 +425,7 @@ describe('what follows an account deletion', () => {
         other.accountId,
       ]);
       await expect(prisma.medication.count()).resolves.toBe(1);
+      await expect(api.app.get(FileStorage).read(card!)).resolves.toBeDefined();
     });
 
     it('keeps the profile of a patient who registered again', async () => {

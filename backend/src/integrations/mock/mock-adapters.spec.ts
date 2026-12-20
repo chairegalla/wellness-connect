@@ -91,12 +91,20 @@ describePharmacyContract('mock', () => ({
   restrictedMedicineId: 'MED-020',
 }));
 
+const POLICY_DETAILS = {
+  reference: 'policy-1',
+  patientId: PATIENT.lakshmi,
+  holderName: 'Venkat Rao',
+  validFrom: '2026-06-01',
+  validTo: '2027-05-31',
+};
 describeInsuranceContract('mock', () => ({
   adapter: new MockInsuranceAdapter(),
   patientId: PATIENT.lakshmi,
-  validPolicy: { ...POLICY.raoFamily, holderName: 'Venkat Rao', holderDateOfBirth: '1983-11-02' },
-  rejectedPolicy: { ...POLICY.lapsed, holderName: 'Venkat Rao', holderDateOfBirth: '1983-11-02' },
+  validPolicy: { ...POLICY.raoFamily, ...POLICY_DETAILS },
+  rejectedPolicy: { ...POLICY.lapsed, ...POLICY_DETAILS },
   claimId: 'CLM-4002',
+  closedClaimId: 'CLM-4003',
 }));
 
 describePaymentGatewayContract('mock', () => {
@@ -200,6 +208,7 @@ describe('seeded fixtures', () => {
     expect(MEDICINES.some((medicine) => medicine.restricted)).toBe(true);
     expect(MEDICINES.some((medicine) => !medicine.prescriptionRequired)).toBe(true);
     expect(INSURERS.length).toBeGreaterThanOrEqual(5);
+    expect(INSURERS.some(({ cashlessBranchIds }) => cashlessBranchIds.length === 0)).toBe(true);
   });
 
   it('has a daughter who turns 18 in 20 days, and a duplicate HIS record', async () => {

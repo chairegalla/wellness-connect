@@ -90,6 +90,8 @@ model Profile {
   depositNotices               DepositNotice[]
   reportAnnouncements          ReportAnnouncement[]
   hospitalChanges              HospitalChange[]
+  insurancePolicies            InsurancePolicy[]
+  claimQueryNotices            ClaimQueryNotice[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -448,6 +450,52 @@ model ReportAnnouncement {
 
   @@index([profileId])
   @@map("report_announcements")
+}
+
+// ---------------------------------------------------------------- Insurance
+
+/// A policy as the patient entered it. What the insurance desk found out about it, and the claims,
+/// are only in the HIS.
+model InsurancePolicy {
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  profileId             String    @map("profile_id") @db.Uuid
+  insurerId             String    @map("insurer_id")
+  /// Encrypted with AES-256-GCM by PolicyNumberCipher.
+  policyNumberEncrypted String    @map("policy_number_encrypted")
+  /// The last characters, which are all that the patient sees of it again.
+  policyNumberEnding    String    @map("policy_number_ending") @db.VarChar(4)
+  holderName            String    @map("holder_name")
+  validFrom             DateTime  @map("valid_from") @db.Date
+  validTo               DateTime  @map("valid_to") @db.Date
+  /// The two sides of the card, in private object storage.
+  cardFrontKey          String    @map("card_front_key")
+  cardBackKey           String    @map("card_back_key")
+  /// When the insurance desk got it. Null until then, and again after each change.
+  submittedAt           DateTime? @map("submitted_at") @db.Timestamptz(3)
+  /// When the linked accounts were told that it has expired.
+  expiryNoticeAt        DateTime? @map("expiry_notice_at") @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile               Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([submittedAt])
+  @@index([expiryNoticeAt, validTo])
+  @@map("insurance_policies")
+}
+
+/// A question of the insurer that patients have been told about. The question is in the HIS.
+model ClaimQueryNotice {
+  /// The HIS claim, and when the insurer asked: another question can follow later.
+  claimId    String   @map("claim_id")
+  raisedAt   DateTime @map("raised_at") @db.Timestamptz(3)
+  profileId  String   @map("profile_id") @db.Uuid
+  notifiedAt DateTime @default(now()) @map("notified_at") @db.Timestamptz(3)
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([claimId, raisedAt])
+  @@index([profileId])
+  @@map("claim_query_notices")
 }
 
 // ---------------------------------------------------------------- Payment ledger

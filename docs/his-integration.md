@@ -64,6 +64,9 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 26. Are there PDF files of reports, prescriptions and signed discharge summaries? Are visit notes written for patients, or only for doctors? May a prescription be ordered again, and does the HIS record that for each medicine?
 27. For each prescribed medicine, can we get the generic names, the times of the day as data rather than text, and an ID that stays the same when the prescription is changed?
 28. Can the hospital's pharmacists give us a list of medicine families, so that a penicillin allergy also warns about amoxicillin?
+29. How does the insurance desk take in a new policy with images of the card, and can it record the result, the coverage and the date of the last update where our backend can read them?
+30. Which insurers and TPAs are empanelled at which branch, and who keeps that list up to date?
+31. Can we ask for all claims and pre-authorizations that changed since a given time, with the insurer's question and the documents it wants? Can documents be attached to a claim from outside?
 
 ## Doctor search
 
@@ -178,6 +181,28 @@ A real adapter must therefore:
 Android 14 and later show reminders up to an hour late unless the patient allows "Alarms & reminders" for the app. The app says so and opens that setting.
 
 A real adapter must therefore give each medicine of a prescription an ID that never changes, its ingredients by generic name, and structured times of the day.
+
+## Insurance
+
+`/v1/insurance` has the insurers, the policies of the profile in `X-Profile-Id`, and its claims and pre-authorizations. The code is in `backend/src/insurance/`. The policies belong to the app. What the insurance desk finds out about them, and the claims, are read from `InsurancePort` each time and not kept.
+
+**Policy numbers** are encrypted in the database with AES-256-GCM and the key in `POLICY_NUMBER_KEY` (32 bytes in base64, a different one for each environment). Without the key they cannot be read again, so it belongs in the secrets store with its own backup. The app only ever gets the last 4 characters. The full number goes to the insurance desk and nowhere else.
+
+**Verification.** Every minute a job sends new and changed policies, with both sides of the card, to the desk (`submitPolicy`). Until then, and until the desk has decided, a policy is pending. A change by the patient always starts this again.
+
+**No cashless treatment.** An insurer with an empty `cashlessBranchIds` is not empanelled. Its policies are saved and verified like others, because the patient can still claim the money back, and the app says that there is no cashless treatment.
+
+**Expiry.** A policy is expired from the day after its last day. The desk's dates count if it has verified the policy, and otherwise the ones the patient entered. An hourly job asks the linked accounts once to update it.
+
+**Claims.** Every minute a job asks for the claims that changed (`listClaimChanges`, with 10 minutes of overlap), and tells the linked accounts about new questions of the insurer, without the question itself. `claim_query_notices` holds which ones were announced. The patient can add documents until the insurer has decided. They go straight to the desk, and the backend keeps no copy.
+
+**Uploads** must be JPEG, PNG or PDF files of at most 10 MB. The type is read from the content, whatever the phone says. **Until task 15.7 is done, files reach the insurance desk without a malware scan and with the location data of photos, so the feature must not go live before that.** For the same reason the app cannot download them again.
+
+What a real adapter has to do:
+
+- **`submitPolicy`** replaces an earlier version with the same `reference`, and the policy is then pending until the desk has looked at the new one.
+- **`uploadClaimDocument`** tells the desk about the document, and must not attach the same `uploadId` twice.
+- **A claim has a `query`** only while the question is open, with the time when it was asked. The question and the reason for a rejected policy must be texts for the patient.
 
 ## Findings
 
