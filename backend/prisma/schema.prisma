@@ -86,6 +86,7 @@ model Profile {
   medications                  Medication[]
   appointmentHolds             AppointmentHold[]
   appointmentReminders         AppointmentReminder[]
+  videoNoShowChecks            VideoNoShowCheck[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -330,6 +331,9 @@ model AppointmentHold {
   accountId     String                @map("account_id") @db.Uuid
   profileId     String                @map("profile_id") @db.Uuid
   slotId        String                @map("slot_id")
+  doctorId      String                @map("doctor_id")
+  /// Never booked without payment, whatever a later request says.
+  isVideo       Boolean               @map("is_video")
   startsAt      DateTime              @map("starts_at") @db.Timestamptz(3)
   hisHoldId     String                @unique @map("his_hold_id")
   branchId      String                @map("branch_id")
@@ -371,6 +375,20 @@ model AppointmentReminder {
   @@index([profileId])
   @@index([dueAt])
   @@map("appointment_reminders")
+}
+
+/// A video consultation that the patient has not joined yet. Unless the row is gone by the time the
+/// join window closes, the patient did not attend.
+model VideoNoShowCheck {
+  /// The HIS appointment.
+  appointmentId String   @id @map("appointment_id")
+  profileId     String   @map("profile_id") @db.Uuid
+  dueAt         DateTime @map("due_at") @db.Timestamptz(3)
+  profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([dueAt])
+  @@map("video_no_show_checks")
 }
 
 // ---------------------------------------------------------------- Payment ledger

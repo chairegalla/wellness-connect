@@ -52,6 +52,8 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 14. For each branch, can we get the departments and the exact map location (latitude and longitude)? Until we have the location, directions can only use the address.
 15. Can we ask for the next free slot of many doctors in one call? Without it, every doctor search needs one call per doctor.
 
+16. When a patient checks in at a branch, does the HIS record it straight away, and does it give a queue number? Does the branch record patients who did not come, and can our backend mark a missed video consultation?
+
 ## Doctor search
 
 The backend reads all doctors from `SchedulingPort` for each search, and does the searching and filtering itself, so the HIS does not need a search of its own. Nothing is stored. The branch, consultation type and fee filters must all fit the same fee: a doctor with a cheap video consultation does not show up under in-person visits at that price.
@@ -69,13 +71,16 @@ Both lists are in English only. Telugu and Hindi words find doctors, or show the
 
 `POST /v1/appointments` books for the profile in `X-Profile-Id`. The code is in `backend/src/appointments/`.
 
-- **In-person:** the slot is held and confirmed at once. The answer has the appointment and the fee due at the branch.
-- **Video:** the slot is held for 10 minutes. The answer is `awaiting-payment`, with the amount and the deadline. Once the payment has arrived, `HoldService.confirmPaid` books the slot and saves the appointment ID on the payment. If the slot is no longer held by then, the payment is refunded in full.
+- **In-person, `payment: "at-branch"` (the default):** the slot is held and confirmed at once. The answer has the appointment and the fee due at the branch.
+- **In-person with `payment: "now"`, and every video consultation:** the slot is held for 10 minutes. The answer is `awaiting-payment`, with the amount and the deadline. Once the payment has arrived, `HoldService.confirmPaid` books the slot and saves the appointment ID on the payment. If the slot is no longer held by then, the payment is refunded in full.
+- **Too many appointments:** the answer is 409 `BOOKING_LIMIT_REACHED` (5 upcoming) or `DOCTOR_DAY_LIMIT_REACHED` (1 with the same doctor on the same day), with the appointments in the way. Slots held for a payment count too, and the second limit also applies to moves. Both numbers are settings: `MAX_UPCOMING_APPOINTMENTS` and `MAX_APPOINTMENTS_PER_DOCTOR_AND_DAY`.
 - **Slot taken:** the answer is 409 `SLOT_TAKEN`, with up to five next free times of the same doctor, branch and consultation type.
 
 The HIS alone decides who gets a slot. Our `appointment_holds` table only records which account started which booking. A job releases an unpaid slot when its time is up, and a sweep every 5 minutes catches any that were missed. Three things are therefore required of a real adapter: a second hold on a slot is refused, confirming a hold twice gives the same booking, and releasing a hold that became a booking does nothing. The contract tests check all three.
 
-`GET /v1/appointments` reads the list from the HIS each time.
+`GET /v1/appointments` reads the list from the HIS each time, so a check-in, the queue number and a no-show recorded by the branch show up without any copy on our side.
+
+**No-show.** The branch records a missed visit in the HIS. For a video consultation the backend does it: a check is planned in `video_no_show_checks` for 30 minutes after the start, when patients can no longer join. If the patient has not joined by then, a job marks the appointment in the HIS and tells every linked account. The fee is kept in both cases.
 
 **Changes.** `POST /v1/appointments/:id/reschedule` and `.../cancel` work until 2 hours before the start. After that the answer is 409 `TOO_LATE_TO_CHANGE`, with the branch's phone number.
 

@@ -13,6 +13,7 @@ const bookingSchema = z.strictObject({
   branchId: z.string().min(1).max(50),
   mode: z.enum(['in-person', 'video']),
   slotId: z.string().min(1).max(100),
+  payment: z.enum(['now', 'at-branch']).default('at-branch'),
 });
 
 const rescheduleSchema = bookingSchema.pick({ branchId: true, slotId: true });

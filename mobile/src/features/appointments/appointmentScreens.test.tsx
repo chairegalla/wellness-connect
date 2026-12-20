@@ -65,6 +65,7 @@ const appointment = (changes: object = {}) => ({
   doctor: { doctorId: 'DR-004', name: 'Dr. Arjun Reddy', specialty: 'Cardiology' },
   branch: AMEERPET,
   refund: null,
+  queueNumber: null,
   ...changes,
 });
 const startingIn = (hours: number) => {

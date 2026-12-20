@@ -9,6 +9,8 @@ import { PortError } from '../integrations/ports/common.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { RefundService } from '../payments/refund.service.js';
 import { AppointmentListService, type AppointmentDetails } from './appointment-list.service.js';
+import { LimitReachedError, LimitService } from './limit.service.js';
+import { NoShowService } from './no-show.service.js';
 import { ReminderService } from './reminder.service.js';
 import { SlotService } from './slot.service.js';
 
@@ -30,7 +32,9 @@ export class ChangeService {
     private readonly scheduling: SchedulingPort,
     private readonly refunds: RefundService,
     private readonly slots: SlotService,
+    private readonly limits: LimitService,
     private readonly reminders: ReminderService,
+    private readonly noShows: NoShowService,
     private readonly appointments: AppointmentListService,
   ) {}
 
@@ -45,9 +49,9 @@ export class ChangeService {
     await this.requireChangeable(appointment);
     const { doctorId, mode } = appointment;
     const place = { doctorId, branchId, mode };
-    if (!(await this.slots.findFree(place, slotId))) {
-      throw await this.slots.takenError(place, slotId);
-    }
+    const slot = await this.slots.findFree(place, slotId);
+    if (!slot) throw await this.slots.takenError(place, slotId);
+    await this.requireRoomOnDay(profileId, appointment, slot.startsAt);
     if (branchId !== appointment.branchId) await this.requireSameFee(appointment, branchId);
 
     const moved = await this.scheduling
@@ -59,6 +63,7 @@ export class ChangeService {
     if (!moved) throw await this.slots.takenError(place, slotId);
     await this.prisma.$transaction(async (tx) => {
       await this.reminders.plan(profileId, moved, tx);
+      await this.noShows.plan(profileId, moved, tx);
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },
@@ -99,6 +104,7 @@ export class ChangeService {
     }
     await this.prisma.$transaction(async (tx) => {
       await this.reminders.drop(appointmentId, tx);
+      await this.noShows.drop(appointmentId, tx);
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },
@@ -163,6 +169,19 @@ export class ChangeService {
       'Less than 2 hours are left. Please call the branch.',
       { branchPhone: branches.find((branch) => branch.branchId === branchId)?.phone ?? null },
     );
+  }
+
+  private async requireRoomOnDay(
+    profileId: string,
+    appointment: HisAppointment,
+    startsAt: string,
+  ): Promise<void> {
+    const known = await this.limits.read(appointment.patientId);
+    try {
+      await this.limits.requireRoomToMove(profileId, known, appointment, startsAt);
+    } catch (error) {
+      throw error instanceof LimitReachedError ? await this.limits.describe(error) : error;
+    }
   }
 
   /** A payment stays as it is, so a paid appointment cannot move to a branch with another fee. */

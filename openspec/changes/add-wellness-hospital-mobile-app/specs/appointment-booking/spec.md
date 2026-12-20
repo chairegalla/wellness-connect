@@ -18,7 +18,7 @@ The system SHALL let a patient book an available slot with a doctor, for the act
 - **THEN** the system tells the patient the slot is no longer available and shows the next available slots
 
 ### Requirement: Booking limits
-The system SHALL allow each profile at most 5 upcoming appointments in total, and at most 1 upcoming appointment with the same doctor on the same day. The limits are configurable.
+The system SHALL allow each profile at most 5 upcoming appointments in total, and at most 1 upcoming appointment with the same doctor on the same day. A slot held for payment SHALL count as an upcoming appointment, and the same-day limit SHALL also apply when an appointment is moved. The limits are configurable.
 
 #### Scenario: Upcoming limit reached
 - **WHEN** a profile with 5 upcoming appointments tries to book another
@@ -27,6 +27,10 @@ The system SHALL allow each profile at most 5 upcoming appointments in total, an
 #### Scenario: Same doctor, same day
 - **WHEN** a profile already booked with a doctor tries to book a second slot with that doctor on the same day
 - **THEN** the system rejects the booking and offers to reschedule the existing one
+
+#### Scenario: Another time instead of an unpaid one
+- **WHEN** a patient who holds a slot for payment, and has not started to pay, chooses another time with the same doctor on the same day
+- **THEN** the system frees the first slot and holds or books the new one
 
 ### Requirement: Consultation fee at booking
 The system SHALL show the consultation fee before confirmation. For video consultations, it SHALL require payment before the booking is confirmed. For in-person consultations, the patient SHALL be able to pay online at booking or pay at the branch on arrival.
@@ -37,14 +41,14 @@ The system SHALL show the consultation fee before confirmation. For video consul
 
 #### Scenario: In-person, pay now
 - **WHEN** a patient confirms an in-person slot and chooses "Pay now"
-- **THEN** the booking is confirmed once payment succeeds, and the appointment is treated as prepaid for cancellation refunds
+- **THEN** the system holds the slot for 10 minutes, the booking is confirmed once payment succeeds, and the appointment is treated as prepaid for cancellation refunds
 
 #### Scenario: Video booking needs payment
 - **WHEN** a patient confirms a video consultation slot
 - **THEN** the system holds the slot for 10 minutes and confirms the booking only after the fee is paid
 
 #### Scenario: Payment not completed
-- **WHEN** payment for a held video slot does not complete within 10 minutes
+- **WHEN** payment for a held slot does not complete within 10 minutes
 - **THEN** the system releases the slot and does not create the booking
 
 ### Requirement: Upcoming and past appointments

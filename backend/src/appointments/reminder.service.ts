@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma, ReminderKind } from '../generated/prisma/client.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
-import { NotificationService } from '../notifications/notification.service.js';
+import { NoticeService } from './notice.service.js';
 
 const HOUR_MS = 60 * 60_000;
 const NOTICE_MS: Record<ReminderKind, number> = {
@@ -17,7 +17,7 @@ export class ReminderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scheduling: SchedulingPort,
-    private readonly notifications: NotificationService,
+    private readonly notices: NoticeService,
   ) {}
 
   /** Plans the reminders that are not due yet, in place of any planned for another time. */
@@ -67,58 +67,18 @@ export class ReminderService {
     const left = Date.parse(startsAt) - Date.now();
     const isTooLate = left <= (kind === 'DAY_BEFORE' ? NOTICE_MS.TWO_HOURS_BEFORE : 0);
 
-    const body = await this.describe(appointment);
+    const body = await this.notices.describe(appointment);
     const sent = await this.prisma.$transaction(async (tx) => {
       // Only the first of two runs finds the row.
       const { count } = await tx.appointmentReminder.deleteMany({ where: { id: reminderId } });
       if (count === 0 || isTooLate) return [];
-      const links = await tx.profileLink.findMany({ where: { profileId, endedAt: null } });
-      const messages = links.map(({ accountId, relationship }) => ({
-        accountId,
-        profileId,
-        category: 'APPOINTMENTS' as const,
-        title:
-          relationship === 'SELF'
-            ? 'Appointment reminder'
-            : 'Appointment reminder for a family member',
-        body,
-        deepLink: `/appointment?id=${encodeURIComponent(appointmentId)}`,
-      }));
-      for (const message of messages) await this.notifications.addToInbox(message, tx);
-      return messages;
+      const message = { title: 'Appointment reminder', body };
+      return this.notices.addToInboxes(profileId, appointmentId, message, tx);
     });
-    for (const message of sent) await this.notifications.sendPush(message);
-  }
-
-  /** Without the specialty, which could tell others who see the phone about a health problem. */
-  private async describe({ doctorId, branchId, mode, startsAt }: HisAppointment): Promise<string> {
-    const [doctor, branches] = await Promise.all([
-      this.scheduling.getDoctor(doctorId),
-      this.scheduling.listBranches(),
-    ]);
-    const parts = [
-      doctor?.name,
-      mode === 'video' ? 'Video consultation' : undefined,
-      branches.find((branch) => branch.branchId === branchId)?.name,
-      formatTime(startsAt),
-    ];
-    return parts.filter(Boolean).join(' · ');
+    await this.notices.push(sent);
   }
 }
 
 function dueTime(startsAt: string, kind: ReminderKind): Date {
   return new Date(Date.parse(startsAt) - NOTICE_MS[kind]);
-}
-
-/** In India, for example "Mon, 21 Dec, 9:30 am". */
-function formatTime(startsAt: string): string {
-  return new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  }).format(new Date(startsAt));
 }

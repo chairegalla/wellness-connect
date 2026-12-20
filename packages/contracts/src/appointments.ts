@@ -6,6 +6,8 @@ export const appointmentSchema = z.object({
   /** The booking ID shown to the patient. */
   appointmentId: z.string(),
   status: z.enum(['confirmed', 'checked-in', 'completed', 'cancelled', 'no-show']),
+  /** The patient's place in the queue. Null unless checked in at a branch that gives numbers. */
+  queueNumber: z.number().nullable(),
   mode: consultationModeSchema,
   startsAt: z.iso.datetime({ offset: true }),
   endsAt: z.iso.datetime({ offset: true }),
@@ -47,12 +49,28 @@ export const bookingSchema = z.discriminatedUnion('status', [
 /** Comes with the error SLOT_TAKEN: the doctor's next free times at the same branch, same type. */
 export const slotTakenSchema = z.object({ nextSlots: z.array(slotSchema) });
 
+/**
+ * Comes with two errors. BOOKING_LIMIT_REACHED: this person has `limit` upcoming appointments, all
+ * of them in `appointments`. DOCTOR_DAY_LIMIT_REACHED, also when moving an appointment: they have
+ * `limit` with this doctor on that day. Slots waiting for their payment count too.
+ */
+export const limitReachedSchema = z.object({
+  limit: z.number(),
+  appointments: z.array(appointmentSchema),
+  heldSlots: z.number(),
+});
+
 /** Body of POST /v1/appointments. */
 export interface NewBooking {
   doctorId: string;
   branchId: string;
   mode: ConsultationMode;
   slotId: string;
+  /**
+   * For a visit in person: `now` holds the slot until it is paid for, and `at-branch`, the
+   * default, books it at once. A video consultation is always paid for first.
+   */
+  payment?: 'now' | 'at-branch';
 }
 
 /**

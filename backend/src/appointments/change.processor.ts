@@ -3,16 +3,18 @@ import type { OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
 import { JobProcessor } from '../jobs/job-processor.js';
 import { CHANGE_QUEUE, ChangeService } from './change.service.js';
+import { NoShowService } from './no-show.service.js';
 import { ReminderService } from './reminder.service.js';
 
 const SWEEP_EVERY_MS = 60_000;
 
-/** A `settle` job has the first and a `remind` job the second. */
+/** `settle` and `no-show` jobs have the first and a `remind` job the second. */
 type ChangeJob = { appointmentId: string; reminderId: string };
 
 /**
- * `settle` sends the refund of a cancellation and `remind` sends one reminder. Every minute the
- * `sweep` starts the reminders that are due, and the refunds that were missed.
+ * `settle` sends the refund of a cancellation, `remind` sends one reminder, and `no-show` deals
+ * with a video consultation that the patient did not join. Every minute the `sweep` starts the
+ * reminders and no-show checks that are due, and the refunds that were missed.
  */
 @Processor(CHANGE_QUEUE)
 export class ChangeProcessor extends JobProcessor<ChangeJob> implements OnApplicationBootstrap {
@@ -20,6 +22,7 @@ export class ChangeProcessor extends JobProcessor<ChangeJob> implements OnApplic
     @InjectQueue(CHANGE_QUEUE) private readonly queue: Queue,
     private readonly changes: ChangeService,
     private readonly reminders: ReminderService,
+    private readonly noShows: NoShowService,
   ) {
     super();
   }
@@ -36,6 +39,7 @@ export class ChangeProcessor extends JobProcessor<ChangeJob> implements OnApplic
   protected async run(job: Job<ChangeJob>): Promise<void> {
     if (job.name === 'settle') await this.changes.settle(job.data.appointmentId);
     else if (job.name === 'remind') await this.reminders.send(job.data.reminderId);
+    else if (job.name === 'no-show') await this.noShows.check(job.data.appointmentId);
     else if (job.name === 'sweep') await this.sweep();
     else throw new Error(`Unknown job ${job.name}`);
   }
@@ -44,6 +48,10 @@ export class ChangeProcessor extends JobProcessor<ChangeJob> implements OnApplic
     for (const reminderId of await this.reminders.due()) {
       const deduplication = { id: `remind-${reminderId}` };
       await this.queue.add('remind', { reminderId }, { deduplication });
+    }
+    for (const appointmentId of await this.noShows.due()) {
+      const deduplication = { id: `no-show-${appointmentId}` };
+      await this.queue.add('no-show', { appointmentId }, { deduplication });
     }
     await this.changes.settleStuck();
   }

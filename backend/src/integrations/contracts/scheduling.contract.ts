@@ -179,6 +179,19 @@ export function describeSchedulingContract(
       expect((await freeSlots()).map((item) => item.slotId)).toContain(slot.slotId);
     });
 
+    it('marks a booked appointment as no-show, also twice, but not a cancelled one', async () => {
+      const { appointmentId } = await book(freeSlot(0));
+
+      for (let run = 0; run < 2; run++) {
+        const missed = await ctx.adapter.markNoShow(appointmentId);
+        expect(missed).toMatchObject({ appointmentId, status: 'no-show' });
+      }
+
+      const cancelled = await book(freeSlot(1));
+      await ctx.adapter.cancelAppointment(cancelled.appointmentId, 'Patient request');
+      await expectPortError(ctx.adapter.markNoShow(cancelled.appointmentId), 'CONFLICT');
+    });
+
     it('reports NOT_FOUND when changing an unknown appointment', async () => {
       await expectPortError(
         ctx.adapter.cancelAppointment('AP-DOES-NOT-EXIST', 'Patient request'),

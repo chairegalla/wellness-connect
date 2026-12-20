@@ -6,9 +6,14 @@ import { PortError } from '../integrations/ports/common.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { AppointmentListService, type AppointmentDetails } from './appointment-list.service.js';
 import { HoldService } from './hold.service.js';
+import { LimitReachedError, LimitService } from './limit.service.js';
 import { SlotService, type Place } from './slot.service.js';
 
-export type BookingRequest = Place & { slotId: string };
+export type BookingRequest = Place & {
+  slotId: string;
+  /** When to pay for a visit in person. A video consultation is always paid for first. */
+  payment: 'now' | 'at-branch';
+};
 
 export type BookingResult =
   | { status: 'booked'; appointment: AppointmentDetails; feeDuePaise: number | null }
@@ -21,12 +26,14 @@ export class BookingService {
     private readonly scheduling: SchedulingPort,
     private readonly slots: SlotService,
     private readonly holds: HoldService,
+    private readonly limits: LimitService,
     private readonly appointments: AppointmentListService,
   ) {}
 
   /**
-   * Books an in-person slot at once. A video slot is held until it is paid for. The same request
-   * sent again, for example after a lost connection, gets the same answer.
+   * Books an in-person slot at once, unless the patient wants to pay now. That slot, like every
+   * video slot, is held until it is paid for. The same request sent again, for example after a
+   * lost connection, gets the same answer.
    */
   async book(
     accountId: string,
@@ -34,6 +41,7 @@ export class BookingService {
     request: BookingRequest,
   ): Promise<BookingResult> {
     const { doctorId, branchId, mode, slotId } = request;
+    const isPaidNow = request.payment === 'now';
     const doctor = await this.scheduling.getDoctor(doctorId);
     if (!doctor) {
       throw apiError(HttpStatus.NOT_FOUND, 'DOCTOR_NOT_FOUND', 'This doctor was not found.');
@@ -42,7 +50,7 @@ export class BookingService {
       doctor.fees.find((item) => item.branchId === branchId && item.mode === mode)?.amountPaise ??
       null;
 
-    const earlier = await this.earlierResult(accountId, profileId, slotId, fee);
+    const earlier = await this.earlierResult(accountId, profileId, slotId, fee, isPaidNow);
     if (earlier) return earlier;
 
     const slot = await this.slots.findFree(request, slotId);
@@ -54,19 +62,40 @@ export class BookingService {
       const { hisPatientId } = await this.prisma.profile.findUniqueOrThrow({
         where: { id: profileId },
       });
-      const hold = await this.holds.hold({
-        accountId,
-        profileId,
-        hisPatientId,
-        slotId,
-        startsAt: new Date(slot.startsAt),
-        branchId,
-        prepayPaise: mode === 'video' && fee ? fee : null,
+      const isVideo = slot.mode === 'video';
+      const startsAt = new Date(slot.startsAt);
+      await this.holds.giveUpUnpaid({ accountId, profileId, doctorId }, startsAt);
+      const known = await this.limits.read(hisPatientId);
+      const hold = await this.withinLimits(async () => {
+        // First without reserving the slot, which would keep it from others for a moment.
+        await this.limits.requireRoom(profileId, known, slot);
+        return this.holds.hold(
+          {
+            accountId,
+            profileId,
+            hisPatientId,
+            slotId,
+            doctorId,
+            isVideo,
+            startsAt,
+            branchId,
+            prepayPaise: (isVideo || isPaidNow) && fee ? fee : null,
+          },
+          (tx) => this.limits.requireRoom(profileId, known, slot, tx),
+        );
       });
       const result = hold && (await this.finish(hold, fee));
       if (result) return result;
     }
     throw await this.slots.takenError(request, slotId);
+  }
+
+  private async withinLimits<T>(action: () => Promise<T>): Promise<T> {
+    try {
+      return await action();
+    } catch (error) {
+      throw error instanceof LimitReachedError ? await this.limits.describe(error) : error;
+    }
   }
 
   /** What this account already has for the slot, if it is still worth anything. */
@@ -75,6 +104,7 @@ export class BookingService {
     profileId: string,
     slotId: string,
     fee: number | null,
+    isPaidNow: boolean,
   ): Promise<BookingResult | null> {
     const hold = await this.prisma.appointmentHold.findFirst({
       where: { accountId, profileId, slotId, status: { not: 'RELEASED' } },
@@ -86,7 +116,8 @@ export class BookingService {
         await this.holds.release(hold.id);
         return null;
       }
-      return this.finish(hold, fee);
+      const changed = hold.isVideo || isPaidNow ? hold : await this.holds.payAtBranch(hold);
+      return changed && this.finish(changed, fee);
     }
     const appointment = await this.scheduling.getAppointment(hold.appointmentId!);
     // If it was cancelled or moved since then, this is a new booking.
