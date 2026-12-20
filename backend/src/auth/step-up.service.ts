@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -23,6 +23,8 @@ const derive = promisify<string, Buffer, number, Buffer>(scrypt);
  */
 @Injectable()
 export class StepUpService {
+  private readonly logger = new Logger(StepUpService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
@@ -87,6 +89,7 @@ export class StepUpService {
         data: { endedAt: new Date(), endReason: 'SIGNED_OUT' },
       });
       if (count === 0) return;
+      this.logger.warn({ accountId }, 'Security: a session ended after too many wrong PINs');
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },

@@ -61,3 +61,41 @@ jobs:
 
       - name: Update an empty database, start the backend and ask whether it is healthy
         run: bash scripts/try-image.sh
+
+  cloud:
+    name: Cloud setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TERRAFORM_VERSION: 1.17.3
+      TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Terraform
+        run: |
+          file="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -sSfLO "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${file}"
+          echo "${TERRAFORM_SHA256}  ${file}" | sha256sum --check
+          unzip -q "$file" terraform -d "$RUNNER_TEMP/terraform"
+          rm "$file"
+          echo "$RUNNER_TEMP/terraform" >> "$GITHUB_PATH"
+
+      - name: Check the format
+        run: terraform fmt -check -recursive infra
+
+      - name: Check what an account needs
+        working-directory: infra/account
+        run: |
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+
+      # With a pretended AWS: there is no account in this, and nothing is created.
+      - name: Plan all three environments
+        working-directory: infra/app
+        run: |
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+          terraform test -test-directory=tests/small -var-file=envs/dev.tfvars
+          terraform test -test-directory=tests/small -var-file=envs/staging.tfvars
+          terraform test -test-directory=tests/production -var-file=envs/production.tfvars

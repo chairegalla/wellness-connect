@@ -105,7 +105,7 @@
 
 ## 14. Cloud infrastructure and environments
 
-- [ ] 14.1 Write Terraform modules for the network, ECS Fargate (API and worker services), RDS PostgreSQL, ElastiCache Redis, S3 with KMS, Secrets Manager, the load balancer with WAF, ECR and CloudWatch alarms, in the Mumbai region; verify that `terraform plan` is clean for the dev environment
+- [ ] 14.1 Write Terraform modules for the network, ECS Fargate (API and worker services), RDS PostgreSQL, ElastiCache Redis, S3 with KMS, Secrets Manager, the load balancer with WAF, ECR and CloudWatch alarms, in the Mumbai region; verify that `terraform plan` is clean for the dev environment (done: everything in `infra/`, with plans for all three environments against a pretended AWS in CI; still open: a plan with a real account)
 - [ ] 14.2 Create the dev, staging and production environments in separate AWS accounts (production Multi-AZ, with backups copied to Hyderabad); verify that `GET /health` returns 200 in each environment, and add the S3 adapter for `FileStorage` with its contract test (the adapter is done)
 - [ ] 14.3 Extend CI with container builds pushed to ECR, a migration step, automatic deployment to dev and approval-gated deployment to staging and production; verify with a deployment to dev from a merged pull request (the image and its check in CI are done; still open: ECR and the deployments)
 - [ ] 14.4 Set up EAS build profiles and EAS Update channels for development, staging and production, each with its own API domain; verify that a staging build calls only the staging API (done: the profiles, and a check that stops a build without an HTTPS address; still open: the Expo account, the API domains, `expo-updates` and the first builds, see `docs/app-builds.md`)

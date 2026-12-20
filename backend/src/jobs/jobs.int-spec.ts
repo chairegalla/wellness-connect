@@ -22,6 +22,9 @@ class TestProcessor extends JobProcessor {
   }
 }
 
+@Processor('elsewhere')
+class ElsewhereProcessor extends TestProcessor {}
+
 describe('job queues', () => {
   let container: StartedRedisContainer;
   let moduleRef: TestingModule;
@@ -95,5 +98,24 @@ describe('job queues', () => {
 
     await expect(queue.getJobState(job.id!)).resolves.toBe('delayed');
     await job.remove();
+  });
+
+  it('leaves the jobs to others with RUN_JOBS=false', async () => {
+    vi.stubEnv('RUN_JOBS', 'false');
+    vi.resetModules();
+    const { JobsModule: WithoutJobs } = await import('./jobs.module.js');
+    const other = await Test.createTestingModule({
+      imports: [WithoutJobs, BullModule.registerQueue({ name: 'elsewhere' })],
+      providers: [ElsewhereProcessor],
+    }).compile();
+    await other.init();
+    const elsewhere: Queue = other.get(getQueueToken('elsewhere'));
+
+    const job = await elsewhere.add('release-hold', {});
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(await elsewhere.getWorkersCount()).toBe(0);
+    expect(await elsewhere.getJobState(job.id!)).toBe('waiting');
+    await other.close();
   });
 });

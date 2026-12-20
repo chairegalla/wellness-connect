@@ -20,6 +20,12 @@ mobile/ios/
 *.key
 *.mobileprovision
 
+# Terraform. The lock files of the providers are kept.
+.terraform/
+*.tfstate*
+*.auto.tfvars
+*.tfplan
+
 # OS / editor
 .DS_Store
 Thumbs.db
