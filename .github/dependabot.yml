@@ -24,6 +24,9 @@ updates:
       - dependency-name: react-native
       - dependency-name: 'react-native-*'
       - dependency-name: '@react-native-*'
+      # typescript-eslint does not support TypeScript 7 yet. Remove this when its peer range allows it.
+      - dependency-name: typescript
+        versions: ['>=7']
 
   - package-ecosystem: terraform
     directories: [/infra/account, /infra/app]
