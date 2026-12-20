@@ -1,8 +1,10 @@
 import type { Abstract, Type } from '@nestjs/common';
+import { ClamAvMalwareScannerAdapter } from './clamav/clamav-malware-scanner.adapter.js';
 import { MockBillingAdapter } from './mock/mock-billing.adapter.js';
 import { MockFileStorageAdapter } from './mock/mock-file-storage.adapter.js';
 import { MockHisPatientAdapter } from './mock/mock-his-patient.adapter.js';
 import { MockInsuranceAdapter } from './mock/mock-insurance.adapter.js';
+import { MockMalwareScannerAdapter } from './mock/mock-malware-scanner.adapter.js';
 import { MockOtpAdapter } from './mock/mock-otp.adapter.js';
 import { MockPaymentGatewayAdapter } from './mock/mock-payment-gateway.adapter.js';
 import { MockPharmacyAdapter } from './mock/mock-pharmacy.adapter.js';
@@ -15,6 +17,7 @@ import { BillingPort } from './ports/billing.port.js';
 import { FileStorage } from './ports/file-storage.port.js';
 import { HisPatientPort } from './ports/his-patient.port.js';
 import { InsurancePort } from './ports/insurance.port.js';
+import { MalwareScanner } from './ports/malware-scanner.port.js';
 import { OtpSender } from './ports/otp.port.js';
 import { PaymentGateway } from './ports/payment-gateway.port.js';
 import { PharmacyPort } from './ports/pharmacy.port.js';
@@ -59,6 +62,10 @@ export const PORT_REGISTRY = {
   sms: register(SmsSender, 'SMS_ADAPTER', { mock: MockSmsAdapter }),
   push: register(PushSender, 'PUSH_ADAPTER', { mock: MockPushAdapter }),
   fileStorage: register(FileStorage, 'FILE_STORAGE_ADAPTER', { mock: MockFileStorageAdapter }),
+  malwareScanner: register(MalwareScanner, 'MALWARE_SCANNER_ADAPTER', {
+    mock: MockMalwareScannerAdapter,
+    clamav: ClamAvMalwareScannerAdapter,
+  }),
 } satisfies Record<string, PortRegistration>;
 
 export type PortName = keyof typeof PORT_REGISTRY;

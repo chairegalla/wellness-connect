@@ -21,23 +21,26 @@ export interface Viewer {
   info: RequestInfo;
 }
 
+/** The `Viewer` behind a request for a route that is `@ProfileScoped()`. */
+export function viewerOf(context: ExecutionContext): Viewer {
+  const {
+    signedIn,
+    isSteppedUp = false,
+    profileId,
+    id,
+    ip,
+  } = context
+    .switchToHttp()
+    .getRequest<AuthenticatedRequest & { profileId?: string; id?: unknown }>();
+  if (!signedIn || !profileId) throw new Error('CurrentViewer needs ProfileScoped');
+  const requestId = typeof id === 'string' ? id : undefined;
+  const info = { requestId, ipAddress: ip };
+  return { accountId: signedIn.accountId, profileId, isSteppedUp, info };
+}
+
 /** Passes a `Viewer` to a method of a controller that is `@ProfileScoped()`. */
-export const CurrentViewer = createParamDecorator(
-  (_data: unknown, context: ExecutionContext): Viewer => {
-    const {
-      signedIn,
-      isSteppedUp = false,
-      profileId,
-      id,
-      ip,
-    } = context
-      .switchToHttp()
-      .getRequest<AuthenticatedRequest & { profileId?: string; id?: unknown }>();
-    if (!signedIn || !profileId) throw new Error('CurrentViewer needs ProfileScoped');
-    const requestId = typeof id === 'string' ? id : undefined;
-    const info = { requestId, ipAddress: ip };
-    return { accountId: signedIn.accountId, profileId, isSteppedUp, info };
-  },
+export const CurrentViewer = createParamDecorator((_data: unknown, context: ExecutionContext) =>
+  viewerOf(context),
 );
 
 export interface RecordOrigin {

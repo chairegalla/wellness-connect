@@ -18,6 +18,7 @@ import { RecordsModule } from '../records/records.module.js';
 import { SupportModule } from '../support/support.module.js';
 import { TestApi } from '../testing/test-api.js';
 import { VideoModule } from '../video/video.module.js';
+import { JPEG } from '../testing/test-files.js';
 
 /*
  * Everything that can be asked for by its ID is asked for by someone it does not belong to. A new
@@ -30,7 +31,6 @@ const VENKAT = { mobile: '+919000000002', dateOfBirth: '1983-11-02' };
 const INTRUDER = { mobile: '+919555500002', dateOfBirth: '1985-06-20' };
 /** Of another patient, Kamala. */
 const DEPOSIT = 'DEP-6001';
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 
 /** Routes that are not about one profile, so they do not need the `X-Profile-Id` header. */
 const WITHOUT_PROFILE =
