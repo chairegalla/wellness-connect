@@ -165,6 +165,22 @@ describe('finding a doctor', () => {
     expect(searches()).toHaveLength(2);
   });
 
+  it('offers an emergency call as soon as a search sounds like one, even without a connection', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await open('/find-doctor', { [`POST ${SEARCH}`]: 'offline' });
+    await type('back pain');
+    expect(screen.queryByRole('button', { name: 'Emergency call' })).toBeNull();
+
+    await type('chest pain');
+
+    await see(/^This can be an emergency/);
+    await press('Emergency call');
+    expect(openURL).toHaveBeenCalledWith('tel:+919559551955');
+
+    await type('');
+    expect(screen.queryByRole('button', { name: 'Emergency call' })).toBeNull();
+  });
+
   it('keeps the old results while it searches, and says that it does', async () => {
     let answer = () => {};
     const waiting = new Promise<void>((resolve) => (answer = resolve));

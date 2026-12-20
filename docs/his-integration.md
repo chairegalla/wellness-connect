@@ -42,7 +42,7 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 4. How do we connect? We expect a site-to-site VPN from AWS Mumbai. Who sets it up, and how long does it take?
 5. How does our backend sign in, and are there limits on how many calls it can make?
 6. Does one patient ID (MRN) cover all branches?
-7. Can slots be held for a few minutes while a patient pays, and can bookings be made, moved and cancelled from outside?
+7. Can slots be held for a few minutes while a patient pays, and can bookings be made, moved and cancelled from outside? If the answer to a booking gets lost on the way, can we safely ask again and get the same booking?
 8. Does the HIS record that a doctor has released a report to the patient?
 9. Can it notify us when a report, bill or claim changes, or must we check regularly?
 10. Are pharmacy stock, orders, insurance and claims in the HIS, or in separate systems?
@@ -61,7 +61,21 @@ Symptoms and everyday words, such as "chest pain" or "sugar", are matched to spe
 - **The hospital's doctors review the list.** We wrote it ourselves. It decides which specialty a patient sees first.
 - **The specialty names are matched to the HIS.** A specialty that is spelt differently there is still found by name, but not by symptom.
 
-The list is in English only. Telugu and Hindi words find doctors only once they are added to it.
+The app has a second list, `mobile/src/features/doctors/emergencyTerms.ts`: searches such as "chest pain" or "stroke" also show the emergency call button. **The doctors have to review that list too.**
+
+Both lists are in English only. Telugu and Hindi words find doctors, or show the button, only once they are added.
+
+## Booking
+
+`POST /v1/appointments` books for the profile in `X-Profile-Id`. The code is in `backend/src/appointments/`.
+
+- **In-person:** the slot is held and confirmed at once. The answer has the appointment and the fee due at the branch.
+- **Video:** the slot is held for 10 minutes. The answer is `awaiting-payment`, with the amount and the deadline. Once the payment has arrived, `HoldService.confirmPaid` books the slot and saves the appointment ID on the payment. If the slot is no longer held by then, the payment is refunded in full.
+- **Slot taken:** the answer is 409 `SLOT_TAKEN`, with up to five next free times of the same doctor, branch and consultation type.
+
+The HIS alone decides who gets a slot. Our `appointment_holds` table only records which account started which booking. A job releases an unpaid slot when its time is up, and a sweep every 5 minutes catches any that were missed. Three things are therefore required of a real adapter: a second hold on a slot is refused, confirming a hold twice gives the same booking, and releasing a hold that became a booking does nothing. The contract tests check all three.
+
+`GET /v1/appointments` reads the list from the HIS each time.
 
 ## Findings
 

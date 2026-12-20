@@ -13,6 +13,7 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: '9 doctors at .* branches'
     timeout: 15000
+- assertVisible: 'Emergency call'
 - takeScreenshot: doctors-by-symptom
 - tapOn: 'Filters'
 - extendedWaitUntil:

@@ -22,6 +22,8 @@ export class MockSchedulingAdapter implements SchedulingPort {
   protected readonly doctors: Map<string, Doctor> = mapById(DOCTORS, 'doctorId');
   protected readonly slots: Map<string, Slot>;
   protected readonly holds = new Map<string, SlotHold>();
+  /** The booking that each confirmed hold became. */
+  protected readonly confirmed = new Map<string, string>();
   protected readonly appointments: Map<string, HisAppointment>;
 
   constructor() {
@@ -88,6 +90,8 @@ export class MockSchedulingAdapter implements SchedulingPort {
   }
 
   async confirmHold(holdId: string): Promise<HisAppointment> {
+    const booked = this.confirmed.get(holdId);
+    if (booked) return this.requireAppointment(booked);
     const hold = this.holds.get(holdId);
     if (!hold || Date.parse(hold.expiresAt) <= Date.now()) {
       this.holds.delete(holdId);
@@ -106,6 +110,7 @@ export class MockSchedulingAdapter implements SchedulingPort {
       status: 'booked',
     };
     this.appointments.set(appointment.appointmentId, appointment);
+    this.confirmed.set(holdId, appointment.appointmentId);
     return appointment;
   }
 

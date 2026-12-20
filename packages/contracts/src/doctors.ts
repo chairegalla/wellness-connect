@@ -3,9 +3,9 @@ import { branchSchema } from './branches';
 
 export const CONSULTATION_MODES = ['in-person', 'video'] as const;
 
-const consultationModeSchema = z.enum(CONSULTATION_MODES);
+export const consultationModeSchema = z.enum(CONSULTATION_MODES);
 
-const slotSchema = z.object({
+export const slotSchema = z.object({
   slotId: z.string(),
   branchId: z.string(),
   mode: consultationModeSchema,

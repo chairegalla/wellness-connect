@@ -47,6 +47,7 @@ export class AccountErasureService {
       const ofAccount = { where: { accountId } };
       await tx.profileLink.deleteMany(ofAccount);
       await tx.consent.deleteMany(ofAccount);
+      await tx.appointmentHold.deleteMany(ofAccount);
       await tx.session.deleteMany(ofAccount);
       await tx.deviceToken.deleteMany(ofAccount);
       await tx.notification.deleteMany(ofAccount);

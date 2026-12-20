@@ -44,6 +44,7 @@ model Account {
   consents                Consent[]
   sessions                Session[]
   deviceTokens            DeviceToken[]
+  appointmentHolds        AppointmentHold[]
   paymentAttempts         PaymentAttempt[]
   notifications           Notification[]
   notificationPreferences NotificationPreference[]
@@ -83,6 +84,7 @@ model Profile {
   links                        ProfileLink[]
   consents                     Consent[]
   medications                  Medication[]
+  appointmentHolds             AppointmentHold[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -309,6 +311,44 @@ model DoseLog {
   @@map("dose_logs")
 }
 
+// ---------------------------------------------------------------- Booking
+
+enum AppointmentHoldStatus {
+  HELD
+  BOOKED
+  /// Not paid in time, or lost. The slot is free again.
+  RELEASED
+
+  @@map("appointment_hold_status")
+}
+
+/// One row per booking a patient starts. It reserves the slot in the HIS until the booking is
+/// confirmed. The appointment itself is only in the HIS.
+model AppointmentHold {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  accountId     String                @map("account_id") @db.Uuid
+  profileId     String                @map("profile_id") @db.Uuid
+  slotId        String                @map("slot_id")
+  startsAt      DateTime              @map("starts_at") @db.Timestamptz(3)
+  hisHoldId     String                @unique @map("his_hold_id")
+  branchId      String                @map("branch_id")
+  /// What has to be paid before the booking is confirmed. Null when nothing has to be.
+  prepayPaise   Int?                  @map("prepay_paise")
+  status        AppointmentHoldStatus @default(HELD)
+  expiresAt     DateTime              @map("expires_at") @db.Timestamptz(3)
+  /// The HIS appointment this became.
+  appointmentId String?               @map("appointment_id")
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  account       Account               @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  profile       Profile               @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([profileId, slotId])
+  @@index([status, expiresAt])
+  @@map("appointment_holds")
+}
+
 // ---------------------------------------------------------------- Payment ledger
 
 enum PaymentPurpose {
@@ -337,7 +377,7 @@ model PaymentAttempt {
   profileId        String?        @map("profile_id") @db.Uuid
   branchId         String         @map("branch_id")
   purpose          PaymentPurpose
-  /// The HIS ID of the bill, deposit, slot hold or pharmacy order being paid.
+  /// The HIS ID of the bill, deposit or pharmacy order being paid, or the ID of the AppointmentHold.
   targetId         String         @map("target_id")
   /// The HIS appointment this paid for. Set when the booking is confirmed: a cancellation finds
   /// the payment to refund by it.
