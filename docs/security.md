@@ -34,3 +34,29 @@ A job deletes old data at 2:30 every night and logs how much it was. The periods
 | Payments, refunds and the audit log       | As the law requires, without names            | Nobody yet                       |
 
 A person is not erased while a medicine order is on its way or a payment is open. Hospital records are never deleted: they belong to the hospital system.
+
+## Changing the key for tokens
+
+The app gets two kinds of short-lived tokens, signed with `JWT_SECRET`. Each one names its key, so the key can be changed without signing anyone out. Do this once a year. Wait until every server runs the new settings before the next step.
+
+1. Make a new secret: `openssl rand -base64 48`.
+2. Put it into `JWT_OTHER_SECRETS` and deploy. Every server now accepts it.
+3. Swap the two: the new one in `JWT_SECRET`, the old one in `JWT_OTHER_SECRETS`. Deploy. New tokens use the new key.
+4. After 15 minutes, when the last old token has expired, empty `JWT_OTHER_SECRETS` and deploy.
+
+If the key was **stolen**, put a new one into `JWT_SECRET` at once and keep nothing in `JWT_OTHER_SECRETS`. The app notices that its tokens no longer work and gets new ones by itself. A test goes through these steps (`token.service.spec.ts`).
+
+## Alerts
+
+These lines in the server log begin with "Security:" and are in the audit log too, except the one about webhooks. Alarms on them come with the cloud setup (tasks 14.1 and 15.10). **Until then nobody is told.** What to do is in [incident-response.md](incident-response.md).
+
+| In the audit log              | Meaning                                                        | Alarm when             |
+| ----------------------------- | -------------------------------------------------------------- | ---------------------- |
+| `record.bulk_access`          | One account opened over 100 different records within an hour   | Every time             |
+| `session.token_reused`        | A sign-in was used twice, so it may have been stolen           | Every time             |
+| `upload.malware_found`        | An upload had malware in it                                    | Every time             |
+| `otp.bulk_requests_blocked`   | A device or address asked for codes for many numbers           | Every time             |
+| `record.access_denied`        | Someone asked for a record that is not theirs, or is not there | Over 20 within an hour |
+| `profile.access_denied`       | Someone asked for a person whom their account is not linked to | Over 20 within an hour |
+| `session.too_many_wrong_pins` | Five wrong PINs (no "Security:" line)                          | Over 20 within an hour |
+| None                          | A payment webhook had a wrong signature                        | Over 5 within an hour  |
