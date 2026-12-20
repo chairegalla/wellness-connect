@@ -3,6 +3,7 @@ import {
   appointmentListSchema,
   appointmentSchema,
   bookingSchema,
+  changedToInPersonSchema,
   type AcceptMove,
   type Appointment,
   type AppointmentList,
@@ -12,6 +13,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { profileKey, useActiveProfileQuery } from '@/features/profile/profileQuery';
 import { apiRequest } from '@/lib/api';
+import { VIDEO_VISIT } from '@/features/video/videoApi';
 import { useSessionStore } from '@/store/session';
 
 const PATH = '/v1/appointments';
@@ -52,11 +54,14 @@ function useAppointmentCache() {
   const key = profileKey(profileId, NAME);
   return {
     profileId,
-    save: (appointment: Appointment) =>
+    save: (appointment: Appointment) => {
       queryClient.setQueryData<AppointmentList>(
         key,
         (list) => list && withAppointment(list, appointment),
-      ),
+      );
+      // It may have been missed by the doctor before, and must not look like that any more.
+      void queryClient.resetQueries({ queryKey: profileKey(profileId, VIDEO_VISIT) });
+    },
     /** Also after an error: the answer may have been lost after the hospital made the change. */
     refresh: () => {
       void queryClient.invalidateQueries({ queryKey: key });
@@ -88,6 +93,21 @@ export function useReschedule() {
         profileId,
       }),
     onSuccess: save,
+    onSettled: refresh,
+  });
+}
+
+/** Turns a video consultation into a visit in person. The video fee is refunded. */
+export function useChangeToInPerson() {
+  const { profileId, save, refresh } = useAppointmentCache();
+  return useMutation({
+    mutationFn: ({ appointmentId, ...body }: Reschedule & { appointmentId: string }) =>
+      apiRequest(
+        `${PATH}/${encodeURIComponent(appointmentId)}/in-person`,
+        changedToInPersonSchema,
+        { method: 'POST', body, profileId },
+      ),
+    onSuccess: ({ appointment }) => save(appointment),
     onSettled: refresh,
   });
 }

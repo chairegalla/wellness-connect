@@ -1,0 +1,45 @@
+# From the home tab to the screen of a video consultation that is paid for.
+appId: host.exp.exponent
+---
+- tapOn: 'Appointments.*'
+- scrollUntilVisible:
+    element: 'Find a doctor'
+- tapOn: 'Find a doctor'
+- tapOn: 'Doctor, specialty or symptom'
+- inputText: 'Sneha'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Dr. Sneha Kulkarni.*'
+    timeout: 15000
+- tapOn: 'Dr. Sneha Kulkarni.*'
+- scrollUntilVisible:
+    element: 'Book appointment'
+- tapOn: 'Book appointment'
+- extendedWaitUntil:
+    visible: '9:30.am'
+    timeout: 15000
+# The video times are on Mondays, Wednesdays and Fridays.
+- runFlow:
+    when:
+      notVisible: '7:30.pm'
+    commands:
+      - tapOn: '(Mon|Wed|Fri).*'
+- scrollUntilVisible:
+    element: '7:30.pm'
+- tapOn: '7:30.pm'
+- scrollUntilVisible:
+    element: 'Continue to payment'
+- assertVisible: 'A video consultation is not for emergencies.*'
+- takeScreenshot: video-notice
+- tapOn: 'Continue to payment'
+- extendedWaitUntil:
+    visible: 'Pay .test.'
+    timeout: 15000
+- tapOn: 'Pay .test.'
+- extendedWaitUntil:
+    visible: 'View.* appointment'
+    timeout: 30000
+- tapOn: 'View.* appointment'
+- extendedWaitUntil:
+    visible: 'Confirmed'
+    timeout: 15000

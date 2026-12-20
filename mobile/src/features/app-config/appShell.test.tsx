@@ -211,6 +211,10 @@ describe('a feature that is turned off', () => {
       {
         [CONFIG]: { body: config({ features: { ...ALL_ON, telehealth: false } }) },
         [LIST]: { body: { upcoming: [visit({ mode: 'video' })], past: [] } },
+        'GET /v1/video-visits/AP-1': {
+          status: 404,
+          body: { code: 'VISIT_NOT_FOUND', message: 'x' },
+        },
       },
       { path: '/appointment?id=AP-1' },
     );

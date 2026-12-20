@@ -20,6 +20,8 @@ import {
 import { Alternatives, MovedByHospital } from '@/features/appointments/HospitalNews';
 import { errorText } from '@/features/auth/errorText';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
+import { ToInPerson } from '@/features/video/ToInPerson';
+import { useVideoVisit } from '@/features/video/videoApi';
 import { errorCode } from '@/lib/api';
 import { formatDateTime } from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
@@ -27,7 +29,7 @@ import { formatRupees } from '@/lib/money';
 type Params = {
   id: string;
   /** Set right after booking or moving it, to confirm that. */
-  done?: 'booked' | 'moved';
+  done?: 'booked' | 'moved' | 'in-person';
   feeDuePaise?: string;
 };
 
@@ -48,8 +50,8 @@ export default function AppointmentScreen() {
               <Notice
                 tone="info"
                 text={
-                  done === 'booked' && fee > 0
-                    ? t('appointments.bookedWithFee', { fee: formatRupees(fee) })
+                  done !== 'moved' && fee > 0
+                    ? t(`appointments.${done}WithFee`, { fee: formatRupees(fee) })
                     : t(`appointments.${done}`)
                 }
               />
@@ -78,7 +80,14 @@ function Details({ appointment }: { appointment: Appointment }) {
   const isOver = Date.parse(endsAt) <= now;
   const state = describeState(t, appointment, isOver);
   const hasVideo = useFeature('telehealth');
-  const isWaiting = !isOver && (status === 'confirmed' || status === 'checked-in');
+  const isOpen = status === 'confirmed' || status === 'checked-in';
+  const isOpenVideo = mode === 'video' && isOpen;
+  const { data } = useVideoVisit(appointmentId, isOpenVideo);
+  // What was loaded before it was changed or cancelled does not count any more.
+  const visit = isOpenVideo ? data : undefined;
+  const isMissed = visit?.state === 'missed-by-doctor';
+  const canPrepare = visit?.state === 'early' || visit?.state === 'open';
+  const isWaiting = !isOver && isOpen;
   const isCancelledByHospital = appointment.hospitalChange?.kind === 'cancelled';
   const needsOtherTimes = isCancelledByHospital && Date.parse(startsAt) > now;
   return (
@@ -110,7 +119,16 @@ function Details({ appointment }: { appointment: Appointment }) {
           {branch ? <CallBranchButton phone={branch.phone} /> : null}
         </>
       ) : null}
-      {status === 'confirmed' && !isOver ? <Changes appointment={appointment} /> : null}
+      {hasVideo && canPrepare ? (
+        <Button
+          label={t(visit.state === 'open' ? 'video.join' : 'video.prepare')}
+          onPress={() => router.push({ pathname: '/video-visit', params: { id: appointmentId } })}
+        />
+      ) : null}
+      {isMissed ? <Notice tone="danger" text={t('video.missed')} /> : null}
+      {status === 'confirmed' && (!isOver || isMissed) ? (
+        <Changes appointment={appointment} isMissed={isMissed} />
+      ) : null}
       {needsOtherTimes ? <Alternatives appointment={appointment} /> : null}
       {doctor && (status === 'no-show' || status === 'cancelled') ? (
         <Button
@@ -122,13 +140,19 @@ function Details({ appointment }: { appointment: Appointment }) {
   );
 }
 
-function Changes({ appointment }: { appointment: Appointment }) {
+type ChangesProps = {
+  appointment: Appointment;
+  /** The doctor did not join the video consultation. It can be changed without a time limit. */
+  isMissed: boolean;
+};
+
+function Changes({ appointment, isMissed }: ChangesProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const [isAsking, setIsAsking] = useState(false);
   const cancel = useCancel();
   const { appointmentId, doctor, branch } = appointment;
-  const isInTime = isInTimeToChange(appointment);
+  const isInTime = isMissed || isInTimeToChange(appointment);
   // The patient did not choose the new time, so it can be cancelled until it starts.
   const isMoved = appointment.hospitalChange?.kind === 'moved';
 
@@ -174,6 +198,7 @@ function Changes({ appointment }: { appointment: Appointment }) {
           }
         />
       ) : null}
+      {doctor && isMissed ? <ToInPerson doctorId={doctor.doctorId} id={appointmentId} /> : null}
       <Button variant="danger" label={t('appointments.cancel')} onPress={() => setIsAsking(true)} />
     </>
   );
