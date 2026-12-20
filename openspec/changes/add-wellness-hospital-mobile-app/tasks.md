@@ -92,9 +92,9 @@
 
 ## 13. App platform (spec: app-platform)
 
-- [ ] 13.1 Backend: the `GET /v1/app-config` endpoint (minimum and recommended versions, maintenance window, feature flags per capability, pilot branch list, emergency number) and branch filtering for the pilot in search and booking; verify with tests that turning off telehealth hides it without a new build and that a non-pilot branch's doctors are not returned
+- [x] 13.1 Backend: the `GET /v1/app-config` endpoint (minimum and recommended versions, maintenance window, feature flags per capability, pilot branch list, emergency number) and branch filtering for the pilot in search and booking; verify with tests that turning off telehealth hides it without a new build and that a non-pilot branch's doctors are not returned
 - [ ] 13.2 Mobile: app-config check at launch and on foreground with a cached copy, the forced-update and maintenance screens, the dismissible update suggestion, and the emergency call action on the sign-in and home screens using the bundled number; verify with screen tests and a manual offline check that the emergency action opens the dialer
-- [ ] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
+- [x] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
 - [ ] 13.4 Mobile: the notification inbox with unread count and deep links that switch to the right profile, and the notification preferences screen; verify with screen tests
 - [ ] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
 - [ ] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter

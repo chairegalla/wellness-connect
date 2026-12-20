@@ -9,3 +9,5 @@ export * from './appointments';
 export * from './profile';
 export * from './privacy';
 export * from './family';
+export * from './app-config';
+export * from './notifications';
