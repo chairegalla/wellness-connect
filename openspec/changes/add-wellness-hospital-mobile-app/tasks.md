@@ -100,7 +100,7 @@
 - [x] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter
 - [x] 13.7 Mobile and backend: the help section with FAQs, branch phone numbers, the grievance officer's contact, and a problem report that records the app version and device model with no health data; verify with screen tests and a test that the report payload has no PHI
 - [x] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English
-- [ ] 13.9 Mobile: an accessibility pass (screen-reader labels, 200% font scale, 4.5:1 contrast, 44-point touch targets) on every screen; verify with automated accessibility lint and a manual VoiceOver and TalkBack run of the booking and payment flows
+- [ ] 13.9 Mobile: an accessibility pass (screen-reader labels, 200% font scale, 4.5:1 contrast, 44-point touch targets) on every screen; verify with automated accessibility lint and a manual VoiceOver and TalkBack run of the booking and payment flows (done: lint rules, contrast test and the main screens at 200% on the emulator; still open: listening to the booking and payment flows with VoiceOver on an iPhone and TalkBack on an Android phone)
 
 ## 14. Cloud infrastructure and environments
 

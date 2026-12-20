@@ -1,0 +1,105 @@
+# Takes pictures of the main screens, to check them with large text. Set the size first with
+# `adb shell settings put system font_scale 2.0`, and back to 1.0 afterwards. Run it with `node maestro/run.mjs large-text`.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: start-signed-out.yaml
+- takeScreenshot: large-sign-in
+- runFlow:
+    file: verify-number.yaml
+- extendedWaitUntil:
+    visible: 'Step 2 of 3.*|Protect your health data'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Step 2 of 3.*'
+    commands:
+      - takeScreenshot: large-details
+      - tapOn: 'Full name'
+      - inputText: 'Lakshmi Prasanna Rao'
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: 'Date of birth'
+      - tapOn: 'Date of birth'
+      - inputText: '14031986'
+      - hideKeyboard
+      - scrollUntilVisible:
+          element: 'Female'
+      - tapOn: 'Female'
+      - takeScreenshot: large-gender
+      - scrollUntilVisible:
+          element: 'Continue'
+      - tapOn: 'Continue'
+      - scrollUntilVisible:
+          element: 'I accept the Terms of use.*'
+      - tapOn: 'I accept the Terms of use.*'
+      - scrollUntilVisible:
+          element: 'I accept the Privacy policy.*'
+      - tapOn: 'I accept the Privacy policy.*'
+      - takeScreenshot: large-consent
+      - scrollUntilVisible:
+          element: 'Create account'
+      - tapOn: 'Create account'
+      - extendedWaitUntil:
+          visible: 'We found your hospital record'
+          timeout: 15000
+      - scrollUntilVisible:
+          element: 'Continue'
+      - tapOn: 'Continue'
+- runFlow:
+    file: choose-pin.yaml
+- extendedWaitUntil:
+    visible: 'Next appointment|Today.*|Amount due'
+    timeout: 15000
+- takeScreenshot: large-home
+- scrollUntilVisible:
+    element: 'Amount due'
+- takeScreenshot: large-home-2
+- scrollUntilVisible:
+    element: 'Book a visit'
+- tapOn: 'Book a visit'
+- extendedWaitUntil:
+    visible: 'Doctor, specialty or symptom'
+    timeout: 15000
+- takeScreenshot: large-doctors
+- scrollUntilVisible:
+    element: 'Dr. Ananya Rao.*'
+- tapOn: 'Dr. Ananya Rao.*'
+- scrollUntilVisible:
+    element: 'Book appointment'
+- takeScreenshot: large-doctor
+- tapOn: 'Book appointment'
+- extendedWaitUntil:
+    visible: '.*9:30.am'
+    timeout: 15000
+- takeScreenshot: large-book
+- scroll
+- takeScreenshot: large-book-2
+- back
+- back
+- back
+- tapOn: 'Profile.*'
+- extendedWaitUntil:
+    visible: 'Hospital ID.*'
+    timeout: 15000
+- takeScreenshot: large-profile
+- scrollUntilVisible:
+    element: 'Help and support'
+- tapOn: 'Help and support'
+- tapOn: 'How do I book a visit.*'
+- takeScreenshot: large-help
+- scrollUntilVisible:
+    element: 'Report a problem or share an idea'
+- tapOn: 'Report a problem or share an idea'
+- takeScreenshot: large-problem
+- tapOn: 'Appointments'
+- scrollUntilVisible:
+    element: 'I have an idea or a wish'
+- tapOn: 'I have an idea or a wish'
+- scrollUntilVisible:
+    element: 'Send'
+- tapOn: 'Send'
+- extendedWaitUntil:
+    visible: 'Your reference number is.*'
+    timeout: 15000
+- takeScreenshot: large-reference
