@@ -1,0 +1,96 @@
+# Adds the medicines of a prescription and one by hand, and waits for a real reminder with no network.
+# It starts and ends on the home screen, with the app unlocked.
+appId: host.exp.exponent
+---
+- tapOn: 'Records.*'
+- tapOn: 'Prescriptions'
+- tapOn: '.*Metformin.*'
+- scrollUntilVisible:
+    element: 'Add to my medicines'
+- tapOn: 'Add to my medicines'
+# The phone asks this only once.
+- runFlow:
+    when:
+      visible: 'Allow'
+    commands:
+      - tapOn: 'Allow'
+- extendedWaitUntil:
+    visible: 'These are in your medicines now.*'
+    timeout: 15000
+- back
+- tapOn: 'Home.*'
+- extendedWaitUntil:
+    visible: "Today's medicines"
+    timeout: 15000
+# An earlier run on the same day may have answered it: the hospital's patient stays the same.
+- runFlow:
+    when:
+      visible: 'Taken: Metformin 500 mg, 8:00.am'
+    commands:
+      - tapOn: 'Taken: Metformin 500 mg, 8:00.am'
+      - extendedWaitUntil:
+          notVisible: 'Taken: Metformin 500 mg, 8:00.am'
+          timeout: 5000
+- takeScreenshot: home-medicines
+- scrollUntilVisible:
+    element: 'My medicines'
+- tapOn: 'My medicines'
+- scrollUntilVisible:
+    element: 'Add a medicine'
+- tapOn: 'Add a medicine'
+# A reminder 3 minutes from now, by the clock in India.
+- evalScript: ${output.due = new Date(Date.now() + 333 * 60000).toISOString().slice(11, 16)}
+# A name of its own for every run.
+- evalScript: ${output.medicine = 'Vitamin ' + output.due.replace(':', '')}
+- tapOn: 'Medicine name'
+- inputText: ${output.medicine}
+- tapOn: 'Dose'
+- inputText: '1 capsule'
+- hideKeyboard
+- evalScript: ${output.hour = String((Number(output.due.slice(0, 2)) + 11) % 12 + 1)}
+- evalScript: "${output.half = Number(output.due.slice(0, 2)) < 12 ? 'AM' : 'PM'}"
+- tapOn: '.*, change'
+- tapOn:
+    id: 'android:id/toggle_mode'
+- tapOn:
+    id: 'android:id/input_hour'
+- eraseText
+- inputText: ${output.hour}
+- tapOn:
+    id: 'android:id/input_minute'
+- eraseText
+- inputText: ${output.due.slice(3)}
+- runFlow:
+    when:
+      true: ${output.half === 'PM'}
+    commands:
+      - tapOn:
+          id: 'android:id/am_pm_spinner'
+      - tapOn: 'PM'
+- tapOn: 'OK'
+- scrollUntilVisible:
+    element: 'Save'
+- tapOn: 'Save'
+- scrollUntilVisible:
+    element: ${output.medicine + '.*'}
+- evalScript: ${http.get(CODE_URL + '/offline')}
+- swipe:
+    start: 50%, 1%
+    end: 50%, 70%
+- extendedWaitUntil:
+    visible: "${'.*: ' + output.medicine}"
+    timeout: 300000
+- assertVisible: 'Skip'
+- takeScreenshot: reminder
+# Expo Go crashes when a reminder opens it, so the answer is given in the app (see task 16.5).
+- back
+- scrollUntilVisible:
+    element: "${'Taken: ' + output.medicine + '.*'}"
+    direction: UP
+- tapOn: "${'Taken: ' + output.medicine + '.*'}"
+- extendedWaitUntil:
+    notVisible: "${'Taken: ' + output.medicine + '.*'}"
+    timeout: 5000
+- evalScript: ${http.get(CODE_URL + '/online')}
+- back
+- tapOn: 'Home.*'

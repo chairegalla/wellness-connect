@@ -1,5 +1,5 @@
-# A patient whom the mock hospital knows registers, looks at records, pays a bill and a visit, and
-# deletes the account. The app has to be signed out.
+# A patient whom the mock hospital knows registers, looks at records, adds medicines, pays a bill
+# and a visit, and deletes the account. The app has to be signed out.
 # Run it with `npm run e2e:records --workspace mobile`, which passes the values in ${...}.
 appId: host.exp.exponent
 ---
@@ -76,6 +76,11 @@ appId: host.exp.exponent
     timeout: 15000
 
 - tapOn: 'Home.*'
+- runFlow:
+    file: medicines.yaml
+
+- scrollUntilVisible:
+    element: '.*open bill.*'
 - tapOn: '.*open bill.*'
 - extendedWaitUntil:
     visible: '.*Lab tests.*To pay'
@@ -103,6 +108,8 @@ appId: host.exp.exponent
 - back
 - back
 
+- scrollUntilVisible:
+    element: 'Book a visit'
 - tapOn: 'Book a visit'
 - tapOn: 'Doctor, specialty or symptom'
 - inputText: 'Ananya'

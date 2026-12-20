@@ -11,6 +11,8 @@ import { useFeature } from '@/features/app-config/appConfigStore';
 import { UpdateSuggestion } from '@/features/app-config/UpdateSuggestion';
 import { AppointmentRow } from '@/features/appointments/AppointmentRow';
 import { useAppointments } from '@/features/appointments/appointmentsApi';
+import { useMedicines } from '@/features/medicines/medicinesApi';
+import { TodaysDoses } from '@/features/medicines/TodaysDoses';
 import { useBills, useDeposits } from '@/features/payments/paymentsApi';
 import { formatRupees } from '@/lib/money';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
@@ -20,12 +22,14 @@ export default function HomeScreen() {
   const router = useRouter();
   const hasPharmacy = useFeature('pharmacy');
   const hasRecords = useFeature('records');
+  const hasMedicines = useFeature('medications');
   const hasPayments = useFeature('payments');
   return (
     <Screen>
       <EmergencyCallButton />
       <UpdateSuggestion />
       <NextAppointment />
+      {hasMedicines ? <MedicinesToday /> : null}
       {hasPayments ? <AmountDue /> : null}
       <Heading>{t('home.quickActions')}</Heading>
       <Button label={t('home.book')} onPress={() => router.push('/find-doctor')} />
@@ -34,6 +38,13 @@ export default function HomeScreen() {
           variant="secondary"
           label={t('home.orderMedicines')}
           onPress={() => router.navigate('/pharmacy')}
+        />
+      ) : null}
+      {hasMedicines ? (
+        <Button
+          variant="secondary"
+          label={t('medicines.title')}
+          onPress={() => router.push('/medicines')}
         />
       ) : null}
       {hasRecords ? (
@@ -61,6 +72,13 @@ function NextAppointment() {
       <AppointmentRow appointment={next} />
     </View>
   );
+}
+
+/** The medicines screen says so when they cannot be loaded. */
+function MedicinesToday() {
+  const medicines = useMedicines();
+  useRefetchOnFocus(medicines.refetch);
+  return medicines.data ? <TodaysDoses medicines={medicines.data} /> : null;
 }
 
 /** All open bills and deposit requests together. Like everything here, only when there are any. */

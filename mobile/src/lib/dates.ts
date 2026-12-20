@@ -35,6 +35,21 @@ export function formatTime(isoDateTime: string): string {
   return format(new Date(isoDateTime), { timeStyle: 'short', timeZone: HOSPITAL_TIME_ZONE });
 }
 
+/** An ISO date that many days later. */
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(isoDate) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** The moment, in milliseconds, when it is HH:MM at the hospital on an ISO date. */
+export function hospitalTime(isoDate: string, time: string): number {
+  return Date.parse(`${isoDate}T${time}:00Z`) - IST_OFFSET_MS;
+}
+
+/** A time of any day: 20:00 becomes 8:00 pm. */
+export function formatClock(time: string): string {
+  return format(new Date(`2000-01-01T${time}:00Z`), { timeStyle: 'short', timeZone: 'UTC' });
+}
+
 /** Today, Tomorrow, or a day such as "Mon, 21 Dec". */
 export function formatSlotDay(t: TFunction, isoDateTime: string, now = new Date()): string {
   const day = hospitalDay(isoDateTime);
