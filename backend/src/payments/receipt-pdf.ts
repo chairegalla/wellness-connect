@@ -18,12 +18,16 @@ export interface ReceiptContent extends PaidAmount {
   paidFor: string;
 }
 
-export interface TaxInvoiceContent extends PaidAmount {
+export interface BillContent {
+  branch: BranchSummary | null;
+  patientName: string;
   bill: Pick<
     Bill,
     'billId' | 'gstin' | 'issuedAt' | 'lines' | 'totalPaise' | 'insuranceCoveredPaise' | 'deposits'
   >;
 }
+
+export type TaxInvoiceContent = PaidAmount & BillContent;
 
 const DETAILS = [{ share: 0.3 }, { share: 0.7 }];
 const RIGHT = 'right' as const;
@@ -65,16 +69,43 @@ export async function buildReceipt(content: ReceiptContent): Promise<Uint8Array>
  * the invoice number, so every payment for the same bill gives the same invoice.
  */
 export async function buildTaxInvoice(content: TaxInvoiceContent): Promise<Uint8Array> {
-  const { bill } = content;
   const pdf = await PdfWriter.create('Tax invoice');
-  writeBranch(pdf, content.branch);
+  writeBill(pdf, content, 'Tax invoice');
+  writePayment(pdf, content);
+  pdf.rule();
+  writeFooter(pdf);
+  return pdf.save();
+}
+
+/** A bill with all that was paid for it. With taxable items, it is the GST tax invoice. */
+export async function buildBillPdf(
+  content: BillContent & { bill: Pick<Bill, 'paidPaise' | 'balancePaise'> },
+): Promise<Uint8Array> {
+  const { lines, paidPaise, balancePaise } = content.bill;
+  const title = lines.some(({ gstPaise }) => gstPaise > 0) ? 'Tax invoice' : 'Bill';
+  const pdf = await PdfWriter.create(title);
+  writeBill(pdf, content, title);
+  pdf.row(['Paid', formatRupees(paidPaise)], TOTALS);
+  pdf.row(['Left to pay', formatRupees(Math.max(0, balancePaise))], TOTALS, { bold: true });
+  pdf.rule();
+  writeFooter(pdf);
+  return pdf.save();
+}
+
+function writeBill(
+  pdf: PdfWriter,
+  { bill, branch, patientName }: BillContent,
+  title: 'Tax invoice' | 'Bill',
+): void {
+  const name = title === 'Bill' ? 'Bill' : 'Invoice';
+  writeBranch(pdf, branch);
   pdf.text(`GSTIN ${bill.gstin}`, { bold: true });
   pdf.gap();
-  pdf.text('Tax invoice', { size: 14, bold: true });
+  pdf.text(title, { size: 14, bold: true });
   pdf.gap();
-  pdf.row(['Invoice number', bill.billId], DETAILS);
-  pdf.row(['Invoice date', formatDay(new Date(bill.issuedAt))], DETAILS);
-  pdf.row(['Patient', content.patientName], DETAILS);
+  pdf.row([`${name} number`, bill.billId], DETAILS);
+  pdf.row([`${name} date`, formatDay(new Date(bill.issuedAt))], DETAILS);
+  pdf.row(['Patient', patientName], DETAILS);
   // The first two digits of a GSTIN are the state, where the patient is treated or served.
   pdf.row(['Place of supply (state code)', bill.gstin.slice(0, 2)], DETAILS);
   pdf.rule();
@@ -101,14 +132,10 @@ export async function buildTaxInvoice(content: TaxInvoiceContent): Promise<Uint8
   total('CGST', cgstPaise);
   total('SGST', gstPaise - cgstPaise);
   total('Total tax', gstPaise);
-  total('Invoice total', bill.totalPaise, { bold: true });
+  total(`${name} total`, bill.totalPaise, { bold: true });
   if (bill.insuranceCoveredPaise > 0) total('Covered by insurance', bill.insuranceCoveredPaise);
   if (depositsPaise > 0) total('Advance deposits paid', depositsPaise);
   pdf.rule();
-  writePayment(pdf, content);
-  pdf.rule();
-  writeFooter(pdf);
-  return pdf.save();
 }
 
 function writeBranch(pdf: PdfWriter, branch: BranchSummary | null): void {

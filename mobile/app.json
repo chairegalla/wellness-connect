@@ -34,7 +34,16 @@
         {
           "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to unlock the app."
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to take photos of insurance cards, prescriptions and other documents that you want to send to the hospital.",
+          "photosPermission": "Allow $(PRODUCT_NAME) to read the photos that you choose to send to the hospital.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-document-picker"
     ],
     "experiments": {
       "typedRoutes": true

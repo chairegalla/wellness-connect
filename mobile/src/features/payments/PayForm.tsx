@@ -10,7 +10,8 @@ import { toPaise } from './amount';
 import { useStartPayment } from './paymentsApi';
 
 type Props = {
-  purpose: 'BILL' | 'DEPOSIT';
+  /** A pharmacy order is always paid in full. */
+  purpose: 'BILL' | 'DEPOSIT' | 'PHARMACY_ORDER';
   targetId: string;
   duePaise: number;
   minimumPaise: number;
@@ -41,7 +42,7 @@ export function PayForm({ purpose, targetId, duePaise, minimumPaise, paymentInPr
   const limits = { minimum: formatRupees(minimumPaise), due: formatRupees(duePaise) };
   const pay = (amountPaise: number) =>
     start.mutate(
-      { purpose, targetId, amountPaise },
+      purpose === 'PHARMACY_ORDER' ? { purpose, targetId } : { purpose, targetId, amountPaise },
       {
         // Coming back here, the amount must not be one tap away from being paid again.
         onSuccess: () => {

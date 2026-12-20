@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { indianDate } from '../config/india-time.js';
-import type { DocumentFile, IsoDateTime } from '../integrations/ports/common.js';
+import { PortError, type DocumentFile, type IsoDateTime } from '../integrations/ports/common.js';
 import { RecordsPort, type Visit } from '../integrations/ports/records.port.js';
+import { ClaimPackService } from './claim-pack.service.js';
 import {
   documentNotReady,
   newestFirst,
@@ -18,6 +19,8 @@ export interface VisitSummary
 
 export interface VisitDetails extends VisitSummary {
   summary: string | null;
+  /** Whether the documents for an insurance claim can be downloaded. */
+  hasClaimDocuments: boolean;
 }
 
 /** Outpatient visits, video consultations and admissions at every branch. */
@@ -26,6 +29,7 @@ export class VisitsService {
   constructor(
     private readonly records: RecordsPort,
     private readonly access: RecordAccessService,
+    private readonly claimPacks: ClaimPackService,
   ) {}
 
   async list(viewer: Viewer): Promise<VisitSummary[]> {
@@ -37,9 +41,12 @@ export class VisitsService {
 
   async get(viewer: Viewer, visitId: string): Promise<VisitDetails> {
     const visit = await this.access.requireOwn(viewer, this.records.getVisit(visitId));
-    const [summary] = await this.summarize([visit]);
+    const [[summary], hasClaimDocuments] = await Promise.all([
+      this.summarize([visit]),
+      this.hasClaimDocuments(visit, viewer),
+    ]);
     await this.access.log(viewer, 'visit.viewed', visitId);
-    return { ...summary!, summary: visit.summary ?? null };
+    return { ...summary!, summary: visit.summary ?? null, hasClaimDocuments };
   }
 
   async downloadDischargeSummary(viewer: Viewer, visitId: string): Promise<DocumentFile> {
@@ -51,6 +58,16 @@ export class VisitsService {
     );
     await this.access.log(viewer, 'discharge_summary.downloaded', visitId);
     return file;
+  }
+
+  /** A visit can be read while the billing system is down. */
+  private async hasClaimDocuments(visit: Visit, { profileId }: Viewer): Promise<boolean> {
+    try {
+      return await this.claimPacks.isAvailable(visit, profileId);
+    } catch (error) {
+      if (error instanceof PortError) return false;
+      throw error;
+    }
   }
 
   private async summarize(visits: Visit[]): Promise<VisitSummary[]> {

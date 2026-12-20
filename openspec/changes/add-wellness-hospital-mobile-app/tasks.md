@@ -74,9 +74,9 @@
 ## 10. Pharmacy orders (spec: pharmacy-orders)
 
 - [x] 10.1 Backend: catalog search, cart and order creation, a prescription-required check, prescription image upload, pharmacist verify and reject callbacks with a refund for rejected items, delivery-area check, status updates with notifications, and cancellation before packing; verify with integration tests for each status transition and rejection
-- [ ] 10.2 Mobile: catalog search, cart (including pre-filling it from a prescription), prescription upload, choosing pickup or delivery, checkout and order tracking; verify with screen tests and a Maestro refill flow
+- [x] 10.2 Mobile: catalog search, cart (including pre-filling it from a prescription), prescription upload, choosing pickup or delivery, checkout and order tracking; verify with screen tests and a Maestro refill flow
 - [x] 10.3 Backend: delivery fee, free-delivery threshold and minimum order value per branch, pickup-only restricted medicines with the option to split an order, and pharmacist substitution proposals with patient approval, a 24-hour timeout and price-difference charge or refund; verify with integration tests for each rule
-- [ ] 10.4 Mobile: delivery charges in the cart, the restricted-item message and split option, and the substitute approval screen; verify with screen tests
+- [x] 10.4 Mobile: delivery charges in the cart, the restricted-item message and split option, and the substitute approval screen; verify with screen tests
 
 ## 11. Medication management (spec: medication-management)
 
@@ -87,8 +87,8 @@
 ## 12. Insurance details (spec: insurance-details)
 
 - [x] 12.1 Backend: add policies with encrypted policy numbers and card image upload, verification status from `InsurancePort`, expiry handling, the coverage summary, claims and pre-authorization listing, query notifications and document upload; verify with integration tests, including the insurer-not-empanelled case
-- [ ] 12.2 Mobile: policy add and list screens, the coverage view, the claims timeline and document upload, and the insurance split shown on bills; verify with screen tests
-- [ ] 12.3 Backend and mobile: the cashless or reimbursement label on claims, and the single-PDF reimbursement claim pack (final bill, receipts, discharge summary, reports, prescriptions) with an audit entry on download; verify with an integration test of the pack contents and a screen test
+- [x] 12.2 Mobile: policy add and list screens, the coverage view, the claims timeline and document upload, and the insurance split shown on bills; verify with screen tests
+- [x] 12.3 Backend and mobile: the cashless or reimbursement label on claims, and the single-PDF reimbursement claim pack (final bill, receipts, discharge summary, reports, prescriptions) with an audit entry on download; verify with an integration test of the pack contents and a screen test
 
 ## 13. App platform (spec: app-platform)
 
@@ -96,7 +96,7 @@
 - [x] 13.2 Mobile: app-config check at launch and on foreground with a cached copy, the forced-update and maintenance screens, the dismissible update suggestion, and the emergency call action on the sign-in and home screens using the bundled number; verify with screen tests and a manual offline check that the emergency action opens the dialer
 - [x] 13.3 Backend: the notifications table written before every push, the 90-day cleanup job, per-category preferences checked before sending (security messages always sent, promotions off by default); verify with tests that a turned-off category still writes to the inbox and sends no push
 - [x] 13.4 Mobile: the notification inbox with unread count and deep links that switch to the right profile, and the notification preferences screen; verify with screen tests
-- [ ] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
+- [x] 13.5 Mobile: the home screen summaries and quick actions for the active profile, with no empty cards; verify with screen tests for a full and an empty profile
 - [x] 13.6 Mobile: the offline banner, "temporarily unavailable" states with retry for each feature, and an error boundary so no screen is ever blank; verify with tests that simulate no network and a failing HIS adapter
 - [x] 13.7 Mobile and backend: the help section with FAQs, branch phone numbers, the grievance officer's contact, and a problem report that records the app version and device model with no health data; verify with screen tests and a test that the report payload has no PHI
 - [x] 13.8 Mobile: language selection that follows the device language when supported; verify with a test that switching language updates screens and that missing translations fall back to English

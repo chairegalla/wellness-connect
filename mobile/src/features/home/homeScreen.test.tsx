@@ -50,12 +50,123 @@ describe('the home screen', () => {
     await open([]);
     expect(await screen.findByText('Quick actions')).toBeOnTheScreen();
     await waitFor(() => expect(has('Loading…')).toBe(false));
-    for (const card of ['Next appointment', "Today's medicines", 'New reports', 'Amount due']) {
+    for (const card of [
+      'Next appointment',
+      "Today's medicines",
+      'New reports',
+      'Pharmacy orders',
+      'Amount due',
+    ]) {
       expect(has(card)).toBe(false);
     }
     for (const name of ['Book a visit', 'Order medicines', 'View records']) {
       expect(screen.getByRole('button', { name })).toBeOnTheScreen();
     }
+  });
+
+  it('shows what is coming up, due or on its way for the active profile', async () => {
+    const branch = {
+      branchId: 'BR-AMP',
+      name: 'Wellness Hospitals - Ameerpet',
+      city: 'Hyderabad',
+      address: 'Ameerpet, Hyderabad',
+      phone: '+914000000100',
+    };
+    const tomorrow = daysAgo(-1);
+    const appointment = {
+      appointmentId: 'AP-1',
+      status: 'confirmed',
+      mode: 'in-person',
+      startsAt: tomorrow,
+      endsAt: tomorrow,
+      doctor: { doctorId: 'DR-004', name: 'Dr. Arjun Reddy', specialty: 'Cardiology' },
+      branch: { ...branch, emergencyPhone: '+914000000108', mapLocation: null, departments: [] },
+      refund: null,
+      queueNumber: null,
+      hospitalChange: null,
+    };
+    const medicine = {
+      id: 'm-1',
+      name: 'Metformin 500 mg',
+      dosage: '1 tablet',
+      frequency: 'Once a day',
+      doseTimes: ['08:00'],
+      instructions: null,
+      startDate: '2026-12-01',
+      endDate: null,
+      status: 'active',
+      source: 'manual',
+      prescriptionId: null,
+      unitsPerDose: null,
+      unitsRemaining: null,
+      allergyConfirmed: false,
+    };
+    const bill = {
+      billId: 'B-1',
+      kind: 'lab',
+      branch,
+      admissionId: null,
+      issuedAt: daysAgo(1),
+      status: 'open',
+      lines: [],
+      totalPaise: 175_000,
+      insuranceCoveredPaise: 0,
+      deposits: [],
+      paidPaise: 0,
+      duePaise: 175_000,
+      minimumPaise: 10_000,
+      paymentInProgressId: null,
+    };
+    const order = {
+      orderId: 'O-1',
+      status: 'out-for-delivery',
+      branch,
+      pharmacyPhone: null,
+      fulfilment: 'delivery',
+      delivery: { address: '12 Lake Road', pincode: '500016' },
+      items: [],
+      deliveryFeePaise: 0,
+      totalPaise: 6_400,
+      paidPaise: 6_400,
+      refundedPaise: 0,
+      duePaise: 0,
+      paymentInProgressId: null,
+      answerBy: null,
+      message: null,
+      canResume: false,
+      canCancel: false,
+      cancelReason: null,
+      pickupCode: null,
+      needsOriginalPrescription: false,
+      prescriptionIds: [],
+      uploadIds: [],
+      createdAt: daysAgo(1),
+      placedAt: daysAgo(1),
+      updatedAt: daysAgo(1),
+    };
+    await open([report()], {
+      'GET /v1/appointments': { body: { upcoming: [appointment], past: [] } },
+      'GET /v1/medications': { body: [medicine] },
+      'GET /v1/bills': { body: { outstanding: [bill], paid: [] } },
+      'GET /v1/pharmacy/orders': { body: { open: [order], past: [] } },
+      'GET /v1/pharmacy/orders/O-1': { body: order },
+      // The allergies, for the medicines.
+      'GET /v1/profile': 'offline',
+    });
+    for (const card of [
+      'Next appointment',
+      "Today's medicines",
+      'New reports',
+      'Pharmacy orders',
+      'Amount due',
+    ]) {
+      expect(await screen.findByText(card)).toBeOnTheScreen();
+    }
+    for (const path of ['appointments', 'medications', 'reports', 'bills', 'pharmacy/orders']) {
+      expect(server.to(`/v1/${path}`)[0]!.profileId).toBe('p');
+    }
+    await fireEvent.press(screen.getByRole('button', { name: /Out for delivery/ }));
+    await waitFor(() => expect(screen).toHavePathname('/order'));
   });
 
   it('opens a new report, and does not call it new again', async () => {

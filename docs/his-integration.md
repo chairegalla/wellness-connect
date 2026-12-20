@@ -170,10 +170,13 @@ A refund that the gateway refuses is logged as an error, and the patient is aske
 
 **Receipts.** Those for bills and deposits come from the HIS. For a consultation fee or a pharmacy order the backend makes the PDF itself. For a bill with taxable items it makes a GST tax invoice instead, from the lines of the bill, with the bill number as the invoice number. Each payment for such a bill gives the same invoice with that payment on it. The tax is split into CGST and SGST, as every branch is in Telangana. The PDFs can only show Latin letters: others in a name become question marks.
 
+**Claim documents.** For a visit that is over, fully paid and not covered by an insurer, `GET /v1/visits/:visitId/claim-documents` makes one PDF of the bills, receipts, discharge summary, reports and prescriptions, with a contents page. The HIS links only an inpatient bill to its visit (`admissionId` is the `visitId`). The rest is matched by branch and by the days of the visit, so a test done a week later is not in it. **The hospital has to confirm this rule**, or tell us how the HIS links a bill, report and prescription to a visit. Sensitive reports are never included. A document that the HIS does not have yet is listed as "not ready". One that cannot be read, such as a PDF with a password, stops the download with `DOCUMENT_NOT_READY`.
+
 What a real adapter has to do:
 
 - **`BillingPort.postPayment`** must give the first receipt when the same payment is posted again. It may only answer `REJECTED`, `CONFLICT` or `NOT_FOUND` when the payment was certainly not recorded, because the patient then gets the money back. If there is any doubt, the answer is `UNAVAILABLE`.
 - **`BillingPort`** must refuse a payment for more than what is due, also for a deposit, and any payment for a deposit whose final bill has been issued. A `Bill` must add up: the total less the insurance, the deposits and the payments is the balance.
+- **`BillingPort.listReceipts`** is for the claim documents below, and has to include what was paid at the branch.
 - **`PaymentGateway`** must take the money at once when the bank allows it (automatic capture), and must give the same order or refund when asked again with the same key. Razorpay orders have no such key, so the adapter has to look for an order with the same `receipt` first.
 - **`listOrderPayments`** must report a payment that the patient walked away from as `failed` in the end. As long as it says `created` or `authorized`, the bill cannot be paid again.
 - The checkout in the app must not retry by itself after a failure. The app asks for a new payment instead.

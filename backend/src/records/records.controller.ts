@@ -2,6 +2,7 @@ import { Controller, Get, Param, StreamableFile, UseInterceptors } from '@nestjs
 import { ProfileScoped } from '../auth/profile-access.guard.js';
 import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import type { DocumentFile } from '../integrations/ports/common.js';
+import { ClaimPackService } from './claim-pack.service.js';
 import { PrescriptionsService } from './prescriptions.service.js';
 import { CurrentViewer, type Viewer } from './record-access.service.js';
 import { ReportsService } from './reports.service.js';
@@ -16,6 +17,7 @@ export class RecordsController {
     private readonly reports: ReportsService,
     private readonly prescriptions: PrescriptionsService,
     private readonly visits: VisitsService,
+    private readonly claimPacks: ClaimPackService,
   ) {}
 
   @Get('reports')
@@ -64,6 +66,11 @@ export class RecordsController {
     @Param('visitId') visitId: string,
   ) {
     return attachment(await this.visits.downloadDischargeSummary(viewer, visitId));
+  }
+
+  @Get('visits/:visitId/claim-documents')
+  async downloadClaimPack(@CurrentViewer() viewer: Viewer, @Param('visitId') visitId: string) {
+    return attachment(await this.claimPacks.download(viewer, visitId));
   }
 }
 

@@ -237,7 +237,7 @@ describe('deleting the account', () => {
             },
           ],
           openOrders: [
-            { orderId: 'PH-7', status: 'packed', placedAt: '2026-12-18T20:00:00Z' },
+            { orderId: 'PH-7', status: 'verified', placedAt: '2026-12-18T20:00:00Z' },
             { orderId: 'PH-6', status: 'out-for-delivery', placedAt: '2026-12-17T08:00:00Z' },
           ],
           familyProfiles: [
@@ -253,7 +253,7 @@ describe('deleting the account', () => {
     await see(/20 Dec 2026.*10:30.*Kompally/);
     await see(/PH-7, placed on 19 Dec 2026/);
     await see('1 open pharmacy order will be cancelled');
-    await see('1 pharmacy order is already on its way and will still be delivered');
+    await see('1 pharmacy order is already packed and will not be cancelled');
     await see('2 family members will be unlinked from your account');
     await see('Dev Rao');
     expect(await screen.findByRole('button', { name: 'Delete my account' })).toBeDisabled();

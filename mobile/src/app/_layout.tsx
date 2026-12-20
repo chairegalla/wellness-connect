@@ -17,6 +17,7 @@ import { useAppLanguage } from '@/i18n/language';
 import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { watchNetwork } from '@/lib/network';
+import { removeAllPicked } from '@/lib/pickFile';
 import { createQueryClient } from '@/lib/queryClient';
 import { colors } from '@/lib/theme';
 import { useSessionStore } from '@/store/session';
@@ -51,12 +52,14 @@ export default function RootLayout() {
     void refresh();
     void useSessionStore.getState().restore();
     removeDocuments();
+    removeAllPicked();
     const stopWatchingNetwork = watchNetwork();
     // However a session ends, nothing fetched during it may stay in memory.
     const stopWatching = useSessionStore.subscribe((state, previous) => {
       if (previous.status !== 'signedIn' || state.status !== 'signedOut') return;
       queryClient.clear();
       removeDocuments();
+      removeAllPicked();
       void stopReminders();
     });
     const stopWatchingLock = useLockStore.subscribe((state, previous) => {
@@ -190,6 +193,31 @@ export default function RootLayout() {
                 <Stack.Screen
                   name="data-access"
                   options={{ headerShown: true, title: t('dataAccess.title') }}
+                />
+                <Stack.Screen name="cart" options={{ headerShown: true, title: t('cart.title') }} />
+                <Stack.Screen
+                  name="orders"
+                  options={{ headerShown: true, title: t('headers.orders') }}
+                />
+                <Stack.Screen
+                  name="order"
+                  options={{ headerShown: true, title: t('order.title') }}
+                />
+                <Stack.Screen
+                  name="insurance"
+                  options={{ headerShown: true, title: t('insurance.title') }}
+                />
+                <Stack.Screen
+                  name="policy"
+                  options={{ headerShown: true, title: t('policy.title') }}
+                />
+                <Stack.Screen
+                  name="edit-policy"
+                  options={{ headerShown: true, title: t('editPolicy.title') }}
+                />
+                <Stack.Screen
+                  name="claim"
+                  options={{ headerShown: true, title: t('claim.title') }}
                 />
                 <Stack.Screen
                   name="language"

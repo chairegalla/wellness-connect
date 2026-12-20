@@ -257,6 +257,24 @@ it('shows an advance payment request with what was paid of it', async () => {
   expect(screen.getByRole('button', { name: 'Pay ₹6,000' })).toBeOnTheScreen();
 });
 
+describe('paying for a pharmacy order', () => {
+  it('leads back to the order, and says when only a part is refunded', async () => {
+    const order = { purpose: 'PHARMACY_ORDER', targetId: 'O-1' };
+    const refund = { amountPaise: 5_000, status: 'started', processedAt: null };
+    await open('/payment?id=PAY-1', {
+      [PAYMENT]: { body: { ...paid, ...order, refund } },
+      'GET /v1/pharmacy/orders/O-1': {
+        status: 404,
+        body: { code: 'ORDER_NOT_FOUND', message: '' },
+      },
+    });
+    await see('Your payment has been received. A part of it goes back to you.');
+    await press('View the order');
+    await see('We could not find this order.');
+    expect(screen).toHavePathname('/order');
+  });
+});
+
 describe('paying for an appointment', () => {
   const DOCTOR = {
     doctorId: 'DR-004',
