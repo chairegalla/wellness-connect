@@ -1,0 +1,60 @@
+# Adds an insurance policy with photos of the card. The emulator needs a picture in its gallery:
+# `adb push card.png /sdcard/Pictures/`. Run it with `node maestro/run.mjs insurance`.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: sign-in-known.yaml
+- extendedWaitUntil:
+    visible: 'Next appointment|Today.*|Amount due'
+    timeout: 15000
+- tapOn: 'Profile.*'
+- scrollUntilVisible:
+    element: 'Insurance'
+- tapOn: 'Insurance'
+- extendedWaitUntil:
+    visible: 'Claims'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Add a policy'
+- tapOn: 'Add a policy'
+- extendedWaitUntil:
+    visible: 'Insurer or TPA'
+    timeout: 15000
+- tapOn: 'Bharosa Mutual Insurance.*'
+- tapOn: 'Policy number'
+- inputText: 'BM/2026-0932'
+- tapOn: 'Policyholder.s name'
+- inputText: 'Lakshmi Rao'
+- tapOn: 'Valid from'
+- inputText: '01042026'
+- tapOn: 'Valid until'
+- inputText: '31032099'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Add: Front of the card'
+- tapOn: 'Add: Front of the card'
+- scrollUntilVisible:
+    element: 'Choose a photo'
+- tapOn: 'Choose a photo'
+- tapOn: 'Photo taken.*'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'Change: Front of the card'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Add: Back of the card'
+- tapOn: 'Add: Back of the card'
+- scrollUntilVisible:
+    element: 'Choose a photo'
+- tapOn: 'Choose a photo'
+- tapOn: 'Photo taken.*'
+- tapOn: 'Done'
+- extendedWaitUntil:
+    visible: 'Change: Back of the card'
+    timeout: 15000
+- scrollUntilVisible:
+    element: 'Save and send for verification'
+- tapOn: 'Save and send for verification'
+- extendedWaitUntil:
+    visible: '.*cashless treatment is not available.*'
+    timeout: 30000

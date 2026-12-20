@@ -151,7 +151,13 @@
     "PAYMENT_IN_PROGRESS": "A payment for this is being processed. Please wait a moment and try again.",
     "PAYMENTS_UNAVAILABLE": "Payments are not available right now. Nothing was paid. Please try again in a few minutes.",
     "RECEIPT_NOT_AVAILABLE": "The receipt is not ready yet. Please try again later.",
-    "MEDICATION_NOT_FOUND": "This medicine is no longer on the list."
+    "MEDICATION_NOT_FOUND": "This medicine is no longer on the list.",
+    "POLICY_NOT_FOUND": "This policy could not be found. Go back and try again.",
+    "INSURER_NOT_FOUND": "This insurer is no longer listed. Please choose another one.",
+    "POLICY_ID_USED": "This did not work. Go back and add the policy again.",
+    "CLAIM_CLOSED": "The insurer has decided in the meantime, so no more documents can be added.",
+    "FILE_TOO_LARGE": "This file is too large. The most is 10 MB.",
+    "FILE_TYPE_NOT_ALLOWED": "This kind of file cannot be read. Use a JPEG or PNG photo, or a PDF."
   },
   "lock": {
     "title": "Welcome back",
@@ -903,5 +909,114 @@
     "reportProblem": "Report a problem",
     "grievance": "Complaints",
     "privacy": "Privacy"
+  },
+  "insurance": {
+    "title": "Insurance",
+    "add": "Add a policy",
+    "noPolicies": "You have not added an insurance policy yet.",
+    "unknownInsurer": "Insurer no longer listed",
+    "numberEnds": "Policy number ends in {{ending}}",
+    "claims": "Claims",
+    "noClaims": "There are no claims.",
+    "statuses": {
+      "pending": "Being verified",
+      "verified": "Verified",
+      "rejected": "Not accepted",
+      "expired": "Expired"
+    }
+  },
+  "policy": {
+    "title": "Policy",
+    "about": {
+      "pending": "The insurance desk of the hospital is checking this policy.",
+      "verified": "The insurance desk of the hospital has verified this policy.",
+      "rejected": "The insurance desk could not accept this policy. Please correct it.",
+      "expired": "This policy has ended. If you have renewed it, please update it."
+    },
+    "noCashless": "This insurer has no agreement with our hospitals, so cashless treatment is not available. You can pay first and claim the money back from your insurer.",
+    "number": "Policy",
+    "holder": "Policyholder",
+    "valid": "Valid",
+    "cashlessAt": "Cashless treatment at",
+    "update": "Update this policy",
+    "coverage": "What is covered",
+    "noCoverage": "The insurance desk has not recorded the cover yet.",
+    "unknown": "Not known",
+    "sumInsured": "Sum insured",
+    "available": "Still available",
+    "coPay": "Your share of a bill (co-pay)",
+    "coPayOf": "{{percent}}%",
+    "roomRent": "Room rent limit",
+    "perDay": "{{amount}} a day",
+    "updated": "Last updated by the insurance desk on {{day}}."
+  },
+  "editPolicy": {
+    "title": "Insurance policy",
+    "insurer": "Insurer or TPA",
+    "insurerRequired": "Choose the insurer.",
+    "noCashless": "No cashless treatment",
+    "otherInsurer": "Choose another insurer",
+    "policyNumber": "Policy number",
+    "policyNumberInvalid": "Enter the policy number as it is on the card: at least 4 letters or digits.",
+    "numberKept": "The number now ends in {{ending}}. Leave the field empty to keep it.",
+    "holderName": "Policyholder's name",
+    "holderNameRequired": "Enter the policyholder's name.",
+    "tooLong": "This is too long.",
+    "validFrom": "Valid from",
+    "validTo": "Valid until",
+    "dateInvalid": "Enter a date as DD/MM/YYYY.",
+    "endsTooEarly": "This is before the first day.",
+    "hasEnded": "This day has passed. Enter the dates of the current policy.",
+    "front": "Front of the card",
+    "back": "Back of the card",
+    "cardRequired": "Add a photo or a PDF.",
+    "cardKept": "Pictures that you do not change stay as they are.",
+    "save": "Save and send for verification",
+    "next": "The insurance desk of the hospital checks the policy. You see the result here."
+  },
+  "claim": {
+    "title": "Claim",
+    "kinds": {
+      "pre-authorization": "Approval request {{id}}",
+      "claim": "Claim {{id}}"
+    },
+    "types": {
+      "cashless": "Cashless",
+      "reimbursement": "Reimbursement"
+    },
+    "statuses": {
+      "submitted": "Submitted",
+      "query-raised": "The insurer has a question",
+      "approved": "Approved",
+      "partially-approved": "Partly approved",
+      "rejected": "Rejected",
+      "settled": "Settled"
+    },
+    "query": "The insurer asks: {{message}}",
+    "status": "Status",
+    "claimed": "Amount claimed",
+    "approved": "Amount approved",
+    "insurer": "Insurer",
+    "branch": "Hospital",
+    "timeline": "What has happened",
+    "sent": "Documents you have sent",
+    "closed": "The insurer has decided, so no more documents can be added.",
+    "upload": "Send a document",
+    "other": "Something else",
+    "documentName": "What is it?",
+    "documentExample": "For example: discharge summary",
+    "document": "Document",
+    "send": "Send to the insurance desk",
+    "whoSees": "The insurance desk is told at once and passes it on to the insurer."
+  },
+  "files": {
+    "add": "Add: {{name}}",
+    "change": "Change: {{name}}",
+    "camera": "Take a photo",
+    "photos": "Choose a photo",
+    "pdf": "Choose a PDF",
+    "photoOf": "Photo: {{name}}",
+    "pdfAdded": "A PDF has been added.",
+    "cameraRefused": "The app may not use the camera. Choose a photo instead, or allow the camera in the settings of your phone."
   }
 }

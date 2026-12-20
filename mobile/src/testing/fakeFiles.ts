@@ -28,8 +28,14 @@ export class File {
   get contentUri() {
     return this.uri.replace('file:', 'content:');
   }
+  get size() {
+    return files.get(this.uri)?.length ?? 0;
+  }
   create() {
     files.set(this.uri, '');
+  }
+  delete() {
+    files.delete(this.uri);
   }
   async write(bytes: Uint8Array) {
     files.set(this.uri, new TextDecoder().decode(bytes));
