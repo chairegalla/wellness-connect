@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { colors } from '@/lib/theme';
 
 type Props = {
   title: string;
@@ -23,17 +24,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1f2328',
+    color: colors.text,
     marginBottom: 8,
   },
   description: {
     fontSize: 15,
-    color: '#6b7280',
+    color: colors.muted,
     textAlign: 'center',
   },
 });
