@@ -16,7 +16,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@hookform/resolvers": "^7.0.22",
     "@react-native-community/datetimepicker": "^9.2.1",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "~8.39.0",
     "@tanstack/react-query": "^5.108.7",
     "@wellness/contracts": "^0.1.0",
     "expo": "~58.1.4",
