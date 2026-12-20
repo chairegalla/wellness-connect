@@ -285,6 +285,34 @@ describe('database rules', () => {
     await expect(db.doseLog.create({ data: dose })).rejects.toMatchObject({ code: 'P2002' });
   });
 
+  it('keeps one consent for each video consultation, and no prescription without identity', async () => {
+    const account = await createAccount();
+    const consent = {
+      accountId: account.id,
+      type: 'TELEMEDICINE' as const,
+      textVersion: '1.0',
+      referenceId: 'AP-1',
+    };
+    const { id } = await db.consent.create({ data: consent });
+    await expect(db.consent.create({ data: consent })).rejects.toMatchObject({ code: 'P2002' });
+    await expect(
+      db.consent.create({ data: { ...consent, referenceId: 'AP-2' } }),
+    ).resolves.toBeDefined();
+    await db.consent.update({ where: { id }, data: { withdrawnAt: new Date() } });
+    await expect(db.consent.create({ data: consent })).resolves.toBeDefined();
+
+    const { id: profileId } = await createProfile();
+    const visit = {
+      appointmentId: 'AP-1',
+      startsAt: new Date(),
+      profileId,
+      prescriptionId: 'RX-1',
+    };
+    await expect(db.videoVisit.create({ data: visit })).rejects.toThrow(/prescription_check/);
+    const confirmed = { ...visit, identityConfirmedAt: new Date() };
+    await expect(db.videoVisit.create({ data: confirmed })).resolves.toBeDefined();
+  });
+
   it('does not let account security messages be turned off', async () => {
     const account = await createAccount();
     const turnOff = (category: 'PROMOTIONS' | 'ACCOUNT_SECURITY') =>

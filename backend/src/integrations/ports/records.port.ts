@@ -80,7 +80,23 @@ export interface Visit {
   hasDischargeSummary: boolean;
 }
 
-/** Clinical records read from the HIS. They are not copied into the app's database. */
+/** What the doctor wrote down about a video consultation. */
+export interface NewConsultation {
+  /** Our own ID for it. */
+  reference: string;
+  appointmentId: string;
+  patientId: string;
+  doctorId: string;
+  branchId: string;
+  startedAt: IsoDateTime;
+  endedAt: IsoDateTime;
+  /** Text written for the patient. */
+  summary: string;
+  /** The e-prescription. Empty when the doctor prescribes nothing. */
+  medicines: Omit<PrescriptionItem, 'itemId'>[];
+}
+
+/** Clinical records in the HIS. They are not copied into the app's database. */
 export abstract class RecordsPort {
   abstract listReports(patientId: string): Promise<LabReport[]>;
 
@@ -106,4 +122,12 @@ export abstract class RecordsPort {
   abstract getVisit(visitId: string): Promise<Visit | null>;
 
   abstract getDischargeSummaryPdf(visitId: string): Promise<DocumentFile>;
+
+  /**
+   * Adds the visit and the prescription to the patient's records. The same `reference` again gives
+   * the first ones and changes nothing.
+   */
+  abstract saveConsultation(
+    consultation: NewConsultation,
+  ): Promise<{ visitId: string; prescriptionId: string | null }>;
 }

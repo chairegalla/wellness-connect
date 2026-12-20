@@ -15,6 +15,7 @@ import { ChangeService } from './change.service.js';
 import { NoShowService } from './no-show.service.js';
 import { NoticeService, formatTime } from './notice.service.js';
 import { ReminderService } from './reminder.service.js';
+import { videoTimes } from './video-window.js';
 
 const FEED = 'appointments';
 /** Read again each time, for changes that the hospital system showed a little late. */
@@ -132,7 +133,13 @@ export class HospitalChangeService {
 
   private async handle(profile: Profile, appointment: HisAppointment): Promise<void> {
     const { status, hospitalChange: change } = appointment;
-    if (status === 'booked') await this.reminders.follow(profile.id, appointment);
+    if (status === 'booked') {
+      await this.reminders.follow(profile.id, appointment);
+      // Also for a video consultation that was booked outside the app.
+      if (videoTimes(appointment.startsAt).closesAt > new Date()) {
+        await this.noShows.plan(profile.id, appointment);
+      }
+    }
     // Patients who joined later have not seen the appointment as it was before.
     if (!change || Date.parse(change.changedAt) < profile.createdAt.getTime()) return;
     if (status === (change.kind === 'moved' ? 'booked' : 'cancelled')) {

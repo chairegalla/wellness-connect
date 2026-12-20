@@ -1058,7 +1058,7 @@ describe('appointments', () => {
   describe('no-show', () => {
     const inbox = () => prisma.notification.findMany();
     const statusOf = async (id: string) => (await scheduling.getAppointment(id))!.status;
-    /** A paid video consultation that started this long ago and that the patient did not join. */
+    /** A paid video consultation that started this long ago, and only the doctor has joined. */
     async function missedVideo(ago = 30 * MINUTE + 1) {
       const { appointmentId } = await bookPaidVideo(asha);
       const { startsAt } = startingIn(-ago);
@@ -1068,6 +1068,10 @@ describe('appointments', () => {
         endsAt: startsAt,
       });
       await noShows.plan(asha.profileId, appointment);
+      await prisma.videoVisit.updateMany({
+        where: { startsAt: new Date(startsAt) },
+        data: { doctorJoinedAt: new Date() },
+      });
       return appointment;
     }
 
@@ -1128,6 +1132,14 @@ describe('appointments', () => {
       await noShows.drop(appointmentId);
       await noShows.check(appointmentId);
       await expect(statusOf(appointmentId)).resolves.toBe('booked');
+    });
+
+    it('is not marked when the doctor has not joined either', async () => {
+      const { appointmentId } = await missedVideo();
+      await prisma.videoVisit.updateMany({ data: { doctorJoinedAt: null } });
+      await noShows.check(appointmentId);
+      await expect(statusOf(appointmentId)).resolves.toBe('booked');
+      await expect(noShows.due()).resolves.toEqual([]);
     });
 
     it.each(['in-consultation', 'completed', 'cancelled'] as const)(

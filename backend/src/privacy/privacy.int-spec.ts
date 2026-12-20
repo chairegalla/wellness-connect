@@ -215,6 +215,14 @@ describe('consents and data exports', () => {
       await prisma.prescriptionUpload.create({
         data: { id: randomUUID(), profileId: user.profile.id, fileKey: 'prescription' },
       });
+      await prisma.videoVisit.create({
+        data: {
+          appointmentId: 'AP-1',
+          startsAt: new Date('2026-12-01T12:30:00Z'),
+          profileId: user.profile.id,
+          doctorJoinedAt: new Date('2026-12-01T12:31:00Z'),
+        },
+      });
       await prisma.paymentAttempt.create({
         data: {
           accountId: user.accountId,
@@ -263,6 +271,9 @@ describe('consents and data exports', () => {
         { Medicine: 'Paracetamol 650 mg Tablet', Packs: '1', 'Amount (Rs)': '32.00' },
       ]);
       expect(rows(content, `${fullName}: uploaded prescriptions`)).toHaveLength(1);
+      expect(rows(content, `${fullName}: video consultations`)).toMatchObject([
+        { 'Booking ID': 'AP-1', 'Doctor joined': '2026-12-01T12:31:00.000Z' },
+      ]);
       expect(rows(content, 'Payments')).toMatchObject([
         { 'Amount (Rs)': '800.50', Status: 'Paid', Person: fullName },
       ]);

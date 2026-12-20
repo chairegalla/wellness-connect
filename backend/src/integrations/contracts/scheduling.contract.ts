@@ -207,6 +207,31 @@ export function describeSchedulingContract(
       await expectPortError(ctx.adapter.markNoShow(cancelled.appointmentId), 'CONFLICT');
     });
 
+    it('completes an appointment, also twice, but not a cancelled one', async () => {
+      const { appointmentId } = await book(freeSlot(0));
+
+      for (let run = 0; run < 2; run++) {
+        const done = await ctx.adapter.completeAppointment(appointmentId);
+        expect(done).toMatchObject({ appointmentId, status: 'completed' });
+      }
+
+      const cancelled = await book(freeSlot(1));
+      await ctx.adapter.cancelAppointment(cancelled.appointmentId, 'Patient request');
+      await expectPortError(ctx.adapter.completeAppointment(cancelled.appointmentId), 'CONFLICT');
+    });
+
+    it("takes the doctor's link to a video consultation, and a newer one", async () => {
+      const { appointmentId } = await book(freeSlot(0));
+      for (const key of ['first', 'second']) {
+        const link = `https://doctor.example/visit#${key}`;
+        await expect(ctx.adapter.saveDoctorLink(appointmentId, link)).resolves.toBeUndefined();
+      }
+      await expectPortError(
+        ctx.adapter.saveDoctorLink('AP-DOES-NOT-EXIST', 'https://doctor.example/visit#x'),
+        'NOT_FOUND',
+      );
+    });
+
     it('reports NOT_FOUND when changing an unknown appointment', async () => {
       await expectPortError(
         ctx.adapter.cancelAppointment('AP-DOES-NOT-EXIST', 'Patient request'),

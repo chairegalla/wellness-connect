@@ -21,6 +21,7 @@ import { RecordsModule } from './records/records.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { SupportModule } from './support/support.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
+import { VideoModule } from './video/video.module.js';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     MedicationsModule,
     InsuranceModule,
     PharmacyModule,
+    VideoModule,
     SupportModule,
   ],
 })

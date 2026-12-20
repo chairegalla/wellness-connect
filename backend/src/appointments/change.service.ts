@@ -14,16 +14,20 @@ import { LimitReachedError, LimitService } from './limit.service.js';
 import { NoShowService } from './no-show.service.js';
 import { ReminderService } from './reminder.service.js';
 import { SlotService } from './slot.service.js';
+import { videoTimes } from './video-window.js';
 
 export const CHANGE_QUEUE = 'appointment-changes';
 const REASON = 'Cancelled by the patient';
 const BATCH_PREFIX = 'cancel:';
+/** Refunds of video consultations that became a visit in person. */
+const IN_PERSON_PREFIX = 'in-person:';
 /** Long enough for any cancellation that is still running to have finished. */
 const STUCK_AFTER_MS = 10 * 60_000;
 
 /**
  * Moving and cancelling appointments, until 2 hours before they start. One that the hospital moved
- * can be cancelled until it starts, unless the patient has accepted the new time.
+ * can be cancelled until it starts, unless the patient has accepted the new time. A video
+ * consultation that the doctor missed can still be moved or cancelled afterwards.
  */
 @Injectable()
 export class ChangeService {
@@ -80,6 +84,58 @@ export class ChangeService {
       );
     });
     return this.details(moved);
+  }
+
+  /**
+   * Turns a video consultation into a visit in person with the same doctor, paid at the branch like
+   * any other. The video fee is refunded in full, as the fees differ.
+   */
+  async toInPerson(
+    accountId: string,
+    profileId: string,
+    appointmentId: string,
+    { branchId, slotId }: { branchId: string; slotId: string },
+  ): Promise<{ appointment: AppointmentDetails; feeDuePaise: number | null }> {
+    const appointment = await this.ownAppointment(profileId, appointmentId);
+    if (appointment.mode !== 'video') throw notChangeable();
+    // Someone who does not agree to a video consultation finds out when they want to join.
+    if (!(await this.isWithoutConsent(appointment))) await this.requireChangeable(appointment);
+    const place = { doctorId: appointment.doctorId, branchId, mode: 'in-person' as const };
+    const slot = await this.slots.findFree(place, slotId);
+    if (!slot) throw await this.slots.takenError(place, slotId);
+    await this.requireRoomOnDay(profileId, appointment, slot.startsAt);
+
+    const batch = IN_PERSON_PREFIX + appointmentId;
+    const item = { type: 'appointment' as const, id: appointmentId };
+    await this.refunds.prepare(batch, item, 'Changed to a visit in person');
+    const moved = await this.scheduling
+      .rescheduleAppointment(appointmentId, slotId)
+      .catch(async (error: unknown) => {
+        // Without an answer it may have moved all the same: the sweep settles the refund later.
+        if (!(error instanceof PortError) || error.code === 'UNAVAILABLE') throw error;
+        await this.refunds.discard(batch, [item]);
+        if (error.code === 'CONFLICT') return null;
+        throw error;
+      });
+    if (!moved) throw await this.slots.takenError(place, slotId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.reminders.plan(profileId, moved, tx);
+      await this.noShows.drop(appointmentId, tx);
+      await this.answerMove(profileId, moved, tx);
+      await this.audit.record(
+        {
+          actor: { type: 'ACCOUNT', id: accountId },
+          action: 'appointment.changed_to_in_person',
+          profileId,
+          entity: { type: 'appointment', id: appointmentId },
+        },
+        tx,
+      );
+    });
+    this.settleSoon(appointmentId);
+    const doctor = await this.scheduling.getDoctor(moved.doctorId);
+    const fee = doctor?.fees.find((item) => item.branchId === branchId && item.mode === moved.mode);
+    return { appointment: await this.details(moved), feeDuePaise: fee?.amountPaise ?? null };
   }
 
   /**
@@ -156,11 +212,17 @@ export class ChangeService {
     return count > 0;
   }
 
-  /** Sends the refund of a cancellation, or drops it if the appointment was not cancelled. */
+  /**
+   * Sends the refund of a cancellation, or drops it if the appointment was not cancelled. The same
+   * for the refund of a video consultation that the patient wanted to change to a visit in person.
+   */
   async settle(appointmentId: string): Promise<void> {
     const batch = BATCH_PREFIX + appointmentId;
     const appointment = await this.scheduling.getAppointment(appointmentId);
     const item = { type: 'appointment' as const, id: appointmentId };
+    const inPerson = IN_PERSON_PREFIX + appointmentId;
+    if (appointment?.mode === 'in-person') await this.refunds.send(inPerson);
+    else await this.refunds.discard(inPerson, [item]);
     if (appointment?.status !== 'cancelled') return this.refunds.discard(batch, [item]);
     // Again, for a payment that arrived while the appointment was being cancelled.
     await this.refunds.prepare(batch, item, REASON);
@@ -170,8 +232,10 @@ export class ChangeService {
   /** Settles the refunds whose job was lost, or whose cancellation got no answer. */
   async settleStuck(): Promise<void> {
     const before = new Date(Date.now() - STUCK_AFTER_MS);
-    for (const batch of await this.refunds.unsentBatches(BATCH_PREFIX, before)) {
-      await this.addSettleJob(batch.slice(BATCH_PREFIX.length));
+    for (const prefix of [BATCH_PREFIX, IN_PERSON_PREFIX]) {
+      for (const batch of await this.refunds.unsentBatches(prefix, before)) {
+        await this.addSettleJob(batch.slice(prefix.length));
+      }
     }
   }
 
@@ -203,9 +267,12 @@ export class ChangeService {
     return appointment;
   }
 
-  private async requireChangeable({ status, startsAt, branchId }: HisAppointment): Promise<void> {
+  private async requireChangeable(appointment: HisAppointment): Promise<void> {
+    const { status, startsAt, branchId } = appointment;
     if (status !== 'booked') throw notChangeable();
     if (isInTimeToChange(startsAt, Date.now())) return;
+    const missed = await this.appointments.missedByDoctor([appointment]);
+    if (missed.size > 0) return;
     const branches = await this.scheduling.listBranches();
     throw apiError(
       HttpStatus.CONFLICT,
@@ -213,6 +280,19 @@ export class ChangeService {
       'Less than 2 hours are left. Please call the branch.',
       { branchPhone: branches.find((branch) => branch.branchId === branchId)?.phone ?? null },
     );
+  }
+
+  /** Nobody has agreed to this video consultation, and it can still be joined. */
+  private async isWithoutConsent({
+    appointmentId,
+    status,
+    startsAt,
+  }: HisAppointment): Promise<boolean> {
+    if (status !== 'booked' || videoTimes(startsAt).closesAt < new Date()) return false;
+    const consents = await this.prisma.consent.count({
+      where: { type: 'TELEMEDICINE', referenceId: appointmentId },
+    });
+    return consents === 0;
   }
 
   private async requireRoomOnDay(
@@ -234,7 +314,8 @@ export class ChangeService {
     newBranchId: string,
   ): Promise<void> {
     const paid = await this.prisma.paymentAttempt.count({
-      where: { purpose: 'APPOINTMENT', appointmentId, status: 'PAID' },
+      // What was refunded, because it was a video consultation before, does not count.
+      where: { purpose: 'APPOINTMENT', appointmentId, status: 'PAID', refunds: { none: {} } },
     });
     if (paid === 0) return;
     const doctor = await this.scheduling.getDoctor(doctorId);

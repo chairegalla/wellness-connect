@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { PortError, type DocumentFile, type IsoDateTime } from '../ports/common.js';
 import {
   RecordsPort,
   type LabReport,
   type LabReportChange,
+  type NewConsultation,
   type Prescription,
   type Visit,
 } from '../ports/records.port.js';
@@ -15,6 +17,11 @@ export class MockRecordsAdapter implements RecordsPort {
   protected readonly reports: Map<string, LabReport>;
   protected readonly prescriptions: Map<string, Prescription>;
   protected readonly visits: Map<string, Visit>;
+  /** By their reference. */
+  protected readonly consultations = new Map<
+    string,
+    { visitId: string; prescriptionId: string | null }
+  >();
 
   constructor() {
     const now = new Date();
@@ -81,6 +88,33 @@ export class MockRecordsAdapter implements RecordsPort {
     const visit = this.visits.get(visitId);
     if (!visit?.hasDischargeSummary) throw new PortError('NOT_FOUND', `${visitId} has no summary`);
     return pdf(visitId, ['Discharge summary', visit.summary ?? '']);
+  }
+
+  async saveConsultation(consultation: NewConsultation) {
+    const { reference, patientId, doctorId, branchId, summary, medicines } = consultation;
+    const { startedAt, endedAt } = consultation;
+    const earlier = this.consultations.get(reference);
+    if (earlier) return earlier;
+    const visitId = `VIS-${randomUUID()}`;
+    const prescriptionId = medicines.length > 0 ? `RX-${randomUUID()}` : null;
+    const place = { patientId, doctorId, branchId };
+    this.visits.set(visitId, {
+      visitId,
+      ...place,
+      type: 'teleconsultation',
+      startedAt,
+      endedAt,
+      summary,
+      hasDischargeSummary: false,
+    });
+    if (prescriptionId) {
+      const items = medicines.map((item, index) => ({ ...item, itemId: String(index + 1) }));
+      const issuedAt = new Date().toISOString();
+      this.prescriptions.set(prescriptionId, { prescriptionId, ...place, issuedAt, items });
+    }
+    const saved = { visitId, prescriptionId };
+    this.consultations.set(reference, saved);
+    return saved;
   }
 }
 

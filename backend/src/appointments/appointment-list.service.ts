@@ -63,9 +63,9 @@ export class AppointmentListService {
     });
     const now = Date.now();
     const appointments = await this.scheduling.listAppointments(hisPatientId);
-    const upcoming = new Set(
-      appointments.filter((item) => isUpcoming(item, now)).map((item) => item.appointmentId),
-    );
+    // Those stay where the patient sees them until they have chosen another time or a refund.
+    const upcoming = await this.missedByDoctor(appointments);
+    for (const item of appointments) if (isUpcoming(item, now)) upcoming.add(item.appointmentId);
     const all = await this.describe(appointments);
     all.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     return {
@@ -142,6 +142,18 @@ export class AppointmentListService {
     });
     const done = new Set(answered.map(({ appointmentId }) => appointmentId));
     return new Set(moves.map((move) => move.appointmentId).filter((id) => !done.has(id)));
+  }
+
+  /** The video consultations that the doctor missed and the patient has not moved or cancelled. */
+  async missedByDoctor(appointments: HisAppointment[]): Promise<Set<string>> {
+    const started = appointments
+      .filter(({ mode, status }) => mode === 'video' && status === 'booked')
+      .map(({ appointmentId, startsAt }) => ({ appointmentId, startsAt: new Date(startsAt) }));
+    if (started.length === 0) return new Set();
+    const missed = await this.prisma.videoVisit.findMany({
+      where: { OR: started, doctorMissedAt: { not: null } },
+    });
+    return new Set(missed.map(({ appointmentId }) => appointmentId));
   }
 
   private async refundsOf(appointmentIds: string[]): Promise<Map<string, RefundSummary>> {

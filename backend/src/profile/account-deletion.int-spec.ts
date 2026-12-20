@@ -203,6 +203,30 @@ describe('what follows an account deletion', () => {
       await expect(refunds()).resolves.toMatchObject([{ amountPaise: 3_200 }]);
     });
 
+    it('refunds a video consultation that the doctor missed', async () => {
+      const id = book(PATIENT.lakshmi, -20);
+      const appointment = (await scheduling.getAppointment(id))!;
+      const startsAt = new Date(appointment.startsAt);
+      const { appointments } = scheduling as unknown as {
+        appointments: Map<string, typeof appointment>;
+      };
+      appointments.set(id, { ...appointment, mode: 'video' });
+      await prisma.videoVisit.create({
+        data: {
+          appointmentId: id,
+          startsAt,
+          profileId: user.profile.id,
+          doctorMissedAt: new Date(),
+        },
+      });
+      await pay({ appointmentId: id }, 48_000);
+
+      await deleteAccount();
+
+      await expect(statusOf(id)).resolves.toBe('cancelled');
+      await expect(refunds()).resolves.toMatchObject([{ amountPaise: 48_000 }]);
+    });
+
     it('sends no SMS when nothing was paid, and leaves past visits alone', async () => {
       const upcoming = book(PATIENT.lakshmi, 300);
       const past = book(PATIENT.lakshmi, -300);
@@ -394,6 +418,10 @@ describe('what follows an account deletion', () => {
           platform: 'ANDROID',
         },
       });
+      const visit = { profileId: profile.id, joinedAccountId: accountId };
+      await prisma.videoVisit.create({
+        data: { ...visit, appointmentId: 'AP-1', startsAt: new Date() },
+      });
       await deleteAccount();
       const auditBefore = await prisma.auditLog.count({ where: { actorId: accountId } });
 
@@ -409,6 +437,7 @@ describe('what follows an account deletion', () => {
         'pharmacyOrder',
         'pharmacyOrderItem',
         'prescriptionUpload',
+        'videoVisit',
         'session',
         'refreshToken',
         'deviceToken',
@@ -457,9 +486,21 @@ describe('what follows an account deletion', () => {
       await addFamilyMember(PATIENT.aarav, other.accountId);
       await addMedicine(child.id);
       const [card] = await addPolicy(child.id);
+      await prisma.videoVisit.create({
+        data: {
+          appointmentId: 'AP-1',
+          startsAt: new Date(),
+          profileId: child.id,
+          joinedAccountId: user.accountId,
+        },
+      });
       await deleteAccount();
 
       await erase();
+
+      await expect(prisma.videoVisit.findMany()).resolves.toMatchObject([
+        { joinedAccountId: null },
+      ]);
 
       const left = await prisma.profile.findMany({ include: { links: true } });
       expect(left.map(({ id }) => id).sort()).toEqual([child.id, other.profile.id].sort());

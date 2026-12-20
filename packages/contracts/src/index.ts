@@ -17,3 +17,4 @@ export * from './family';
 export * from './app-config';
 export * from './notifications';
 export * from './support';
+export * from './video-visits';

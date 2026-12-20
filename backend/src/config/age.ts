@@ -8,6 +8,13 @@ function yearsAgo(years: number): string {
   return `${Number(today.slice(0, 4)) - years}${today.slice(4)}`;
 }
 
+/** How old someone born on this ISO date is today, in whole years. */
+export function ageInYears(dateOfBirth: string): number {
+  const today = yearsAgo(0);
+  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4));
+  return today.slice(5) < dateOfBirth.slice(5) ? years - 1 : years;
+}
+
 /** Someone born on this ISO date, or before it, is 18 or older today. */
 export const latestAdultBirthDate = (): string => yearsAgo(ADULT_AGE);
 

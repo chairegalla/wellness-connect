@@ -78,6 +78,17 @@ export class AppointmentsController {
     return this.changes.reschedule(user.accountId, profileId, appointmentId, body);
   }
 
+  @Post(':appointmentId/in-person')
+  @HttpCode(HttpStatus.OK)
+  toInPerson(
+    @CurrentUser() user: SignedIn,
+    @CurrentProfile() profileId: string,
+    @Param('appointmentId') appointmentId: string,
+    @Body(new ZodBodyPipe(rescheduleSchema)) body: z.infer<typeof rescheduleSchema>,
+  ) {
+    return this.changes.toInPerson(user.accountId, profileId, appointmentId, body);
+  }
+
   @Post(':appointmentId/cancel')
   @HttpCode(HttpStatus.OK)
   cancel(

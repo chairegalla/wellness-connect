@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { AppConfigService } from '../app-config/app-config.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { NoticeService } from './notice.service.js';
-
-/** Patients can join a video consultation until this long after its start. */
-const JOIN_WINDOW_MS = 30 * 60_000;
+import { VideoAttendanceService } from './video-attendance.service.js';
+import { videoTimes } from './video-window.js';
 
 /**
  * Video consultations that the patient has not joined yet, each with a check for when the join
@@ -19,16 +19,25 @@ export class NoShowService {
     private readonly audit: AuditService,
     private readonly scheduling: SchedulingPort,
     private readonly notices: NoticeService,
+    private readonly attendance: VideoAttendanceService,
+    private readonly config: AppConfigService,
   ) {}
 
-  /** Plans the check of a video consultation, in place of one planned for another time. */
+  /**
+   * Plans the check of a video consultation, in place of one planned for another time, and adds the
+   * row that the consultation itself needs.
+   */
   async plan(
     profileId: string,
     { appointmentId, mode, startsAt }: HisAppointment,
     client: Prisma.TransactionClient = this.prisma,
   ): Promise<void> {
     if (mode !== 'video') return;
-    const dueAt = closingTime(startsAt);
+    const dueAt = videoTimes(startsAt).closesAt;
+    await client.videoVisit.createMany({
+      data: [{ appointmentId, profileId, startsAt: new Date(startsAt) }],
+      skipDuplicates: true,
+    });
     await client.videoNoShowCheck.upsert({
       where: { appointmentId },
       create: { appointmentId, profileId, dueAt },
@@ -50,7 +59,10 @@ export class NoShowService {
     return checks.map(({ appointmentId }) => appointmentId);
   }
 
-  /** Marks the patient as not attended and tells them. The fee is kept. Safe to repeat. */
+  /**
+   * Marks the patient as not attended and tells them. The fee is kept, so this is only for a doctor
+   * who waited in vain. Safe to repeat.
+   */
   async check(appointmentId: string): Promise<void> {
     const check = await this.prisma.videoNoShowCheck.findUnique({
       where: { appointmentId, dueAt: { lte: new Date() } },
@@ -63,9 +75,17 @@ export class NoShowService {
       return this.drop(appointmentId);
     }
     // The hospital has moved it.
-    if (closingTime(appointment.startsAt) > new Date()) return this.plan(profileId, appointment);
-
-    if (!isMarked) await this.scheduling.markNoShow(appointmentId);
+    if (videoTimes(appointment.startsAt).closesAt > new Date()) {
+      return this.plan(profileId, appointment);
+    }
+    if (!isMarked) {
+      // The app does not let anybody join while video consultations are turned off.
+      if (!this.config.isOn('telehealth')) return this.drop(appointmentId);
+      const planned = await this.attendance.find(appointment);
+      const visit = planned && (await this.attendance.refresh(planned));
+      if (!visit?.doctorJoinedAt || visit.patientJoinedAt) return this.drop(appointmentId);
+      await this.scheduling.markNoShow(appointmentId);
+    }
     const body = `${await this.notices.describe(appointment)} · The fee is not refunded.`;
     const messages = await this.prisma.$transaction(async (tx) => {
       // Only the first of two runs finds the row.
@@ -85,8 +105,4 @@ export class NoShowService {
     });
     await this.notices.push(messages);
   }
-}
-
-function closingTime(startsAt: string): Date {
-  return new Date(Date.parse(startsAt) + JOIN_WINDOW_MS);
 }
