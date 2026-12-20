@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { Chips } from '@/components/ui/Chips';
 import { DetailRow, Heading } from '@/components/ui/DetailRow';
 import { Notice } from '@/components/ui/Notice';
+import { Segmented } from '@/components/ui/Segmented';
 import { Body, Screen, Title } from '@/components/ui/Screen';
+import { useFeature } from '@/features/app-config/appConfigStore';
 import { useAppointments, useBook, useReschedule } from '@/features/appointments/appointmentsApi';
 import { isLimitReached, LimitReached } from '@/features/appointments/LimitReached';
 import { describePlace } from '@/features/appointments/describe';
@@ -16,6 +18,7 @@ import { errorText } from '@/features/auth/errorText';
 import { useDoctor } from '@/features/doctors/doctorsApi';
 import { daysWithSlots, sessionsOn } from '@/features/doctors/slots';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
+import { useStartPayment } from '@/features/payments/paymentsApi';
 import { ApiError } from '@/lib/api';
 import {
   formatDateTime,
@@ -28,6 +31,7 @@ import { formatRupees } from '@/lib/money';
 import { useSessionStore } from '@/store/session';
 
 type Slot = DoctorProfile['slots'][number];
+type PayWhen = 'now' | 'at-branch';
 
 /** Chooses a time with a doctor, for a new appointment or to move the one with `appointmentId`. */
 export default function BookScreen() {
@@ -77,13 +81,16 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
   const router = useRouter();
   const book = useBook();
   const reschedule = useReschedule();
+  const checkout = useStartPayment();
   const [chosen, setChosen] = useState<Slot | undefined>(() =>
     doctor.slots.find((slot) => slot.slotId === firstChoice),
   );
   const [chosenDay, setChosenDay] = useState(chosen && hospitalDay(chosen.startsAt));
 
   const { doctorId } = doctor;
-  const { error, isPending, reset } = moving ? reschedule : book;
+  const { error: refusal, reset } = moving ? reschedule : book;
+  const error = refusal ?? checkout.error;
+  const isPending = reschedule.isPending || book.isPending || checkout.isPending;
   // An appointment keeps its consultation type when it is moved.
   const slots = moving ? doctor.slots.filter((slot) => slot.mode === moving.mode) : doctor.slots;
   const days = daysWithSlots(slots);
@@ -94,6 +101,7 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
   const choose = (slot: Slot | undefined) => {
     setChosen(slot);
     if (!isTaken) reset();
+    checkout.reset();
   };
   const finish = (id: string, done: 'booked' | 'moved', feeDuePaise: number | null = null) => {
     // Going back from here leads to the tabs, not to the chosen time.
@@ -103,7 +111,7 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
       params: { id, done, ...(feeDuePaise ? { feeDuePaise: String(feeDuePaise) } : {}) },
     });
   };
-  const confirm = ({ slotId, branchId, mode }: Slot) => {
+  const confirm = ({ slotId, branchId, mode }: Slot, payment: PayWhen) => {
     // The time is lost, so it may not stay chosen below the times that are still free.
     const onError = (failure: Error) => {
       if (failure instanceof ApiError && failure.code === 'SLOT_TAKEN') setChosen(undefined);
@@ -117,11 +125,14 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
       return;
     }
     book.mutate(
-      { doctorId, branchId, mode, slotId },
+      { doctorId, branchId, mode, slotId, ...(mode === 'in-person' ? { payment } : {}) },
       {
         onSuccess: (booking) => {
-          // Task 7.3 opens the checkout for the other answer, a slot that has to be paid first.
-          if (booking.status !== 'booked') return;
+          if (booking.status === 'awaiting-payment') {
+            // The slot is held for this patient until it is paid, or for a few minutes.
+            checkout.mutate({ purpose: 'APPOINTMENT', targetId: booking.holdId });
+            return;
+          }
           finish(booking.appointment.appointmentId, 'booked', booking.feeDuePaise);
         },
         onError,
@@ -154,7 +165,7 @@ function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
             isMoving={Boolean(moving)}
             error={isTaken ? null : error}
             isPending={isPending}
-            onConfirm={() => confirm(chosen)}
+            onConfirm={(payment) => confirm(chosen, payment)}
           />
         ) : null
       }
@@ -224,7 +235,7 @@ type SummaryProps = {
   isMoving: boolean;
   error: Error | null;
   isPending: boolean;
-  onConfirm: () => void;
+  onConfirm: (payment: PayWhen) => void;
 };
 
 /** What the patient agrees to, with the fee. */
@@ -235,8 +246,14 @@ function Summary({ doctor, slot, isMoving, error, isPending, onConfirm }: Summar
   const branch = doctor.branches.find((item) => item.branchId === branchId);
   const fee = doctor.fees.find((item) => item.branchId === branchId && item.mode === mode);
   const amount = fee && formatRupees(fee.amountPaise);
-  // Until the checkout of section 7 is there, nobody could pay for the slot.
-  const needsCheckout = mode === 'video' && !isMoving;
+  const [chosenPayment, setPayment] = useState<PayWhen>('at-branch');
+  const hasPayments = useFeature('payments');
+  // A video consultation is always paid for first.
+  const payment = mode === 'video' ? 'now' : hasPayments ? chosenPayment : 'at-branch';
+  const canChoose = mode === 'in-person' && !isMoving && hasPayments && amount;
+  // Nobody could pay for it.
+  const isBlocked = mode === 'video' && !isMoving && !hasPayments;
+  const paysNow = payment === 'now' && !isMoving;
   return (
     <>
       <Heading>{t(isMoving ? 'booking.newTime' : 'booking.summary')}</Heading>
@@ -247,17 +264,31 @@ function Summary({ doctor, slot, isMoving, error, isPending, onConfirm }: Summar
         {amount ? (
           <DetailRow
             label={t('doctors.fee')}
-            value={mode === 'video' || isMoving ? amount : t('booking.payAtBranch', { amount })}
+            value={paysNow || isMoving ? amount : t('booking.payAtBranch', { amount })}
           />
         ) : null}
       </View>
-      {needsCheckout ? <Notice tone="info" text={t('booking.videoSoon')} /> : null}
+      {canChoose ? (
+        <Segmented
+          label={t('booking.payWhen')}
+          options={[
+            { value: 'at-branch', label: t('booking.atBranch') },
+            { value: 'now', label: t('booking.now') },
+          ]}
+          value={payment}
+          onChange={setPayment}
+        />
+      ) : null}
+      {isBlocked ? <Notice tone="info" text={t('booking.videoOff')} /> : null}
+      {paysNow && !isBlocked ? <Body muted>{t('booking.held')}</Body> : null}
       {error ? <Notice tone="danger" text={errorText(t, error)} /> : null}
       <Button
-        label={t(isMoving ? 'booking.confirmMove' : 'booking.confirm')}
-        onPress={onConfirm}
+        label={t(
+          isMoving ? 'booking.confirmMove' : paysNow ? 'booking.continueToPay' : 'booking.confirm',
+        )}
+        onPress={() => onConfirm(payment)}
         busy={isPending}
-        disabled={needsCheckout}
+        disabled={isBlocked}
       />
     </>
   );

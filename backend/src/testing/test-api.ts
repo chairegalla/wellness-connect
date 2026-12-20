@@ -6,9 +6,10 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { RedisContainer } from '@testcontainers/redis';
 import request from 'supertest';
 import { vi } from 'vitest';
+import { AppConfigModule } from '../app-config/app-config.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
-import { configureApp } from '../configure-app.js';
+import { APP_OPTIONS, configureApp } from '../configure-app.js';
 import { DatabaseModule } from '../database/database.module.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PORT_REGISTRY } from '../integrations/adapter-registry.js';
@@ -51,6 +52,7 @@ export class TestApi {
         AuditModule,
         JobsModule,
         IntegrationsModule.forRoot({}),
+        AppConfigModule,
         AuthModule,
         ...features,
       ],
@@ -61,7 +63,7 @@ export class TestApi {
         .overrideProvider(port)
         .useFactory({ factory: (adapter: object) => adapter, inject: [adapters.mock] });
     }
-    const app = (await builder.compile()).createNestApplication();
+    const app = (await builder.compile()).createNestApplication(APP_OPTIONS);
     configureApp(app);
     await app.init();
     return new TestApi(app, app.get(PrismaService), app.get(MockOtpAdapter), () =>

@@ -3,8 +3,10 @@ import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { useFeature } from '@/features/app-config/appConfigStore';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { SwitchButton } from '@/features/family/SwitchButton';
+import { InboxButton } from '@/features/notifications/InboxButton';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TabKey = 'home' | 'appointments' | 'records' | 'pharmacy' | 'profile';
@@ -23,13 +25,22 @@ const TABS: { name: string; key: TabKey; icon: IconName }[] = [
 
 export default function TabLayout() {
   const { t } = useTranslation();
+  const isOn: Partial<Record<TabKey, boolean>> = {
+    records: useFeature('records'),
+    pharmacy: useFeature('pharmacy'),
+  };
 
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: ACTIVE_COLOR,
         tabBarInactiveTintColor: INACTIVE_COLOR,
-        headerRight: () => <SwitchButton />,
+        headerRight: () => (
+          <View style={styles.header}>
+            <InboxButton />
+            <SwitchButton />
+          </View>
+        ),
       }}
       screenLayout={({ children }) => (
         <View style={styles.screen}>
@@ -44,6 +55,8 @@ export default function TabLayout() {
           name={name}
           options={{
             title: t(`tabs.${key}`),
+            // Null takes it out of the bar.
+            href: isOn[key] === false ? null : undefined,
             tabBarIcon: ({ focused, size }) => (
               <Ionicons name={icon} color={focused ? ACTIVE_COLOR : INACTIVE_COLOR} size={size} />
             ),
@@ -54,4 +67,7 @@ export default function TabLayout() {
   );
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1 } });
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center' },
+});

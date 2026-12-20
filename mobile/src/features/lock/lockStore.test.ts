@@ -11,6 +11,12 @@ const MINUTE = 60_000;
 const START = 1_000_000_000;
 
 const lock = () => useLockStore.getState();
+/** As the lock screen does it. */
+async function enter(pin: string) {
+  const triesLeft = await lock().checkPin(pin);
+  if (triesLeft === null) lock().unlock();
+  return triesLeft;
+}
 const savedLock = () => JSON.parse(stored.get('app-lock') ?? 'null');
 const nextTick = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 
@@ -85,26 +91,26 @@ describe('the PIN', () => {
   it('is asked for after a restart', async () => {
     await restartApp();
     expect(lock()).toMatchObject({ status: 'locked', hasOpened: false });
-    expect(await lock().unlockWithPin('9999')).toBe(4);
+    expect(await enter('9999')).toBe(4);
     expect(lock().status).toBe('locked');
-    expect(await lock().unlockWithPin(PIN)).toBeNull();
+    expect(await enter(PIN)).toBeNull();
     expect(lock()).toMatchObject({ status: 'unlocked', hasOpened: true });
   });
 
   it('gives no extra tries after a restart, and all of them back after a right one', async () => {
     await restartApp();
-    await lock().unlockWithPin('9999');
-    await lock().unlockWithPin('9999');
+    await enter('9999');
+    await enter('9999');
     await restartApp();
-    expect(await lock().unlockWithPin('9999')).toBe(2);
-    await lock().unlockWithPin(PIN);
+    expect(await enter('9999')).toBe(2);
+    await enter(PIN);
     await restartApp();
-    expect(await lock().unlockWithPin('9999')).toBe(4);
+    expect(await enter('9999')).toBe(4);
   });
 
   it('signs out after 5 wrong tries', async () => {
     await restartApp();
-    for (let attempt = 0; attempt < 5; attempt++) await lock().unlockWithPin('9999');
+    for (let attempt = 0; attempt < 5; attempt++) await enter('9999');
     await nextTick();
     expect(useSessionStore.getState()).toMatchObject({
       status: 'signedOut',

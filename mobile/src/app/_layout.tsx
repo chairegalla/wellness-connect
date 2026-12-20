@@ -1,12 +1,15 @@
 import '@/i18n';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
+import { useAppConfigStore } from '@/features/app-config/appConfigStore';
+import { GateScreen } from '@/features/app-config/GateScreen';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
+import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { createQueryClient } from '@/lib/queryClient';
 import { colors } from '@/lib/theme';
@@ -24,24 +27,40 @@ export default function RootLayout() {
   const hasOpened = useLockStore((state) => state.hasOpened);
   const isCovered = useLockStore((state) => state.isCovered);
 
+  const gate = useAppConfigStore((state) => state.gate);
+
   const isSignedIn = status === 'signedIn';
   const isLocked = isSignedIn && lockStatus === 'locked';
   const needsSetup = lockStatus === 'setup';
   const isLoading = status === 'loading' || (isSignedIn && lockStatus === 'loading');
 
   useEffect(() => {
+    const { restore, refresh } = useAppConfigStore.getState();
+    void restore();
+    void refresh();
     void useSessionStore.getState().restore();
+    removeDocuments();
     // However a session ends, nothing fetched during it may stay in memory.
     const stopWatching = useSessionStore.subscribe((state, previous) => {
-      if (previous.status === 'signedIn' && state.status === 'signedOut') queryClient.clear();
+      if (previous.status !== 'signedIn' || state.status !== 'signedOut') return;
+      queryClient.clear();
+      removeDocuments();
+    });
+    const stopWatchingLock = useLockStore.subscribe((state, previous) => {
+      if (previous.status === 'unlocked' && state.status === 'locked') removeDocuments();
     });
     const appState = AppState.addEventListener('change', (next) => {
       const { comeBack, leave } = useLockStore.getState();
-      if (next === 'active') comeBack();
-      else leave(next === 'background' ? 'background' : 'inactive');
+      // What is on the screen is loaded again if it is old by now.
+      focusManager.setFocused(next === 'active');
+      if (next === 'active') {
+        comeBack();
+        void refresh();
+      } else leave(next === 'background' ? 'background' : 'inactive');
     });
     return () => {
       stopWatching();
+      stopWatchingLock();
       appState.remove();
     };
   }, [queryClient]);
@@ -49,9 +68,9 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <StatusBar style="dark" />
-      {isLoading || (isLocked && !hasOpened) ? null : (
+      {isLoading || (isLocked && !hasOpened) || gate === 'update' ? null : (
         // Hidden rather than removed, so that the patient returns to where they were.
-        <View style={isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
+        <View style={gate || isLocked || (isSignedIn && isCovered) ? styles.hidden : styles.app}>
           <Stack screenOptions={{ headerShown: false, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Protected guard={isSignedIn && !hasFoundRecord && !needsSetup}>
               <Stack.Screen name="(tabs)" />
@@ -78,6 +97,36 @@ export default function RootLayout() {
               <Stack.Screen
                 name="branch"
                 options={{ headerShown: true, title: t('branches.one') }}
+              />
+              <Stack.Screen name="bills" options={{ headerShown: true, title: t('bills.title') }} />
+              <Stack.Screen name="bill" options={{ headerShown: true, title: t('bills.one') }} />
+              <Stack.Screen
+                name="deposit"
+                options={{ headerShown: true, title: t('deposits.one') }}
+              />
+              <Stack.Screen
+                name="payment"
+                options={{ headerShown: true, title: t('payments.one') }}
+              />
+              <Stack.Screen
+                name="report"
+                options={{ headerShown: true, title: t('records.report') }}
+              />
+              <Stack.Screen
+                name="prescription"
+                options={{ headerShown: true, title: t('records.prescription') }}
+              />
+              <Stack.Screen
+                name="visit"
+                options={{ headerShown: true, title: t('records.visit') }}
+              />
+              <Stack.Screen
+                name="notifications"
+                options={{ headerShown: true, title: t('inbox.title') }}
+              />
+              <Stack.Screen
+                name="notification-settings"
+                options={{ headerShown: true, title: t('inbox.settings') }}
               />
               <Stack.Screen
                 name="edit-profile"
@@ -136,7 +185,7 @@ export default function RootLayout() {
           </Stack>
         </View>
       )}
-      {isLocked ? <LockScreen /> : null}
+      {gate ? <GateScreen gate={gate} /> : isLocked ? <LockScreen /> : null}
     </QueryClientProvider>
   );
 }

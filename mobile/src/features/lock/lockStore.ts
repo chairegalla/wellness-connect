@@ -34,8 +34,8 @@ type LockState = {
   wentToBackgroundAt: number | null;
   restore: () => Promise<void>;
   setUp: (pin: string, usesBiometrics: boolean) => Promise<void>;
-  /** Returns the tries left after a wrong PIN, or null if it was right. */
-  unlockWithPin: (pin: string) => Promise<number | null>;
+  /** Returns the tries left after a wrong PIN, or null if it was right. Too many sign out. */
+  checkPin: (pin: string) => Promise<number | null>;
   unlock: () => void;
   leave: (state: 'inactive' | 'background', now?: number) => void;
   comeBack: (now?: number) => void;
@@ -67,7 +67,7 @@ export const useLockStore = create<LockState>()((set, get) => ({
     if (get().status === 'setup') set({ lock, status: 'unlocked', hasOpened: true });
   },
 
-  unlockWithPin: async (pin) => {
+  checkPin: async (pin) => {
     const { lock } = get();
     if (!lock) return 0;
     // Counted before it is checked, so that closing the app at the right moment gains nothing.
@@ -76,7 +76,9 @@ export const useLockStore = create<LockState>()((set, get) => ({
     set({ lock: counted });
     await writeSecure(LOCK_KEY, counted).catch(() => undefined);
     if ((await hashPin(pin, lock.salt)) === lock.hash) {
-      get().unlock();
+      const reset = { ...lock, wrongPins: 0 };
+      set({ lock: reset });
+      await writeSecure(LOCK_KEY, reset).catch(() => undefined);
       return null;
     }
     if (wrongPins >= MAX_WRONG_PINS) await signOut('expired');

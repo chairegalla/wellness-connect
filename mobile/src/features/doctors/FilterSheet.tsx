@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/Button';
 import { Chips } from '@/components/ui/Chips';
 import { Title } from '@/components/ui/Screen';
+import { useAppConfigStore, useFeature } from '@/features/app-config/appConfigStore';
 import { useBranches } from '@/features/auth/authApi';
 import { useLockStore } from '@/features/lock/lockStore';
 import { colors } from '@/lib/theme';
@@ -27,8 +28,10 @@ export function FilterSheet({ text, filters, options, onApply, onClose }: Props)
   const branches = useBranches();
   const [draft, setDraft] = useState(filters);
   const preview = useDoctorSearch(text, draft);
-  // A modal lies above everything, so it would also cover the lock screen.
-  const isOpen = useLockStore((state) => state.status === 'unlocked' && !state.isCovered);
+  const hasVideo = useFeature('telehealth');
+  // A modal lies above everything, so it would also cover the lock and maintenance screens.
+  const isUnlocked = useLockStore((state) => state.status === 'unlocked' && !state.isCovered);
+  const isOpen = useAppConfigStore((state) => state.gate === null) && isUnlocked;
   const change = (changes: Filters) => setDraft((current) => ({ ...current, ...changes }));
 
   const any = { value: undefined, label: t('doctors.any') };
@@ -68,16 +71,18 @@ export function FilterSheet({ text, filters, options, onApply, onClose }: Props)
                 onChange={(branchId) => change({ branchId })}
               />
             ) : null}
-            <Chips
-              label={t('doctors.mode')}
-              options={[
-                any,
-                { value: 'in-person', label: t('doctors.modes.in-person') },
-                { value: 'video', label: t('doctors.modes.video') },
-              ]}
-              value={draft.mode}
-              onChange={(mode) => change({ mode })}
-            />
+            {hasVideo ? (
+              <Chips
+                label={t('doctors.mode')}
+                options={[
+                  any,
+                  { value: 'in-person', label: t('doctors.modes.in-person') },
+                  { value: 'video', label: t('doctors.modes.video') },
+                ]}
+                value={draft.mode}
+                onChange={(mode) => change({ mode })}
+              />
+            ) : null}
             <Chips
               label={t('doctors.specialty')}
               options={asOptions(options.specialties)}

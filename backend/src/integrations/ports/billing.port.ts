@@ -2,8 +2,13 @@ import type { DocumentFile, IsoDateTime, Paise } from './common.js';
 
 export interface BillLine {
   description: string;
+  /** Without GST. */
   amountPaise: Paise;
+  /** 0 for what is exempt, such as consultations and tests. */
+  gstPercent: number;
   gstPaise: Paise;
+  /** The goods or service code that a tax invoice has to show. */
+  hsnCode?: string;
 }
 
 export interface Bill {
@@ -13,11 +18,17 @@ export interface Bill {
   /** The branch's GST number, printed on the tax invoice. */
   gstin: string;
   kind: 'outpatient' | 'inpatient' | 'lab' | 'pharmacy';
+  /** On the final bill of an inpatient stay. */
+  admissionId?: string;
   issuedAt: IsoDateTime;
   lines: BillLine[];
   totalPaise: Paise;
   insuranceCoveredPaise: Paise;
+  /** The advance deposits paid during the stay, which the final bill deducts. */
+  deposits: { depositId: string; amountPaise: Paise }[];
+  /** Payments for this bill, without the deposits. */
   paidPaise: Paise;
+  /** The total less what the insurer covers, the deposits and the payments. */
   balancePaise: Paise;
   status: 'open' | 'part-paid' | 'paid' | 'cancelled';
 }
@@ -28,9 +39,13 @@ export interface AdvanceDeposit {
   patientId: string;
   branchId: string;
   admissionId: string;
+  admittedAt: IsoDateTime;
+  requestedAt: IsoDateTime;
   requestedPaise: Paise;
   paidPaise: Paise;
   dueAt?: IsoDateTime;
+  /** `closed` once the final bill has been issued. It takes no more payments then. */
+  status: 'open' | 'closed';
 }
 
 export type PaymentTarget =
@@ -59,7 +74,13 @@ export abstract class BillingPort {
 
   abstract listAdvanceDeposits(patientId: string): Promise<AdvanceDeposit[]>;
 
-  /** Must be safe to repeat: posting the same `gatewayPaymentId` twice returns the first receipt. */
+  /** The open requests of all patients at all branches, to find the new ones. */
+  abstract listOpenDeposits(): Promise<AdvanceDeposit[]>;
+
+  /**
+   * Must be safe to repeat: posting the same `gatewayPaymentId` twice returns the first receipt.
+   * Throws `REJECTED` for more than what is due, and only if the payment was not recorded.
+   */
   abstract postPayment(posting: PaymentPosting): Promise<Receipt>;
 
   abstract getReceiptPdf(receiptId: string): Promise<DocumentFile>;

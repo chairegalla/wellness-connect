@@ -7,10 +7,11 @@ import { PaymentGateway, type Refund } from '../integrations/ports/payment-gatew
 
 /**
  * What was paid for: an appointment or a pharmacy order, by its ID in the hospital system, or a
- * held slot that never became an appointment, by the ID of its `AppointmentHold`.
+ * held slot that never became an appointment, by the ID of its `AppointmentHold`. Or one
+ * `payment`, by its own ID, whatever it was for.
  */
 export interface PaidItem {
-  type: 'appointment' | 'appointment_hold' | 'pharmacy_order';
+  type: 'appointment' | 'appointment_hold' | 'pharmacy_order' | 'payment';
   id: string;
 }
 
@@ -36,8 +37,13 @@ export class RefundService {
   ) {}
 
   /** Records a full refund of whatever was paid for this item. No money moves yet. */
-  async prepare(batch: string, item: PaidItem, reason: string): Promise<void> {
-    const payments = await this.prisma.paymentAttempt.findMany({
+  async prepare(
+    batch: string,
+    item: PaidItem,
+    reason: string,
+    client: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    const payments = await client.paymentAttempt.findMany({
       where: { ...paymentFor(item), status: 'PAID' },
       include: { refunds: { where: { status: { not: 'FAILED' } } } },
     });
@@ -49,7 +55,7 @@ export class RefundService {
         idempotencyKey: `${batch}:${id}`,
       }))
       .filter(({ amountPaise }) => amountPaise > 0);
-    await this.prisma.refund.createMany({ data, skipDuplicates: true });
+    await client.refund.createMany({ data, skipDuplicates: true });
   }
 
   /** Drops prepared refunds of items that turned out not to be cancelled. */
@@ -126,6 +132,7 @@ export class RefundService {
 }
 
 function paymentFor({ type, id }: PaidItem): Prisma.PaymentAttemptWhereInput {
+  if (type === 'payment') return { id };
   if (type === 'appointment') return { purpose: 'APPOINTMENT', appointmentId: id };
   return { purpose: type === 'pharmacy_order' ? 'PHARMACY_ORDER' : 'APPOINTMENT', targetId: id };
 }

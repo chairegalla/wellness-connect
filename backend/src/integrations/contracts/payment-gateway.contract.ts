@@ -11,6 +11,8 @@ export interface PaymentGatewayContractSetup {
   adapter: PaymentGateway;
   /** Signs a webhook body the way the gateway does (with the sandbox's test secret for a real gateway). */
   signWebhook: (rawBody: string) => string;
+  /** The body of a webhook about a payment for this order, as the gateway sends it. */
+  paymentWebhook: (order: GatewayOrder) => string;
   /** Completes checkout for an order and returns the captured payment's ID. */
   capturePayment: (order: GatewayOrder) => Promise<string>;
 }
@@ -57,6 +59,37 @@ export function describePaymentGatewayContract(
       expect(ctx.adapter.verifyWebhookSignature(body.replace('50000', '5'), signature)).toBe(false);
       expect(ctx.adapter.verifyWebhookSignature(body, 'not-a-signature')).toBe(false);
       expect(ctx.adapter.verifyWebhookSignature(body, '')).toBe(false);
+    });
+
+    it('names the key and the signature header that checkout and webhooks need', () => {
+      expect(ctx.adapter.checkoutKey).toBeTruthy();
+      expect(ctx.adapter.signatureHeader).toMatch(/^[a-z-]+$/);
+    });
+
+    it('reads which order a webhook is about, and null from any other event', async () => {
+      const order = await ctx.adapter.createOrder(orderRequest());
+
+      expect(ctx.adapter.readWebhook(ctx.paymentWebhook(order))).toEqual({
+        type: 'payment',
+        gatewayOrderId: order.gatewayOrderId,
+      });
+      const other = JSON.stringify({ event: 'invoice.paid', payload: {} });
+      expect(ctx.adapter.readWebhook(other)).toBeNull();
+    });
+
+    it('lists the payments of an order', async () => {
+      const { order, paymentId } = await capturedPayment();
+      const unpaid = await ctx.adapter.createOrder(orderRequest());
+
+      await expect(ctx.adapter.listOrderPayments(order.gatewayOrderId)).resolves.toEqual([
+        expect.objectContaining({
+          gatewayPaymentId: paymentId,
+          amountPaise: order.amountPaise,
+          status: 'captured',
+          paidAt: expect.any(String),
+        }),
+      ]);
+      await expect(ctx.adapter.listOrderPayments(unpaid.gatewayOrderId)).resolves.toEqual([]);
     });
 
     it('reads back a captured payment, and null for an unknown one', async () => {

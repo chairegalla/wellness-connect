@@ -8,7 +8,13 @@ import {
   type PaymentPosting,
   type Receipt,
 } from '../ports/billing.port.js';
-import { buildBills, buildDeposits, mapById } from './fixtures/index.js';
+import {
+  buildBill,
+  buildBills,
+  buildDeposits,
+  INPATIENT_LINES,
+  mapById,
+} from './fixtures/index.js';
 
 @Injectable()
 export class MockBillingAdapter implements BillingPort {
@@ -35,6 +41,10 @@ export class MockBillingAdapter implements BillingPort {
     return [...this.deposits.values()].filter((deposit) => deposit.patientId === patientId);
   }
 
+  async listOpenDeposits(): Promise<AdvanceDeposit[]> {
+    return [...this.deposits.values()].filter((deposit) => deposit.status === 'open');
+  }
+
   async postPayment(posting: PaymentPosting): Promise<Receipt> {
     const existing = this.receipts.get(posting.gatewayPaymentId);
     if (existing) return existing;
@@ -57,6 +67,10 @@ export class MockBillingAdapter implements BillingPort {
       const deposit = this.deposits.get(posting.target.depositId);
       if (!deposit)
         throw new PortError('NOT_FOUND', `Deposit ${posting.target.depositId} not found`);
+      const isOver = posting.amountPaise > deposit.requestedPaise - deposit.paidPaise;
+      if (deposit.status === 'closed' || isOver) {
+        throw new PortError('REJECTED', 'Payment is more than the deposit still needed');
+      }
       this.deposits.set(deposit.depositId, {
         ...deposit,
         paidPaise: deposit.paidPaise + posting.amountPaise,
@@ -71,6 +85,35 @@ export class MockBillingAdapter implements BillingPort {
     };
     this.receipts.set(posting.gatewayPaymentId, receipt);
     return receipt;
+  }
+
+  /**
+   * Test and local-development helper, not part of the port: ends an inpatient stay. The final
+   * bill deducts the deposits paid for it, and the requests are closed.
+   */
+  issueFinalBill(admissionId: string): Bill {
+    const ofStay = [...this.deposits.values()].filter((item) => item.admissionId === admissionId);
+    const [first] = ofStay;
+    if (!first) throw new PortError('NOT_FOUND', `Admission ${admissionId} not found`);
+    const bill = buildBill({
+      billId: `BILL-${admissionId}`,
+      patientId: first.patientId,
+      branchId: first.branchId,
+      kind: 'inpatient',
+      admissionId,
+      issuedAt: new Date().toISOString(),
+      lines: INPATIENT_LINES,
+      insuranceCoveredPaise: 0,
+      deposits: ofStay
+        .filter(({ paidPaise }) => paidPaise > 0)
+        .map(({ depositId, paidPaise }) => ({ depositId, amountPaise: paidPaise })),
+      paidPaise: 0,
+    });
+    this.bills.set(bill.billId, bill);
+    for (const deposit of ofStay) {
+      this.deposits.set(deposit.depositId, { ...deposit, status: 'closed' });
+    }
+    return bill;
   }
 
   async getReceiptPdf(receiptId: string): Promise<DocumentFile> {

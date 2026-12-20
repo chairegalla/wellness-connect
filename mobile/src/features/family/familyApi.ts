@@ -8,7 +8,7 @@ import {
   type FamilyApproval,
   type FamilyMember,
 } from '@wellness/contracts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { profileKey } from '@/features/profile/profileQuery';
 import { apiCommand, apiRequest } from '@/lib/api';
 import { useSessionStore } from '@/store/session';
@@ -17,14 +17,16 @@ export const FAMILY_KEY = ['family'];
 const ACCESS_KEY = ['account-access'];
 const REQUESTS = '/v1/family/requests';
 
+export const familyQuery = queryOptions({
+  queryKey: FAMILY_KEY,
+  queryFn: () => apiRequest('/v1/family', familySchema),
+  // A member may have left since the last look, and then may not be offered any more.
+  staleTime: 0,
+});
+
 /** The family members of the signed-in account, whichever profile is active. */
 export function useFamily() {
-  return useQuery({
-    queryKey: FAMILY_KEY,
-    queryFn: () => apiRequest('/v1/family', familySchema),
-    // A member may have left since the last look, and then may not be offered any more.
-    staleTime: 0,
-  });
+  return useQuery(familyQuery);
 }
 
 export type NewMember = {

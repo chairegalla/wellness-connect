@@ -158,6 +158,15 @@ export async function apiRequest<Schema extends z.ZodType>(
   );
 }
 
+/** The same, for a file. */
+export async function apiDownload(path: string, options: Options = {}): Promise<Uint8Array> {
+  return noteLostProfile(options, async () => {
+    const response = await sendSignedIn(path, options);
+    await checkStatus(path, response);
+    return new Uint8Array(await response.arrayBuffer());
+  });
+}
+
 /** The same, for endpoints that answer with no content. */
 export async function apiCommand(path: string, options: Options = {}): Promise<void> {
   await noteLostProfile(options, async () => checkStatus(path, await sendSignedIn(path, options)));

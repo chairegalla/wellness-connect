@@ -7,8 +7,10 @@ export interface BillingContractSetup {
   patientId: string;
   /** One of the patient's bills with a balance of at least ₹5. */
   openBillId: string;
-  /** A patient with an advance deposit request. */
+  /** A patient with an open advance deposit request, of which at least ₹5 is still to be paid. */
   depositPatientId: string;
+  /** Issues the final bill of that patient's stay, and returns its ID. */
+  issueFinalBill: (admissionId: string) => Promise<string>;
 }
 
 export function describeBillingContract(label: string, setup: Setup<BillingContractSetup>): void {
@@ -33,6 +35,13 @@ export function describeBillingContract(label: string, setup: Setup<BillingContr
       return bill;
     }
 
+    async function openDeposit() {
+      const deposits = await ctx.adapter.listAdvanceDeposits(ctx.depositPatientId);
+      const deposit = deposits.find(({ status }) => status === 'open');
+      if (!deposit) throw new Error('No open deposit');
+      return deposit;
+    }
+
     it("lists the patient's bills with consistent totals", async () => {
       const bills = await ctx.adapter.listBills(ctx.patientId);
 
@@ -44,9 +53,13 @@ export function describeBillingContract(label: string, setup: Setup<BillingContr
           (sum, line) => sum + line.amountPaise + line.gstPaise,
           0,
         );
+        for (const { amountPaise, gstPercent, gstPaise } of bill.lines) {
+          expect(Math.abs(gstPaise - (amountPaise * gstPercent) / 100)).toBeLessThanOrEqual(1);
+        }
+        const depositsTotal = bill.deposits.reduce((sum, item) => sum + item.amountPaise, 0);
         expect(bill.totalPaise).toBe(linesTotal);
         expect(bill.balancePaise).toBe(
-          bill.totalPaise - bill.insuranceCoveredPaise - bill.paidPaise,
+          bill.totalPaise - bill.insuranceCoveredPaise - depositsTotal - bill.paidPaise,
         );
       }
     });
@@ -56,6 +69,45 @@ export function describeBillingContract(label: string, setup: Setup<BillingContr
 
       expect(deposits.length).toBeGreaterThan(0);
       expect(deposits.every((deposit) => deposit.patientId === ctx.depositPatientId)).toBe(true);
+      const open = await ctx.adapter.listOpenDeposits();
+      expect(open).toEqual(expect.arrayContaining([await openDeposit()]));
+      expect(open.every(({ status }) => status === 'open')).toBe(true);
+    });
+
+    it('records a payment for a deposit, but not more than was asked for', async () => {
+      const before = await openDeposit();
+      const target = { type: 'deposit' as const, depositId: before.depositId };
+
+      await ctx.adapter.postPayment({ ...payment('pay_contract_deposit'), target });
+
+      const after = await openDeposit();
+      expect(after.paidPaise).toBe(before.paidPaise + 100);
+      const left = after.requestedPaise - after.paidPaise;
+      await expectPortError(
+        ctx.adapter.postPayment({ ...payment('pay_contract_deposit_over', left + 1), target }),
+        'REJECTED',
+      );
+    });
+
+    it('deducts the deposits from the final bill, and then takes no more of them', async () => {
+      const { depositId, admissionId } = await openDeposit();
+      const target = { type: 'deposit' as const, depositId };
+      await ctx.adapter.postPayment({ ...payment('pay_contract_before_final'), target });
+      const { paidPaise } = await openDeposit();
+
+      const bill = (await ctx.adapter.getBill(await ctx.issueFinalBill(admissionId)))!;
+
+      expect(bill).toMatchObject({
+        admissionId,
+        deposits: [{ depositId, amountPaise: paidPaise }],
+      });
+      expect(bill.balancePaise).toBe(
+        bill.totalPaise - bill.insuranceCoveredPaise - paidPaise - bill.paidPaise,
+      );
+      await expectPortError(
+        ctx.adapter.postPayment({ ...payment('pay_contract_after_final'), target }),
+        'REJECTED',
+      );
     });
 
     it('records a partial payment against a bill', async () => {

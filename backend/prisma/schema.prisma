@@ -87,6 +87,8 @@ model Profile {
   appointmentHolds             AppointmentHold[]
   appointmentReminders         AppointmentReminder[]
   videoNoShowChecks            VideoNoShowCheck[]
+  depositNotices               DepositNotice[]
+  reportAnnouncements          ReportAnnouncement[]
   hospitalChanges              HospitalChange[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
@@ -276,9 +278,13 @@ model Medication {
   source                   MedicationSource
   /// The HIS prescription ID when added from a prescription.
   prescriptionId           String?          @map("prescription_id")
+  /// Which medicine of that prescription. A partial unique index keeps each on the list once.
+  prescriptionItemId       String?          @map("prescription_item_id")
   /// Units taken each time and units left, for the refill alert. Null when not tracked.
   unitsPerDose             Decimal?         @map("units_per_dose") @db.Decimal(8, 2)
   unitsRemaining           Decimal?         @map("units_remaining") @db.Decimal(8, 2)
+  /// When the patient entered the units left. Doses taken since then are subtracted.
+  unitsCountedAt           DateTime?        @map("units_counted_at") @db.Timestamptz(3)
   refillAlertedAt          DateTime?        @map("refill_alerted_at") @db.Timestamptz(3)
   /// Set when the patient saved the medicine despite an allergy warning.
   allergyWarningAcceptedAt DateTime?        @map("allergy_warning_accepted_at") @db.Timestamptz(3)
@@ -307,6 +313,7 @@ model DoseLog {
   medicationId String     @map("medication_id") @db.Uuid
   scheduledAt  DateTime   @map("scheduled_at") @db.Timestamptz(3)
   status       DoseStatus
+  /// When the patient answered the reminder, which may be long before the phone was online.
   recordedAt   DateTime   @default(now()) @map("recorded_at") @db.Timestamptz(3)
   medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
 
@@ -431,6 +438,18 @@ model SyncPosition {
   @@map("sync_positions")
 }
 
+/// A report that patients have been told about, so that nobody is told twice.
+model ReportAnnouncement {
+  /// The HIS report.
+  reportId    String   @id @map("report_id")
+  profileId   String   @map("profile_id") @db.Uuid
+  announcedAt DateTime @default(now()) @map("announced_at") @db.Timestamptz(3)
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("report_announcements")
+}
+
 // ---------------------------------------------------------------- Payment ledger
 
 enum PaymentPurpose {
@@ -451,35 +470,53 @@ enum PaymentStatus {
   @@map("payment_status")
 }
 
+/// What became of the money of a paid attempt.
+enum PaymentOutcome {
+  /// Recorded against the bill or deposit in the HIS.
+  RECORDED
+  BOOKED
+  /// It could not be used, for example because the slot was lost or the bill was already paid.
+  REFUNDED
+
+  @@map("payment_outcome")
+}
+
 /// One row per payment attempt (design decision 15). Amounts are in paise. Kept for the legal
 /// retention period, so an account with payments cannot be deleted, only erased.
 model PaymentAttempt {
-  id               String         @id @default(uuid(7)) @db.Uuid
-  accountId        String         @map("account_id") @db.Uuid
-  profileId        String?        @map("profile_id") @db.Uuid
-  branchId         String         @map("branch_id")
+  id               String          @id @default(uuid(7)) @db.Uuid
+  accountId        String          @map("account_id") @db.Uuid
+  profileId        String?         @map("profile_id") @db.Uuid
+  branchId         String          @map("branch_id")
   purpose          PaymentPurpose
   /// The HIS ID of the bill, deposit or pharmacy order being paid, or the ID of the AppointmentHold.
-  targetId         String         @map("target_id")
+  targetId         String          @map("target_id")
   /// The HIS appointment this paid for. Set when the booking is confirmed: a cancellation finds
   /// the payment to refund by it.
-  appointmentId    String?        @map("appointment_id")
-  amountPaise      Int            @map("amount_paise")
-  currency         String         @default("INR") @db.Char(3)
-  status           PaymentStatus  @default(PENDING)
-  idempotencyKey   String         @unique @map("idempotency_key")
-  gatewayOrderId   String?        @unique @map("gateway_order_id")
-  gatewayPaymentId String?        @unique @map("gateway_payment_id")
+  appointmentId    String?         @map("appointment_id")
+  amountPaise      Int             @map("amount_paise")
+  currency         String          @default("INR") @db.Char(3)
+  status           PaymentStatus   @default(PENDING)
+  idempotencyKey   String          @unique @map("idempotency_key")
+  gatewayOrderId   String?         @unique @map("gateway_order_id")
+  gatewayPaymentId String?         @unique @map("gateway_payment_id")
   /// For example upi or card. Card details are never stored.
   method           String?
-  failureReason    String?        @map("failure_reason")
+  /// DECLINED, CANCELLED or EXPIRED.
+  failureReason    String?         @map("failure_reason")
+  /// Null on a paid attempt means that something is still to be done: jobs try until it is set.
+  outcome          PaymentOutcome?
+  /// The bill has taxable items, so the patient gets a GST tax invoice instead of a receipt.
+  hasTaxInvoice    Boolean         @default(false) @map("has_tax_invoice")
   /// Set once the payment has been recorded in the HIS.
-  hisReceiptId     String?        @map("his_receipt_id")
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  paidAt           DateTime?      @map("paid_at") @db.Timestamptz(3)
-  account          Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  profile          Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  hisReceiptId     String?         @map("his_receipt_id")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paidAt           DateTime?       @map("paid_at") @db.Timestamptz(3)
+  /// When a pending attempt that nobody has begun to pay is given up.
+  expiresAt        DateTime?       @map("expires_at") @db.Timestamptz(3)
+  account          Account         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  profile          Profile?        @relation(fields: [profileId], references: [id], onDelete: SetNull)
   refunds          Refund[]
 
   @@index([accountId, createdAt])
@@ -487,7 +524,19 @@ model PaymentAttempt {
   @@index([purpose, targetId])
   @@index([appointmentId])
   @@index([status, createdAt])
+  @@index([status, outcome])
   @@map("payment_attempts")
+}
+
+/// An advance deposit that the linked accounts have been told about. The request is in the HIS.
+model DepositNotice {
+  depositId String   @id @map("deposit_id")
+  profileId String   @map("profile_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("deposit_notices")
 }
 
 enum RefundStatus {

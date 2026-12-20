@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import { OpenScheduleService } from '../app-config/open-schedule.service.js';
 import { slotWindow } from '../doctors/slot-window.js';
-import { SchedulingPort, type Doctor, type Slot } from '../integrations/ports/scheduling.port.js';
+import type { Doctor, Slot } from '../integrations/ports/scheduling.port.js';
 import { ChangeService } from './change.service.js';
 
 const MAX_SLOTS = 5;
@@ -15,7 +16,7 @@ export interface Alternatives {
 @Injectable()
 export class AlternativeService {
   constructor(
-    private readonly scheduling: SchedulingPort,
+    private readonly schedule: OpenScheduleService,
     private readonly changes: ChangeService,
   ) {}
 
@@ -27,8 +28,8 @@ export class AlternativeService {
     );
     const window = slotWindow();
     const [slots, doctors] = await Promise.all([
-      this.scheduling.listSlots({ doctorId, mode, ...window }),
-      this.scheduling.listDoctors(),
+      this.schedule.listSlots({ doctorId, mode, ...window }),
+      this.schedule.listDoctors(),
     ]);
     const specialty = doctors.find((doctor) => doctor.doctorId === doctorId)?.specialty;
     const others = doctors
@@ -41,7 +42,7 @@ export class AlternativeService {
       }))
       .filter(({ places }) => places.length > 0);
     const next =
-      others.length > 0 ? await this.scheduling.listNextSlots({ doctors: others, ...window }) : [];
+      others.length > 0 ? await this.schedule.listNextSlots({ doctors: others, ...window }) : [];
 
     const isElsewhere = (slot: Slot) => Number(slot.branchId !== branchId);
     const nearestFirst = (a: Slot, b: Slot) =>
