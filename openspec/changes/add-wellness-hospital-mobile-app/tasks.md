@@ -86,7 +86,7 @@
 
 ## 12. Insurance details (spec: insurance-details)
 
-- [ ] 12.1 Backend: add policies with encrypted policy numbers and card image upload, verification status from `InsurancePort`, expiry handling, the coverage summary, claims and pre-authorization listing, query notifications and document upload; verify with integration tests, including the insurer-not-empanelled case
+- [x] 12.1 Backend: add policies with encrypted policy numbers and card image upload, verification status from `InsurancePort`, expiry handling, the coverage summary, claims and pre-authorization listing, query notifications and document upload; verify with integration tests, including the insurer-not-empanelled case
 - [ ] 12.2 Mobile: policy add and list screens, the coverage view, the claims timeline and document upload, and the insurance split shown on bills; verify with screen tests
 - [ ] 12.3 Backend and mobile: the cashless or reimbursement label on claims, and the single-PDF reimbursement claim pack (final bill, receipts, discharge summary, reports, prescriptions) with an audit entry on download; verify with an integration test of the pack contents and a screen test
 

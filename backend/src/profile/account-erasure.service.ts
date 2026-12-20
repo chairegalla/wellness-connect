@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { PrismaService } from '../database/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { FileStorage } from '../integrations/ports/file-storage.port.js';
 
 /** Erases the app data of an account, 30 days after its deletion was requested. Safe to repeat. */
 @Injectable()
@@ -8,6 +10,7 @@ export class AccountErasureService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly storage: FileStorage,
   ) {}
 
   /**
@@ -30,19 +33,24 @@ export class AccountErasureService {
       // Nobody can be linked to these profiles until this is done, so the check below stays true.
       await tx.$queryRaw`
         SELECT "id" FROM "profiles" WHERE "id" = ANY(${profileIds}::uuid[]) ORDER BY "id" FOR UPDATE`;
-      // Deletes their medicines, dose logs, consents and notifications too. A profile stays while
-      // another account uses it, or waits for its own 30 days to pass.
-      const profiles = await tx.profile.deleteMany({
-        where: {
-          id: { in: profileIds },
-          links: {
-            none: {
-              accountId: { not: accountId },
-              OR: [{ endedAt: null }, { account: { status: 'DISABLED' } }],
-            },
+      // A profile stays while another account uses it, or waits for its own 30 days to pass.
+      const unused: Prisma.ProfileWhereInput = {
+        id: { in: profileIds },
+        links: {
+          none: {
+            accountId: { not: accountId },
+            OR: [{ endedAt: null }, { account: { status: 'DISABLED' } }],
           },
         },
-      });
+      };
+      // The files go first: if that fails, the rows are still there for the next try to find them.
+      const policies = await tx.insurancePolicy.findMany({ where: { profile: unused } });
+      for (const { cardFrontKey, cardBackKey } of policies) {
+        await this.storage.delete(cardFrontKey);
+        await this.storage.delete(cardBackKey);
+      }
+      // Deletes their medicines, dose logs, insurance policies, consents and notifications too.
+      const profiles = await tx.profile.deleteMany({ where: unused });
 
       const ofAccount = { where: { accountId } };
       await tx.profileLink.deleteMany(ofAccount);
