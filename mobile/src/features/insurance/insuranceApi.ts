@@ -9,14 +9,13 @@ import {
 } from '@wellness/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { profileKey, useActiveProfileQuery } from '@/features/profile/profileQuery';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, UPLOAD_TIMEOUT_MS } from '@/lib/api';
 import { appendFile, removePicked, type PickedFile } from '@/lib/pickFile';
 import { useSessionStore } from '@/store/session';
 
 const PATH = '/v1/insurance';
 const POLICIES = `${PATH}/policies`;
-/** A photo takes a while on a slow connection. */
-const UPLOAD_TIMEOUT_MS = 90_000;
+
 const claimPath = (id: string) => `${PATH}/claims/${encodeURIComponent(id)}`;
 
 export const useInsurers = () =>

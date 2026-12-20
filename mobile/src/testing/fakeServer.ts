@@ -15,6 +15,7 @@ const DEFAULTS: Record<string, Reply> = {
   'GET /v1/appointments': { body: { upcoming: [], past: [] } },
   'GET /v1/bills': { body: { outstanding: [], paid: [] } },
   'GET /v1/deposits': { body: { deposits: [] } },
+  'GET /v1/pharmacy/orders': { body: { open: [], past: [] } },
   'GET /v1/reports': { body: [] },
   'GET /v1/medications': { body: [] },
   'GET /v1/medications/doses': { body: [] },

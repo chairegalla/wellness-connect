@@ -269,8 +269,7 @@ describe('a prescription', () => {
   it('shows the medicines and offers to order them', async () => {
     await open(PATH, { [GET]: { body: prescription } });
     await see('1 tablet · At night · 30 days');
-    await press('Order from pharmacy');
-    expect(screen).toHavePathname('/pharmacy');
+    expect(await screen.findByRole('button', { name: 'Order from pharmacy' })).toBeOnTheScreen();
   });
 
   it('adds them to the medicines', async () => {

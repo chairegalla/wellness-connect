@@ -1,0 +1,75 @@
+# Orders the medicines of a hospital prescription again, pays the order and cancels it.
+# Run it with `node maestro/run.mjs pharmacy`.
+appId: host.exp.exponent
+---
+- runFlow:
+    file: sign-in-known.yaml
+- extendedWaitUntil:
+    visible: 'Next appointment|Today.*|Amount due'
+    timeout: 15000
+- tapOn: 'Pharmacy.*'
+- extendedWaitUntil:
+    visible: 'Search by medicine name'
+    timeout: 15000
+- tapOn: 'Search by medicine name'
+- inputText: 'paracetamol'
+- extendedWaitUntil:
+    visible: 'Add Paracetamol 650 mg Tablet to the cart'
+    timeout: 15000
+- takeScreenshot: pharmacy-search
+- tapOn: 'Add Paracetamol 650 mg Tablet to the cart'
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'Open cart .1 pack.'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Order from a prescription'
+- tapOn: 'Order from a prescription'
+- tapOn: 'Prescriptions'
+- scrollUntilVisible:
+    element: '.*Metformin.*'
+- tapOn: '.*Metformin.*'
+- scrollUntilVisible:
+    element: 'Order from pharmacy'
+- tapOn: 'Order from pharmacy'
+- extendedWaitUntil:
+    visible: 'Metformin.*'
+    timeout: 15000
+- takeScreenshot: cart-top
+- scrollUntilVisible:
+    element: 'Pickup'
+- tapOn: 'Pickup'
+- scrollUntilVisible:
+    element: 'To pay'
+- takeScreenshot: cart-total
+- tapOn:
+    text: 'Place order'
+    enabled: true
+- extendedWaitUntil:
+    visible: 'Not paid yet'
+    timeout: 15000
+- takeScreenshot: order-unpaid
+- scrollUntilVisible:
+    element: 'Pay ₹.*'
+- tapOn: 'Pay ₹.*'
+- scrollUntilVisible:
+    element: 'Pay .test.'
+- tapOn: 'Pay .test.'
+- extendedWaitUntil:
+    visible: 'View the order'
+    timeout: 30000
+- tapOn: 'View the order'
+- extendedWaitUntil:
+    visible: 'Order placed'
+    timeout: 15000
+- takeScreenshot: order-placed
+- scrollUntilVisible:
+    element: 'Cancel order'
+- tapOn: 'Cancel order'
+- scrollUntilVisible:
+    element: 'Yes, cancel the order'
+- tapOn: 'Yes, cancel the order'
+- extendedWaitUntil:
+    visible: 'You cancelled this order.*'
+    timeout: 15000
+- takeScreenshot: order-cancelled
