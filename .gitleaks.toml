@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The example in backend/.env.example, for local use only. It says local_only_policy_number_key_000."
+regexTarget = "match"
+regexes = ['''bG9jYWxfb25seV9wb2xpY3lfbnVtYmVyX2tleV8wMDA=''']

@@ -36,3 +36,5 @@ If the app cannot reach the API on the emulator, run `adb reverse tcp:3000 tcp:3
 | `mobile/`             | React Native app (Expo SDK 58, Expo Router) |
 | `backend/`            | API service (NestJS 12, ESM, Vitest)        |
 | `packages/contracts/` | Shared request and response schemas         |
+
+**Security checks** run on every pull request and every Monday (`.github/workflows/security.yml`): CodeQL, `npm audit` (fails from severity "high"), gitleaks over all commits, and `npm run check:packages`, which fails for advertising and tracking packages. If a secret is found, replace the secret itself first: taking it out of the code is not enough, because it stays in the history.

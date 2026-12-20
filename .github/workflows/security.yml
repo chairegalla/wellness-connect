@@ -1,0 +1,75 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Weaknesses are also found in code and packages that have not changed.
+  schedule:
+    - cron: '30 2 * * 1'
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+
+      - name: Look for advertising and tracking packages
+        run: npm run check:packages
+
+      - name: Look for packages with a known serious weakness
+        if: success() || failure()
+        run: npm audit --audit-level=high
+
+  secrets:
+    name: Secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      # With every commit: a secret that was removed again can still be read in the history.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${file}"
+          echo "${GITLEAKS_SHA256}  ${file}" | sha256sum --check
+          tar -xzf "$file" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Look for secrets in all commits
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts=HEAD .'
+
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, actions
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@v4
