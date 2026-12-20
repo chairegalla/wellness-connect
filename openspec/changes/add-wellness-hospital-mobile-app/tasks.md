@@ -127,7 +127,7 @@
 
 ## 16. Hardening and release readiness
 
-- [ ] 16.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and complete the OWASP MASVS level 2 checklist; verify with a security checklist in `docs/security.md` with every item checked
+- [ ] 16.1 Add certificate pinning, check that no PHI is in persisted storage or push payloads, and complete the OWASP MASVS level 2 checklist; verify with a security checklist in `docs/security.md` with every item checked (done: the check of storage and push payloads, and the checklist; still open: certificate pinning, which needs the API domains of 14.4, and the items marked open in the checklist)
 - [ ] 16.2 Run the full Maestro suite end to end against the dev backend with mock adapters across all capabilities; verify that the suite passes on Android and iOS
 - [ ] 16.3 Have an independent CERT-In empanelled auditor run a penetration test of the app, API and cloud setup in staging; verify that all critical and high findings are fixed and retested before launch
 - [ ] 16.4 Prepare EAS Build and Submit configs, the privacy policy, health-data declarations for the App Store and Play Store, and a legal and compliance review that covers the DPDP Act and the Telemedicine Practice Guidelines; verify that internal distribution builds install on test devices
