@@ -8,6 +8,7 @@ import {
   type PaymentPosting,
   type Receipt,
 } from '../ports/billing.port.js';
+import { buildMockPdf } from './mock-pdf.js';
 import {
   buildBill,
   buildBills,
@@ -27,6 +28,16 @@ export class MockBillingAdapter implements BillingPort {
     const now = new Date();
     this.bills = mapById(buildBills(now), 'billId');
     this.deposits = mapById(buildDeposits(now), 'depositId');
+    // What was paid at the counter.
+    for (const { billId, paidPaise, issuedAt } of this.bills.values()) {
+      if (!paidPaise) continue;
+      this.receipts.set(`counter-${billId}`, {
+        receiptId: `RCPT-${billId}`,
+        target: { type: 'bill', billId },
+        amountPaise: paidPaise,
+        paidAt: issuedAt,
+      });
+    }
   }
 
   async listBills(patientId: string): Promise<Bill[]> {
@@ -116,13 +127,23 @@ export class MockBillingAdapter implements BillingPort {
     return bill;
   }
 
+  async listReceipts(patientId: string): Promise<Receipt[]> {
+    return [...this.receipts.values()].filter(({ target }) => {
+      const paidFor =
+        target.type === 'bill'
+          ? this.bills.get(target.billId)
+          : this.deposits.get(target.depositId);
+      return paidFor?.patientId === patientId;
+    });
+  }
+
   async getReceiptPdf(receiptId: string): Promise<DocumentFile> {
     const found = [...this.receipts.values()].some((receipt) => receipt.receiptId === receiptId);
     if (!found) throw new PortError('NOT_FOUND', `Receipt ${receiptId} not found`);
     return {
       fileName: `receipt-${receiptId}.pdf`,
       contentType: 'application/pdf',
-      data: new TextEncoder().encode(`%PDF-1.4\n% Mock receipt ${receiptId}\n`),
+      data: buildMockPdf([`Mock receipt ${receiptId}`]),
     };
   }
 }

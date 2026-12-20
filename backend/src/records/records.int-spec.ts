@@ -13,9 +13,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { indianDate } from '../config/india-time.js';
 import type { PrismaService } from '../database/prisma.service.js';
 import type { MockPushAdapter } from '../integrations/mock/mock-push.adapter.js';
+import { BillingPort, type Bill } from '../integrations/ports/billing.port.js';
 import { PortError } from '../integrations/ports/common.js';
 import { PushSender } from '../integrations/ports/push.port.js';
 import { RecordsPort, type LabReport } from '../integrations/ports/records.port.js';
+import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { pdfText } from '../testing/pdf-text.js';
 import { TestApi } from '../testing/test-api.js';
 import { RecordsModule } from './records.module.js';
 import { ReportAnnouncementService } from './report-announcement.service.js';
@@ -25,7 +28,7 @@ import { REPORT_QUEUE } from './report.processor.js';
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
 const KAMALA = { mobile: '+919000000005', dateOfBirth: '1952-08-09' };
 const MINUTE = 60_000;
-const KINDS = ['report', 'prescription', 'visit', 'discharge_summary'];
+const KINDS = ['report', 'prescription', 'visit', 'discharge_summary', 'claim_pack'];
 /** The result of every report that the tests add. It may never show up where it does not belong. */
 const SECRET = 'Malignant-7731';
 
@@ -324,6 +327,7 @@ describe('medical records', () => {
     ['prescriptions/RX-5001/pdf', 'prescriptions/NONE/pdf'],
     ['visits/ADM-7000', 'visits/NONE'],
     ['visits/ADM-7000/discharge-summary', 'visits/NONE/discharge-summary'],
+    ['visits/V-9001/claim-documents', 'visits/NONE/claim-documents'],
   ])("%s of someone else looks like one that doesn't exist", async (theirs, unknown) => {
     const first = await get(kamala, theirs).expect(404);
     const second = await get(kamala, unknown).expect(404);
@@ -495,6 +499,150 @@ describe('medical records', () => {
       await queue.add('sync', {});
 
       await vi.waitFor(async () => expect(await inbox()).toHaveLength(1), 10_000);
+    });
+  });
+
+  describe('the documents for an insurance claim', () => {
+    const PACK = 'visits/V-9001/claim-documents';
+    const bills = () => (api.app.get(BillingPort) as unknown as { bills: Map<string, Bill> }).bills;
+    let before: Map<string, Bill>;
+
+    beforeEach(() => {
+      before = new Map(bills());
+    });
+    afterEach(() => {
+      bills().clear();
+      for (const [id, bill] of before) bills().set(id, bill);
+    });
+
+    const changeBill = (billId: string, changes: Partial<Bill>) =>
+      bills().set(billId, { ...bills().get(billId)!, ...changes });
+    const offered = async (visitId: string) =>
+      visitSchema.parse((await get(lakshmi, `visits/${visitId}`).expect(200)).body)
+        .hasClaimDocuments;
+    const contents = async (path: string) => {
+      const { body, headers } = await pdf(lakshmi, path).expect(200);
+      expect(headers['content-type']).toBe('application/pdf');
+      return (await pdfText(body as Buffer)).split('\n');
+    };
+
+    it('has the bills, receipts, reports and prescriptions of the visit, and is audited', async () => {
+      const { startedAt } = (await records.getVisit('V-9001'))!;
+      putReport({ title: 'HIV test', category: 'hiv', collectedAt: startedAt });
+      putReport({ reportId: 'RPT-T2', title: 'Other day' });
+      putReport({
+        reportId: 'RPT-T3',
+        title: 'Other branch',
+        collectedAt: startedAt,
+        branchId: 'BR-BEG',
+      });
+      putReport({
+        reportId: 'RPT-T4',
+        title: 'Unfinished',
+        collectedAt: startedAt,
+        status: 'partial',
+      });
+      await expect(offered('V-9001')).resolves.toBe(true);
+
+      const text = await contents(PACK);
+
+      for (const title of ['Bill BILL-8001', 'Bill BILL-8004', 'Receipt RCPT-BILL-8001']) {
+        expect(text).toContain(title);
+      }
+      expect(text.filter((line) => line.startsWith('Report: ')).length).toBeGreaterThan(0);
+      expect(text.some((line) => line.startsWith('Prescription of '))).toBe(true);
+      // The lines of the bill itself, so it is really inside.
+      expect(text.join(' ')).toContain('Consultation');
+      for (const other of ['HIV', 'Other day', 'Other branch', 'Unfinished', 'BILL-8002']) {
+        expect(text.join(' ')).not.toContain(other);
+      }
+      await expect(auditOf('claim_pack.downloaded')).resolves.toMatchObject([
+        { entityId: 'V-9001', entityType: 'claim_pack' },
+      ]);
+    });
+
+    it('has the final bill and the discharge summary of a hospital stay', async () => {
+      await expect(offered('ADM-7000')).resolves.toBe(false);
+      bills().set('BILL-STAY', {
+        ...bills().get('BILL-8001')!,
+        billId: 'BILL-STAY',
+        kind: 'inpatient',
+        admissionId: 'ADM-7000',
+        // The final bill can come days later.
+        issuedAt: new Date().toISOString(),
+      });
+
+      const text = await contents('visits/ADM-7000/claim-documents');
+
+      expect(text).toContain('Bill BILL-STAY');
+      expect(text).toContain('Discharge summary');
+      expect(text).not.toContain('not ready');
+    });
+
+    it('has the receipt for a consultation fee that was paid in the app', async () => {
+      const { startedAt, doctorId, branchId, patientId } = (await records.getVisit('V-9002'))!;
+      const appointment: HisAppointment = {
+        appointmentId: 'AP-FEE',
+        patientId,
+        doctorId,
+        branchId,
+        mode: 'in-person',
+        startsAt: startedAt,
+        endsAt: startedAt,
+        status: 'completed',
+      };
+      vi.spyOn(api.app.get(SchedulingPort), 'listAppointments').mockResolvedValue([appointment]);
+      await expect(offered('V-9002')).resolves.toBe(false);
+      const payment = await prisma.paymentAttempt.create({
+        data: {
+          accountId: lakshmi.accountId,
+          profileId: lakshmi.profileId,
+          branchId,
+          purpose: 'APPOINTMENT',
+          targetId: 'hold-1',
+          appointmentId: 'AP-FEE',
+          amountPaise: 80_000,
+          status: 'PAID',
+          outcome: 'BOOKED',
+          idempotencyKey: 'claim-pack-fee',
+          gatewayPaymentId: 'pay_claim_pack',
+          paidAt: new Date(startedAt),
+        },
+      });
+
+      const text = await contents('visits/V-9002/claim-documents');
+
+      expect(text).toContain(`Receipt ${payment.id}`);
+      expect(text).toContain('Consultation fee, booking AP-FEE');
+    });
+
+    it.each([
+      ['something is still to pay', { balancePaise: 100 }],
+      ['an insurer covered a part', { insuranceCoveredPaise: 100 }],
+    ])('is not there when %s', async (_why, changes) => {
+      changeBill('BILL-8001', changes);
+
+      await expect(offered('V-9001')).resolves.toBe(false);
+      const { body } = await get(lakshmi, PACK).expect(409);
+      expect(body.code).toBe('CLAIM_PACK_NOT_AVAILABLE');
+      await expect(auditOf('claim_pack.downloaded')).resolves.toHaveLength(0);
+    });
+
+    it('fails as a whole when a document cannot be read', async () => {
+      vi.spyOn(records, 'getPrescriptionPdf').mockResolvedValue({
+        fileName: 'x.pdf',
+        contentType: 'application/pdf',
+        data: new TextEncoder().encode('%PDF-1.7 broken'),
+      });
+      const { body } = await get(lakshmi, PACK).expect(409);
+      expect(body.code).toBe('DOCUMENT_NOT_READY');
+      await expect(auditOf('claim_pack.downloaded')).resolves.toHaveLength(0);
+    });
+
+    it('does not keep anyone from reading a visit while billing is down', async () => {
+      const down = new PortError('UNAVAILABLE', 'down');
+      vi.spyOn(api.app.get(BillingPort), 'listBills').mockRejectedValue(down);
+      await expect(offered('V-9001')).resolves.toBe(false);
     });
   });
 

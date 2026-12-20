@@ -39,7 +39,14 @@ export interface RecordOrigin {
 }
 
 type RecordKind =
-  'report' | 'prescription' | 'visit' | 'discharge_summary' | 'policy' | 'claim' | 'pharmacy_order';
+  | 'report'
+  | 'prescription'
+  | 'visit'
+  | 'discharge_summary'
+  | 'claim_pack'
+  | 'policy'
+  | 'claim'
+  | 'pharmacy_order';
 type RecordAction = `${RecordKind}.${'listed' | 'viewed' | 'downloaded'}`;
 
 /** What reports, prescriptions, visits, insurance claims and orders have in common. */

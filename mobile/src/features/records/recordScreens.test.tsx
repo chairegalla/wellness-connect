@@ -78,6 +78,7 @@ const visit = {
   hasDischargeSummary: true,
   ...origin,
   summary: 'Rest for a week.',
+  hasClaimDocuments: false,
 };
 
 let server: ReturnType<typeof startFakeServer>;
@@ -314,6 +315,19 @@ it('shows a hospital stay with its discharge summary', async () => {
   await see('Hospital stay');
   await see('11 Dec 2026');
   await see('Rest for a week.');
+  expect(screen.queryByText('Claim the money back')).toBeNull();
   await press('Open discharge summary');
   await waitFor(() => expect([...files.values()]).toEqual(['%PDF-2']));
+});
+
+it('offers the documents for an insurance claim, and says what is not in them', async () => {
+  await open('/visit?id=V-1', {
+    'GET /v1/visits/V-1': {
+      body: { ...visit, hasDischargeSummary: false, hasClaimDocuments: true },
+    },
+    'GET /v1/visits/V-1/claim-documents': { body: '%PDF-claim' },
+  });
+  await see(/^Sensitive reports, .* are not in it/);
+  await press('Download claim documents');
+  await waitFor(() => expect([...files.values()]).toEqual(['%PDF-claim']));
 });

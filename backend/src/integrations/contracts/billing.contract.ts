@@ -146,6 +146,7 @@ export function describeBillingContract(label: string, setup: Setup<BillingContr
       const receipt = await ctx.adapter.postPayment(payment('pay_contract_receipt'));
       const pdf = await ctx.adapter.getReceiptPdf(receipt.receiptId);
 
+      await expect(ctx.adapter.listReceipts(ctx.patientId)).resolves.toContainEqual(receipt);
       expect(pdf.contentType).toBe('application/pdf');
       await expectPortError(ctx.adapter.getReceiptPdf('RCPT-DOES-NOT-EXIST'), 'NOT_FOUND');
     });

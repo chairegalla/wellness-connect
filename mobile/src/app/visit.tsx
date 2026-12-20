@@ -8,7 +8,7 @@ import { DetailRow, Heading } from '@/components/ui/DetailRow';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { visitName } from '@/features/records/describe';
-import { dischargeFile, useVisit } from '@/features/records/recordsApi';
+import { claimFile, dischargeFile, useVisit } from '@/features/records/recordsApi';
 import { formatDateTime, formatDayOf } from '@/lib/dates';
 import { useSecureScreen } from '@/lib/useSecureScreen';
 import { useSessionStore } from '@/store/session';
@@ -60,6 +60,17 @@ function Details({ visit }: { visit: Visit }) {
           openLabel={t('records.openDischarge')}
           document={{ path: dischargeFile(visitId), profileId, fileName: 'discharge-summary.pdf' }}
         />
+      ) : null}
+      {visit.hasClaimDocuments ? (
+        <>
+          <Heading>{t('records.claimTitle')}</Heading>
+          <Body>{t('records.claimIntro')}</Body>
+          <Body muted>{t('records.claimLeftOut')}</Body>
+          <DocumentButtons
+            openLabel={t('records.openClaim')}
+            document={{ path: claimFile(visitId), profileId, fileName: 'claim-documents.pdf' }}
+          />
+        </>
       ) : null}
     </>
   );

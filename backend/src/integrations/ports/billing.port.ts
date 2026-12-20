@@ -83,5 +83,11 @@ export abstract class BillingPort {
    */
   abstract postPayment(posting: PaymentPosting): Promise<Receipt>;
 
+  /**
+   * The receipts of a patient for bills and deposits, in any order. Also for what was paid at the
+   * branch, and not for payments that were given back.
+   */
+  abstract listReceipts(patientId: string): Promise<Receipt[]>;
+
   abstract getReceiptPdf(receiptId: string): Promise<DocumentFile>;
 }
