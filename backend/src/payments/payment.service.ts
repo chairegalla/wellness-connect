@@ -26,10 +26,12 @@ export type PaymentDetails = ReturnType<typeof describePayment>;
 export interface PaymentRequest {
   purpose: PayablePurpose;
   targetId: string;
+  /** How much of a bill or deposit to pay. Not asked for an appointment, which has one price. */
+  amountPaise?: number;
 }
 
 /** Waiting for the gateway, or paid but not yet on the bill or booked. */
-export const IN_PROGRESS = {
+const IN_PROGRESS = {
   OR: [{ status: 'PENDING' }, { status: 'PAID', outcome: null }],
 } satisfies Prisma.PaymentAttemptWhereInput;
 
@@ -49,7 +51,7 @@ export class PaymentService {
   ) {}
 
   /**
-   * Opens a payment for what is due. There is only ever one in progress for the same thing. The
+   * Opens a payment for what is due, or for part of it. There is only ever one in progress for the same thing. The
    * same request sent again, for example after a lost connection, gets the same payment.
    */
   async start(payer: Payer, request: PaymentRequest, isRetry = false): Promise<PaymentDetails> {
@@ -57,7 +59,7 @@ export class PaymentService {
     const startedAt = new Date();
     const payable = await this.payables.find(payer, purpose, targetId);
     const unpaid = await this.unpaidAttempt(payer, request);
-    const amountPaise = this.requireAmount(payable);
+    const amountPaise = this.requireAmount(payable, request.amountPaise);
 
     const timeout = startedAt.getTime() + this.timeoutMs;
     const expiresAt = new Date(Math.min(timeout, payable.closesAt?.getTime() ?? Infinity));
@@ -71,7 +73,8 @@ export class PaymentService {
       await this.settlement.fail(unpaid.id, 'CANCELLED');
     }
 
-    const attempt = { purpose, targetId, branchId: payable.branchId, amountPaise, expiresAt };
+    const { branchId, hasTaxInvoice } = payable;
+    const attempt = { purpose, targetId, branchId, amountPaise, hasTaxInvoice, expiresAt };
     let created: PaymentAttempt;
     try {
       created = await this.create(payer, attempt, startedAt);
@@ -112,6 +115,14 @@ export class PaymentService {
   list(payer: Payer, target: Prisma.PaymentAttemptWhereInput = {}): Promise<PaymentDetails[]> {
     const { profileId } = payer;
     return this.describe(payer, { profileId, status: { not: 'FAILED' }, ...target });
+  }
+
+  /** The IDs of the payments in progress, by the ID of what they are for. */
+  async inProgress(purpose: PayablePurpose, targetIds: string[]): Promise<Map<string, string>> {
+    const payments = await this.prisma.paymentAttempt.findMany({
+      where: { purpose, targetId: { in: targetIds }, ...IN_PROGRESS },
+    });
+    return new Map(payments.map(({ targetId, id }) => [targetId, id]));
   }
 
   private async read(payer: Payer, id: string): Promise<PaymentDetails> {
@@ -163,7 +174,10 @@ export class PaymentService {
     throw inProgress(attempt.id);
   }
 
-  private requireAmount({ duePaise, closesAt }: Payable): number {
+  private requireAmount(
+    { duePaise, minimumPaise, closesAt }: Payable,
+    amountPaise = duePaise,
+  ): number {
     if (duePaise === 0) {
       throw apiError(HttpStatus.CONFLICT, 'NOTHING_DUE', 'There is nothing left to pay here.');
     }
@@ -174,14 +188,28 @@ export class PaymentService {
         'This time is no longer held for you. Please choose a time again.',
       );
     }
-    return duePaise;
+    if (amountPaise < minimumPaise) {
+      throw apiError(
+        HttpStatus.CONFLICT,
+        'AMOUNT_TOO_LOW',
+        'This is less than the smallest amount that can be paid.',
+        { minimumPaise, duePaise },
+      );
+    }
+    if (amountPaise > duePaise) {
+      throw apiError(HttpStatus.CONFLICT, 'AMOUNT_TOO_HIGH', 'This is more than what is due.', {
+        minimumPaise,
+        duePaise,
+      });
+    }
+    return amountPaise;
   }
 
   private create(
     payer: Payer,
     attempt: Pick<
       PaymentAttempt,
-      'purpose' | 'targetId' | 'branchId' | 'amountPaise' | 'expiresAt'
+      'purpose' | 'targetId' | 'branchId' | 'amountPaise' | 'hasTaxInvoice' | 'expiresAt'
     >,
     startedAt: Date,
   ): Promise<PaymentAttempt> {

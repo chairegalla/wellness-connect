@@ -5,6 +5,8 @@ const branch = branchSchema
   .pick({ branchId: true, name: true, city: true, address: true, phone: true })
   .nullable();
 const time = z.iso.datetime({ offset: true });
+/** The least that can be paid at a time: the configured minimum, or all that is due if less. */
+const minimumPaise = z.number();
 
 /**
  * One try to pay for something. After the checkout has closed, read it again with
@@ -13,7 +15,7 @@ const time = z.iso.datetime({ offset: true });
 export const paymentSchema = z.object({
   paymentId: z.string(),
   purpose: z.enum(['BILL', 'DEPOSIT', 'APPOINTMENT', 'PHARMACY_ORDER']),
-  /** The bill, or for an appointment the `holdId` of the booking. */
+  /** The bill or deposit, or for an appointment the `holdId` of the booking. */
   targetId: z.string(),
   /** Null when the branch is no longer listed. */
   branch,
@@ -28,7 +30,7 @@ export const paymentSchema = z.object({
   /**
    * What became of the money. Null until it is paid.
    * - `pending`: it has arrived, but the hospital system has not confirmed its use yet. Ask again.
-   * - `recorded`: it is on the bill.
+   * - `recorded`: it is on the bill, or counts towards the deposit.
    * - `booked`: the appointment in `appointmentId` is booked.
    * - `refunded`: it came too late or was not needed, for example because the time was no longer
    *   held or the bill was paid at the branch. All of it goes back to the patient: see `refund`.
@@ -40,8 +42,11 @@ export const paymentSchema = z.object({
   method: z.string().nullable(),
   startedAt: time,
   paidAt: time.nullable(),
-  /** The PDF at GET /v1/payments/:paymentId/receipt. Null when there is none, or none yet. */
-  document: z.enum(['receipt']).nullable(),
+  /**
+   * The PDF at GET /v1/payments/:paymentId/receipt: a GST tax invoice, with this payment on it, for
+   * a bill with taxable items, and a receipt for anything else. Null when there is none, or none yet.
+   */
+  document: z.enum(['receipt', 'tax-invoice']).nullable(),
   /** Also there for an appointment that was cancelled later on. */
   refund: z
     .object({
@@ -75,19 +80,30 @@ export const billSchema = z.object({
   kind: z.enum(['outpatient', 'inpatient', 'lab', 'pharmacy']),
   /** Null when the branch is no longer listed. */
   branch,
+  /** On the final bill of an inpatient stay. */
+  admissionId: z.string().nullable(),
   issuedAt: time,
   status: z.enum(['open', 'part-paid', 'paid']),
   /** Amounts without GST, and the GST on each. */
   lines: z.array(
-    z.object({ description: z.string(), amountPaise: z.number(), gstPaise: z.number() }),
+    z.object({
+      description: z.string(),
+      amountPaise: z.number(),
+      /** 0 for what is exempt from GST. */
+      gstPercent: z.number(),
+      gstPaise: z.number(),
+    }),
   ),
   /** All lines with their GST. */
   totalPaise: z.number(),
   insuranceCoveredPaise: z.number(),
-  /** Paid so far, in the app and at the branch. */
+  /** The advance deposits of the stay, which are deducted from this bill. */
+  deposits: z.array(z.object({ depositId: z.string(), amountPaise: z.number() })),
+  /** Paid so far, in the app and at the branch, without the deposits. */
   paidPaise: z.number(),
   /** What is left for the patient to pay. */
   duePaise: z.number(),
+  minimumPaise,
   /** A payment for this bill that is being processed. Until it ends, no other can be started. */
   paymentInProgressId: z.string().nullable(),
 });
@@ -104,19 +120,62 @@ export const billDetailsSchema = billSchema.extend({
   payments: z.array(paymentSchema),
 });
 
+/** An advance that the hospital asks for during an inpatient stay. */
+export const depositSchema = z.object({
+  depositId: z.string(),
+  admissionId: z.string(),
+  admittedAt: time,
+  /** Null when the branch is no longer listed. */
+  branch,
+  requestedAt: time,
+  dueAt: time.nullable(),
+  /**
+   * `closed`: the final bill of the stay has been issued. It deducts what was paid, and whatever
+   * is left to pay is on that bill.
+   */
+  status: z.enum(['open', 'paid', 'closed']),
+  requestedPaise: z.number(),
+  paidPaise: z.number(),
+  /** What is left to pay. 0 unless the status is `open`. */
+  duePaise: z.number(),
+  minimumPaise,
+  /** A payment for this deposit that is being processed. Until it ends, no other can be started. */
+  paymentInProgressId: z.string().nullable(),
+  /** Payments made in the app, newest first. */
+  payments: z.array(paymentSchema),
+});
+
+/**
+ * Response of GET /v1/deposits, newest first. The notification about a new one opens
+ * `/deposit?id=<depositId>`.
+ */
+export const depositListSchema = z.object({ deposits: z.array(depositSchema) });
+
 /**
  * Body of POST /v1/payments, which answers with the `Payment` to open the checkout for. Sent again
  * for something this account has begun to pay, it answers with the same payment.
  *
- * Errors: BILL_NOT_FOUND, HOLD_NOT_FOUND, NOTHING_DUE, HOLD_EXPIRED, PAYMENT_IN_PROGRESS and
- * PAYMENTS_UNAVAILABLE, when the gateway cannot be reached.
+ * Errors: BILL_NOT_FOUND, DEPOSIT_NOT_FOUND, HOLD_NOT_FOUND, NOTHING_DUE, AMOUNT_TOO_LOW,
+ * AMOUNT_TOO_HIGH, HOLD_EXPIRED, PAYMENT_IN_PROGRESS and PAYMENTS_UNAVAILABLE, when the gateway
+ * cannot be reached.
  */
-export interface NewPayment {
-  /** `APPOINTMENT` pays for a slot that is held: the answer `awaiting-payment` to a booking. */
-  purpose: 'BILL' | 'APPOINTMENT';
-  /** The `billId` or `holdId`. */
-  targetId: string;
-}
+export type NewPayment =
+  | {
+      purpose: 'BILL' | 'DEPOSIT';
+      /** The `billId` or `depositId`. */
+      targetId: string;
+      /** From `minimumPaise` to `duePaise`. */
+      amountPaise: number;
+    }
+  | {
+      /** Pays for a slot that is held, at its price: the answer `awaiting-payment` to a booking. */
+      purpose: 'APPOINTMENT';
+      /** The `holdId`. */
+      targetId: string;
+    };
+
+/** Comes with the errors AMOUNT_TOO_LOW and AMOUNT_TOO_HIGH: what can be paid right now. */
+export const amountRefusedSchema = z.object({ minimumPaise, duePaise: z.number() });
 
 /**
  * Comes with the error PAYMENT_IN_PROGRESS: show this payment instead. Null when it was only just
@@ -133,3 +192,5 @@ export type PaymentList = z.infer<typeof paymentListSchema>;
 export type Bill = z.infer<typeof billSchema>;
 export type BillList = z.infer<typeof billListSchema>;
 export type BillDetails = z.infer<typeof billDetailsSchema>;
+export type Deposit = z.infer<typeof depositSchema>;
+export type DepositList = z.infer<typeof depositListSchema>;

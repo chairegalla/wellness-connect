@@ -8,7 +8,7 @@ import { BillingPort } from '../integrations/ports/billing.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import type { Payer } from './payable.service.js';
 import { describeBranch, documentOf } from './payment-view.js';
-import { buildReceipt } from './receipt-pdf.js';
+import { buildReceipt, buildTaxInvoice } from './receipt-pdf.js';
 
 /** The PDF for a payment: from the hospital system where it has one, and otherwise made here. */
 @Injectable()
@@ -52,19 +52,22 @@ export class ReceiptService {
   }
 
   private async build(payment: PaymentAttempt, { fullName }: Profile): Promise<Uint8Array> {
-    if (payment.hisReceiptId) {
-      return (await this.billing.getReceiptPdf(payment.hisReceiptId)).data;
-    }
-    const branches = await this.scheduling.listBranches();
-    return buildReceipt({
-      receiptNumber: payment.id,
-      branch: describeBranch(payment.branchId, branches),
+    const content = {
+      branch: describeBranch(payment.branchId, await this.scheduling.listBranches()),
       patientName: fullName,
-      paidFor: `Consultation fee, booking ${payment.appointmentId}`,
       amountPaise: payment.amountPaise,
       method: payment.method,
       gatewayPaymentId: payment.gatewayPaymentId!,
       paidAt: payment.paidAt!,
-    });
+    };
+    if (payment.hasTaxInvoice) {
+      const bill = await this.billing.getBill(payment.targetId);
+      if (bill) return buildTaxInvoice({ ...content, bill });
+    }
+    if (payment.hisReceiptId) {
+      return (await this.billing.getReceiptPdf(payment.hisReceiptId)).data;
+    }
+    const paidFor = `Consultation fee, booking ${payment.appointmentId}`;
+    return buildReceipt({ ...content, receiptNumber: payment.id, paidFor });
   }
 }

@@ -71,12 +71,16 @@ describeRecordsContract('mock', () => ({
   patientId: PATIENT.lakshmi,
 }));
 
-describeBillingContract('mock', () => ({
-  adapter: new MockBillingAdapter(),
-  patientId: PATIENT.lakshmi,
-  openBillId: 'BILL-8002',
-  depositPatientId: PATIENT.kamala,
-}));
+describeBillingContract('mock', () => {
+  const adapter = new MockBillingAdapter();
+  return {
+    adapter,
+    patientId: PATIENT.lakshmi,
+    openBillId: 'BILL-8002',
+    depositPatientId: PATIENT.kamala,
+    issueFinalBill: async (admissionId) => adapter.issueFinalBill(admissionId).billId,
+  };
+});
 
 describePharmacyContract('mock', () => ({
   adapter: new MockPharmacyAdapter(),

@@ -57,6 +57,8 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 18. Does the HIS make a PDF receipt for such a payment?
 19. How should a consultation fee that was paid online be recorded? Today the backend only books the appointment, so the branch cannot see in the HIS that the fee is paid.
 20. Can we get a list of the payments on a bill, including those made at the counter? Until then the app shows their total, and lists only the payments made in the app.
+21. Can we ask for all open advance deposit requests in one call, or be told about new ones? Does the final bill list the deposits that it deducts, and what happens to a deposit that is larger than the final bill?
+22. For each line of a bill, can we get the GST rate, the GST amount and the HSN or SAC code? May the bill number serve as the number of the GST tax invoice (at most 16 characters, without gaps within a financial year), or does the HIS issue its own invoices? The hospital's accountant has to approve the invoice layout.
 
 ## Doctor search
 
@@ -97,7 +99,7 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 
 Bills stay in the HIS and are read each time. The payments made in the app are in our `payment_attempts` table, one row per try, and the refunds in `refunds`. The code is in `backend/src/payments/`.
 
-1. `POST /v1/payments` with `purpose` (`BILL` or `APPOINTMENT`) and `targetId` (the bill, or the hold of a booking) creates an order at the gateway. The amount always comes from the server. A database rule allows one attempt in progress for the same thing.
+1. `POST /v1/payments` with `purpose` (`BILL`, `DEPOSIT` or `APPOINTMENT`) and `targetId` (the bill, the deposit, or the hold of a booking) creates an order at the gateway. For a bill or deposit the app also sends `amountPaise`, which is checked against what the HIS says is due. The price of an appointment always comes from the server. A database rule allows one attempt in progress for the same thing.
 2. The app opens the gateway's checkout with that order.
 3. The gateway sends a webhook to `POST /v1/payments/webhook`. If its signature is right, a job asks the gateway which payments the order has. Nothing in the webhook itself is believed, so a repeated or unknown one is harmless. The same question is asked when the app reads the payment, and every minute for payments that no webhook has settled.
 4. Once the gateway says that the money was taken, the payment is `PAID`. A job then records it in the HIS, or books the held slot, and saves the `outcome`. While the HIS is down the job is repeated, and a sweep every minute starts it again if Redis has lost it.
@@ -108,11 +110,16 @@ An attempt that nobody begins to pay ends after `PAYMENT_TIMEOUT_MINUTES` (30), 
 
 A refund that the gateway refuses is logged as an error, and the patient is asked to contact the branch. **Billing staff have to handle it.**
 
-Receipts for bills come from the HIS. For a consultation fee the backend makes the PDF itself.
+**Part payments.** A bill or deposit can be paid in parts of at least `MIN_PART_PAYMENT_RUPEES` (100). When less than that is due, all of it has to be paid.
+
+**Advance deposits.** Every 5 minutes a job reads the open requests of all patients and tells the linked accounts about new ones, without saying that the patient is in hospital. Which ones they have heard of is in `deposit_notices`. The final bill deducts the deposits paid. From then on a deposit takes no more payments, and one that arrives later is refunded.
+
+**Receipts.** Those for bills and deposits come from the HIS. For a consultation fee the backend makes the PDF itself. For a bill with taxable items it makes a GST tax invoice instead, from the lines of the bill, with the bill number as the invoice number. Each payment for such a bill gives the same invoice with that payment on it. The tax is split into CGST and SGST, as every branch is in Telangana. The PDFs can only show Latin letters: others in a name become question marks.
 
 What a real adapter has to do:
 
 - **`BillingPort.postPayment`** must give the first receipt when the same payment is posted again. It may only answer `REJECTED`, `CONFLICT` or `NOT_FOUND` when the payment was certainly not recorded, because the patient then gets the money back. If there is any doubt, the answer is `UNAVAILABLE`.
+- **`BillingPort`** must refuse a payment for more than what is due, also for a deposit, and any payment for a deposit whose final bill has been issued. A `Bill` must add up: the total less the insurance, the deposits and the payments is the balance.
 - **`PaymentGateway`** must take the money at once when the bank allows it (automatic capture), and must give the same order or refund when asked again with the same key. Razorpay orders have no such key, so the adapter has to look for an order with the same `receipt` first.
 - **`listOrderPayments`** must report a payment that the patient walked away from as `failed` in the end. As long as it says `created` or `authorized`, the bill cannot be paid again.
 - The checkout in the app must not retry by itself after a failure. The app asks for a new payment instead.

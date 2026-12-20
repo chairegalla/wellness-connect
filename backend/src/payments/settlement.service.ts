@@ -267,5 +267,6 @@ export class SettlementService {
 }
 
 function targetOf({ purpose, targetId }: PaymentAttempt): PaymentTarget | null {
-  return purpose === 'BILL' ? { type: 'bill', billId: targetId } : null;
+  if (purpose === 'BILL') return { type: 'bill', billId: targetId };
+  return purpose === 'DEPOSIT' ? { type: 'deposit', depositId: targetId } : null;
 }

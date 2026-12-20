@@ -5,6 +5,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { BillService } from './bill.service.js';
 import { BillsController } from './bills.controller.js';
+import { DepositService } from './deposit.service.js';
+import { DepositsController } from './deposits.controller.js';
 import { PayableService } from './payable.service.js';
 import { PAYMENT_QUEUE, PaymentJobs } from './payment-jobs.js';
 import { PaymentNoticeService } from './payment-notice.service.js';
@@ -29,9 +31,10 @@ import { WebhookController } from './webhook.controller.js';
     NotificationsModule,
     BullModule.registerQueue({ name: PAYMENT_QUEUE }),
   ],
-  controllers: [BillsController, WebhookController, PaymentsController],
+  controllers: [BillsController, DepositsController, WebhookController, PaymentsController],
   providers: [
     BillService,
+    DepositService,
     PayableService,
     PaymentService,
     PaymentJobs,

@@ -474,15 +474,19 @@ export function buildVisits(now: Date): Visit[] {
   ];
 }
 
-function bill(
-  fields: Omit<Bill, 'totalPaise' | 'balancePaise' | 'gstin' | 'status'> & { lines: BillLine[] },
-): Bill {
+export function buildBill({
+  deposits = [],
+  ...fields
+}: Omit<Bill, 'totalPaise' | 'balancePaise' | 'gstin' | 'status' | 'deposits'> &
+  Partial<Pick<Bill, 'deposits'>>): Bill {
   const totalPaise = fields.lines.reduce((sum, line) => sum + line.amountPaise + line.gstPaise, 0);
-  const balancePaise = totalPaise - fields.insuranceCoveredPaise - fields.paidPaise;
+  const depositsPaise = deposits.reduce((sum, { amountPaise }) => sum + amountPaise, 0);
+  const balancePaise = totalPaise - fields.insuranceCoveredPaise - depositsPaise - fields.paidPaise;
   const status: Bill['status'] =
-    balancePaise === 0 ? 'paid' : fields.paidPaise > 0 ? 'part-paid' : 'open';
+    balancePaise <= 0 ? 'paid' : fields.paidPaise > 0 ? 'part-paid' : 'open';
   return {
     ...fields,
+    deposits,
     gstin: HOSPITAL_GSTIN,
     totalPaise,
     balancePaise,
@@ -491,57 +495,71 @@ function bill(
 }
 
 // Consultations and diagnostics are GST-exempt healthcare services; medicines carry GST.
+function exempt(description: string, amountPaise: number): BillLine {
+  return { description, amountPaise, gstPercent: 0, gstPaise: 0, hsnCode: '9993' };
+}
+
+function medicine(description: string, amountPaise: number): BillLine {
+  const gstPaise = Math.round(amountPaise * 0.12);
+  return { description, amountPaise, gstPercent: 12, gstPaise, hsnCode: '3004' };
+}
+
+export const INPATIENT_LINES = [
+  exempt('Room charges (3 days)', 1_350_000),
+  exempt('Pulmonology consultations', 270_000),
+  exempt('Investigations', 380_000),
+  medicine('Medicines and consumables', 420_000),
+];
+
 export function buildBills(now: Date): Bill[] {
   const AMP = BRANCH.ameerpet;
   return [
-    bill({
+    buildBill({
       billId: 'BILL-8001',
       patientId: PATIENT.lakshmi,
       branchId: AMP,
       kind: 'outpatient',
       issuedAt: istDateTime(now, -30, '10:25'),
-      lines: [{ description: 'Consultation – General Medicine', amountPaise: 60_000, gstPaise: 0 }],
+      lines: [exempt('Consultation – General Medicine', 60_000)],
       insuranceCoveredPaise: 0,
       paidPaise: 60_000,
     }),
-    bill({
+    buildBill({
       billId: 'BILL-8002',
       patientId: PATIENT.lakshmi,
       branchId: AMP,
       kind: 'lab',
       issuedAt: istDateTime(now, -5, '08:40'),
       lines: [
-        { description: 'Complete Blood Count', amountPaise: 40_000, gstPaise: 0 },
-        { description: 'Lipid Profile', amountPaise: 80_000, gstPaise: 0 },
-        { description: 'HbA1c', amountPaise: 55_000, gstPaise: 0 },
+        exempt('Complete Blood Count', 40_000),
+        exempt('Lipid Profile', 80_000),
+        exempt('HbA1c', 55_000),
       ],
       insuranceCoveredPaise: 0,
       paidPaise: 0,
     }),
-    bill({
+    buildBill({
       billId: 'BILL-8003',
       patientId: PATIENT.kamala,
       branchId: AMP,
       kind: 'inpatient',
-      issuedAt: istDateTime(now, 0, '08:00'),
-      lines: [
-        { description: 'Room charges (3 days)', amountPaise: 1_350_000, gstPaise: 0 },
-        { description: 'Pulmonology consultations', amountPaise: 270_000, gstPaise: 0 },
-        { description: 'Investigations', amountPaise: 380_000, gstPaise: 0 },
-        { description: 'Medicines and consumables', amountPaise: 420_000, gstPaise: 50_400 },
-      ],
+      // The final bill of an earlier stay.
+      admissionId: 'ADM-6901',
+      issuedAt: istDateTime(now, -90, '08:00'),
+      lines: INPATIENT_LINES,
       insuranceCoveredPaise: 1_500_000,
+      deposits: [{ depositId: 'DEP-5901', amountPaise: 500_000 }],
       paidPaise: 0,
     }),
-    bill({
+    buildBill({
       billId: 'BILL-8004',
       patientId: PATIENT.lakshmi,
       branchId: AMP,
       kind: 'pharmacy',
       issuedAt: istDateTime(now, -30, '10:40'),
       lines: [
-        { description: 'Paracetamol 650 mg (15 tablets)', amountPaise: 2_857, gstPaise: 343 },
-        { description: 'Cetirizine 10 mg (10 tablets)', amountPaise: 2_232, gstPaise: 268 },
+        medicine('Paracetamol 650 mg (15 tablets)', 2_857),
+        medicine('Cetirizine 10 mg (10 tablets)', 2_232),
       ],
       insuranceCoveredPaise: 0,
       paidPaise: 5_700,
@@ -556,9 +574,12 @@ export function buildDeposits(now: Date): AdvanceDeposit[] {
       patientId: PATIENT.kamala,
       branchId: BRANCH.ameerpet,
       admissionId: ADMISSION_ID,
+      admittedAt: istDateTime(now, -3, '22:15'),
+      requestedAt: istDateTime(now, -2, '09:00'),
       requestedPaise: 1_000_000,
       paidPaise: 500_000,
       dueAt: istDateTime(now, 2, '18:00'),
+      status: 'open',
     },
   ];
 }

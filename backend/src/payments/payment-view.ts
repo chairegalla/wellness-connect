@@ -38,8 +38,13 @@ export function describePayment(payment: PaymentRow, branches: Branch[], checkou
 }
 
 /** The PDF there is for a payment. None until the money has been put to its use. */
-export function documentOf({ status, outcome }: PaymentAttempt): 'receipt' | null {
-  return status === 'PAID' && (outcome === 'RECORDED' || outcome === 'BOOKED') ? 'receipt' : null;
+export function documentOf({
+  status,
+  outcome,
+  hasTaxInvoice,
+}: PaymentAttempt): 'receipt' | 'tax-invoice' | null {
+  if (status !== 'PAID' || (outcome !== 'RECORDED' && outcome !== 'BOOKED')) return null;
+  return hasTaxInvoice ? 'tax-invoice' : 'receipt';
 }
 
 export function describeBranch(branchId: string, branches: Branch[]): BranchSummary | null {

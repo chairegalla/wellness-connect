@@ -19,10 +19,16 @@ import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { PaymentService, type PaymentDetails } from './payment.service.js';
 import { ReceiptService } from './receipt.service.js';
 
-const paymentSchema = z.strictObject({
-  purpose: z.enum(['BILL', 'APPOINTMENT']),
-  targetId: z.string().min(1).max(100),
-});
+const targetId = z.string().min(1).max(100);
+const paymentSchema = z.discriminatedUnion('purpose', [
+  z.strictObject({
+    purpose: z.enum(['BILL', 'DEPOSIT']),
+    targetId,
+    amountPaise: z.int32().positive(),
+  }),
+  // The price of an appointment is never up to the app.
+  z.strictObject({ purpose: z.literal('APPOINTMENT'), targetId }),
+]);
 
 /** Payments for the patient or family member the request is about. */
 @Controller('payments')

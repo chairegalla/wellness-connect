@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
 import { BillingPort, type Bill } from '../integrations/ports/billing.port.js';
-import { SchedulingPort, type Branch } from '../integrations/ports/scheduling.port.js';
+import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import { dueOf, PayableService, type Payer } from './payable.service.js';
 import { describeBranch } from './payment-view.js';
-import { IN_PROGRESS, PaymentService } from './payment.service.js';
+import { PaymentService } from './payment.service.js';
 
 /** Bills as the patient sees them. The hospital system owns them; nothing is kept. */
 @Injectable()
@@ -44,36 +44,35 @@ export class BillService {
 
   private async describe(bills: Bill[]) {
     const ids = bills.map(({ billId }) => billId);
-    const [branches, running] = await Promise.all([
+    const [branches, inProgress] = await Promise.all([
       this.scheduling.listBranches(),
-      this.prisma.paymentAttempt.findMany({
-        where: { purpose: 'BILL', targetId: { in: ids }, ...IN_PROGRESS },
-      }),
+      this.payments.inProgress('BILL', ids),
     ]);
-    const inProgress = new Map(running.map(({ targetId, id }) => [targetId, id]));
-    return bills.map((bill) => describeBill(bill, branches, inProgress.get(bill.billId) ?? null));
+    return bills.map((bill) => {
+      const { billId, kind, issuedAt, totalPaise, insuranceCoveredPaise, paidPaise } = bill;
+      const duePaise = dueOf(bill);
+      const unpaid = paidPaise > 0 ? ('part-paid' as const) : ('open' as const);
+      return {
+        billId,
+        kind,
+        branch: describeBranch(bill.branchId, branches),
+        admissionId: bill.admissionId ?? null,
+        issuedAt,
+        status: duePaise === 0 ? ('paid' as const) : unpaid,
+        lines: bill.lines.map(({ description, amountPaise, gstPercent, gstPaise }) => ({
+          description,
+          amountPaise,
+          gstPercent,
+          gstPaise,
+        })),
+        totalPaise,
+        insuranceCoveredPaise,
+        deposits: bill.deposits.map(({ depositId, amountPaise }) => ({ depositId, amountPaise })),
+        paidPaise,
+        duePaise,
+        minimumPaise: this.payables.minimumOf(duePaise),
+        paymentInProgressId: inProgress.get(billId) ?? null,
+      };
+    });
   }
-}
-
-function describeBill(bill: Bill, branches: Branch[], paymentInProgressId: string | null) {
-  const { billId, kind, issuedAt, totalPaise, insuranceCoveredPaise, paidPaise } = bill;
-  const duePaise = dueOf(bill);
-  const unpaid = paidPaise > 0 ? ('part-paid' as const) : ('open' as const);
-  return {
-    billId,
-    kind,
-    branch: describeBranch(bill.branchId, branches),
-    issuedAt,
-    status: duePaise === 0 ? ('paid' as const) : unpaid,
-    lines: bill.lines.map(({ description, amountPaise, gstPaise }) => ({
-      description,
-      amountPaise,
-      gstPaise,
-    })),
-    totalPaise,
-    insuranceCoveredPaise,
-    paidPaise,
-    duePaise,
-    paymentInProgressId,
-  };
 }
