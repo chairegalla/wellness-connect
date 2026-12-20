@@ -43,9 +43,11 @@ export function CodeForm(props: Props) {
   const isLocked = useSecondsLeft(lockedUntil) > 0;
 
   const noteLock = (error: unknown) => {
-    if (!(error instanceof ApiError) || error.code !== 'OTP_LOCKED') return;
-    const seconds = error.body?.retryAfterSeconds ?? DEFAULT_LOCK_SECONDS;
-    setLockedUntil(Date.now() + seconds * 1000);
+    if (!(error instanceof ApiError)) return;
+    const until = Date.now() + (error.body?.retryAfterSeconds ?? DEFAULT_LOCK_SECONDS) * 1000;
+    if (error.code === 'OTP_LOCKED') setLockedUntil(until);
+    // The code that came last still works.
+    if (error.code === 'OTP_LIMIT_REACHED') setResendAt(until);
   };
 
   const verify = useMutation({

@@ -2,8 +2,9 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
-import { FromRequest, type RequestInfo } from '../auth/request-info.js';
+import { FromPhone, FromRequest, type RequestInfo, type PhoneInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
+import { StepUp } from '../auth/step-up.guard.js';
 import { isBirthDate } from '../config/age.js';
 import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
@@ -41,8 +42,8 @@ export class FamilyController {
     return this.family.list(user.accountId);
   }
 
-  // Task 15.4 adds the fresh biometric or PIN check that this needs.
   @Post('requests')
+  @StepUp()
   start(
     @CurrentUser() user: SignedIn,
     @Body(new ZodBodyPipe(newMemberSchema)) body: z.infer<typeof newMemberSchema>,
@@ -55,8 +56,9 @@ export class FamilyController {
   async sendCode(
     @CurrentUser() user: SignedIn,
     @Param('id', uuidPipe) id: string,
+    @FromPhone() phone: PhoneInfo,
   ): Promise<{ expiresInSeconds: number }> {
-    await this.requests.sendCode(user.accountId, id);
+    await this.requests.sendCode(user.accountId, id, phone);
     return { expiresInSeconds: CODE_TTL_SECONDS };
   }
 
@@ -79,8 +81,9 @@ export class FamilyController {
     @Param('profileId', uuidPipe) profileId: string,
     @Body(new ZodBodyPipe(adultCodeSchema)) { mobile }: z.infer<typeof adultCodeSchema>,
     @FromRequest() info: RequestInfo,
+    @FromPhone() phone: PhoneInfo,
   ) {
-    return this.adults.sendCode(user.accountId, profileId, mobile, info);
+    return this.adults.sendCode(user.accountId, profileId, mobile, info, phone);
   }
 
   @Post(':profileId/adult-consent')
@@ -101,6 +104,7 @@ export class FamilyController {
   }
 
   @Delete('access/:id')
+  @StepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   revokeAccess(
     @CurrentUser() user: SignedIn,
@@ -111,6 +115,7 @@ export class FamilyController {
   }
 
   @Delete(':profileId')
+  @StepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(
     @CurrentUser() user: SignedIn,

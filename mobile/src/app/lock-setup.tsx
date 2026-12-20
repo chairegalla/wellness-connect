@@ -4,10 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
 import { Body, Screen, Title } from '@/components/ui/Screen';
+import { signOut } from '@/features/auth/authApi';
+import { errorText } from '@/features/auth/errorText';
 import { canUseBiometrics, checkBiometrics } from '@/features/lock/biometrics';
 import { useLockStore } from '@/features/lock/lockStore';
 import { isEasyPin } from '@/features/lock/pin';
 import { PinField } from '@/features/lock/PinField';
+import { errorCode } from '@/lib/api';
 
 type Step = { name: 'choose' } | { name: 'repeat' | 'biometrics'; pin: string };
 
@@ -49,7 +52,11 @@ export default function LockSetupScreen() {
     <Screen padTop>
       <Title>{t('lockSetup.title')}</Title>
       <Body muted>{t('lockSetup.intro')}</Body>
-      {save.isError ? <Notice tone="danger" text={t('errors.generic')} /> : null}
+      {save.error ? <Notice tone="danger" text={errorText(t, save.error)} /> : null}
+      {save.error && step.name === 'repeat' ? <Body>{t('lockSetup.repeatToTry')}</Body> : null}
+      {errorCode(save.error) === 'STEP_UP_NOT_SET' ? (
+        <Button label={t('signOut.action')} onPress={() => void signOut()} />
+      ) : null}
       {step.name === 'choose' ? (
         <PinField
           key="choose"
@@ -77,7 +84,6 @@ export default function LockSetupScreen() {
             label={t('lockSetup.useBiometrics')}
             onPress={() => void turnOnBiometrics(step.pin)}
             busy={save.isPending}
-            worksOffline
           />
           <Button
             variant="secondary"

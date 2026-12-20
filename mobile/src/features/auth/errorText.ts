@@ -5,6 +5,7 @@ const KNOWN_CODES = new Set([
   'OTP_INCORRECT',
   'OTP_EXPIRED',
   'OTP_LOCKED',
+  'OTP_LIMIT_REACHED',
   'OTP_NOT_SENT',
   'VERIFICATION_EXPIRED',
   'CONSENT_REQUIRED',
@@ -51,6 +52,7 @@ const KNOWN_CODES = new Set([
   'CLAIM_CLOSED',
   'FILE_TOO_LARGE',
   'FILE_TYPE_NOT_ALLOWED',
+  'FILE_NOT_SAFE',
   'MEDICINE_NOT_FOUND',
   'PRESCRIPTION_REQUIRED',
   'UPLOAD_NOT_FOUND',
@@ -73,6 +75,9 @@ const KNOWN_CODES = new Set([
   'JOIN_TOO_EARLY',
   'VISIT_OVER',
   'DOCTOR_MISSED_VISIT',
+  'DEVICE_NOT_FOUND',
+  'STEP_UP_REQUIRED',
+  'STEP_UP_NOT_SET',
   'INVALID_REQUEST',
 ]);
 
@@ -83,8 +88,8 @@ export function errorText(t: TFunction, error: unknown): string {
   if (!error.body || !KNOWN_CODES.has(error.body.code)) return t('errors.generic');
   const { code, attemptsRemaining, retryAfterSeconds } = error.body;
   if (code === 'OTP_INCORRECT') return t('errors.OTP_INCORRECT', { count: attemptsRemaining ?? 0 });
-  if (code === 'OTP_LOCKED') {
-    return t('errors.OTP_LOCKED', { count: Math.ceil((retryAfterSeconds ?? 900) / 60) });
+  if (code === 'OTP_LOCKED' || code === 'OTP_LIMIT_REACHED') {
+    return t(`errors.${code}`, { count: Math.ceil((retryAfterSeconds ?? 900) / 60) });
   }
   return t(`errors.${code}`);
 }

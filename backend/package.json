@@ -17,6 +17,8 @@
     "db:down": "node prisma/migrate-down.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.7.2",
     "@nestjs/core": "^12.7.2",
@@ -41,6 +43,7 @@
     "pino-http": "^11.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

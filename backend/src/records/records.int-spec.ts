@@ -23,6 +23,8 @@ import { TestApi } from '../testing/test-api.js';
 import { RecordsModule } from './records.module.js';
 import { ReportAnnouncementService } from './report-announcement.service.js';
 import { REPORT_QUEUE } from './report.processor.js';
+import { BulkAccessService, MAX_RECORDS_PER_HOUR } from './bulk-access.service.js';
+import { RedisService } from '../redis/redis.service.js';
 
 // In the mock hospital, both of them have records.
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
@@ -185,6 +187,35 @@ describe('medical records', () => {
       create.mockRejectedValueOnce(new Error('Database is full'));
       const { body } = await get(lakshmi, 'reports/RPT-1002').expect(500);
       expect(JSON.stringify(body)).not.toContain('232');
+    });
+  });
+
+  describe('very many records opened by one account', () => {
+    const alerts = () => prisma.auditLog.count({ where: { action: 'record.bulk_access' } });
+    let before: number;
+    beforeEach(async () => {
+      before = await alerts();
+    });
+
+    it('raise one alert, and nobody is locked out', async () => {
+      const opened = api.app.get(BulkAccessService);
+      const open = (id: number) => opened.count(lakshmi.accountId, 'visit', String(id));
+      for (let id = 0; id < MAX_RECORDS_PER_HOUR; id += 1) await open(id);
+      // The same one again is nothing new.
+      await open(0);
+      await expect(alerts()).resolves.toBe(before);
+
+      await get(lakshmi, 'reports/RPT-1003').expect(200);
+      await expect(alerts()).resolves.toBe(before + 1);
+
+      await open(-1);
+      await expect(alerts()).resolves.toBe(before + 1);
+    });
+
+    it('are not counted while Redis is down, and the record still opens', async () => {
+      vi.spyOn(api.app.get(RedisService), 'eval').mockRejectedValueOnce(new Error('Down'));
+
+      await get(lakshmi, 'reports/RPT-1003').expect(200);
     });
   });
 

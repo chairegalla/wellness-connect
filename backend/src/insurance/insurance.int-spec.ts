@@ -23,14 +23,15 @@ import { ClaimQueryService } from './claim-query.service.js';
 import { InsuranceModule } from './insurance.module.js';
 import { PolicyExpiryService } from './policy-expiry.service.js';
 import { PolicySubmissionService } from './policy-submission.service.js';
+import sharp from 'sharp';
+import { MalwareScanner } from '../integrations/ports/malware-scanner.port.js';
+import { INFECTED_PDF, JPEG, PDF, PHOTO_WITH_PLACE, PNG } from '../testing/test-files.js';
+import { cleanPhoto } from '../uploads/clean-photo.js';
 
 // In the mock hospital, both of them have claims.
 const LAKSHMI = { mobile: '+919000000001', dateOfBirth: '1986-03-14' };
 const KAMALA = { mobile: '+919000000005', dateOfBirth: '1952-08-09' };
 const MINUTE = 60_000;
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 4, 5]);
-const PDF = Buffer.from('%PDF-1.7\nnew');
 const NUMBER = POLICY.raoFamily.policyNumber;
 const CARD = { front: JPEG, back: PNG };
 
@@ -167,8 +168,16 @@ describe('insurance', () => {
         holderName: 'Venkat Rao',
         validFrom: day(-100),
         validTo: day(200),
-        cardFront: { fileName: 'card-front.jpg', contentType: 'image/jpeg', data: JPEG },
-        cardBack: { fileName: 'card-back.png', contentType: 'image/png', data: PNG },
+        cardFront: {
+          fileName: 'card-front.jpg',
+          contentType: 'image/jpeg',
+          data: await cleanPhoto(JPEG, 'image/jpeg'),
+        },
+        cardBack: {
+          fileName: 'card-back.png',
+          contentType: 'image/png',
+          data: await cleanPhoto(PNG, 'image/png'),
+        },
       });
       await expect(auditOf('policy.added')).resolves.toMatchObject([
         { actorId: lakshmi.accountId, entityType: 'policy', entityId: policy.id, metadata: null },
@@ -281,6 +290,42 @@ describe('insurance', () => {
       await expect(prisma.insurancePolicy.count()).resolves.toBe(0);
 
       await post({ front: JPEG, back: sized(MAX_FILE_BYTES) }).expect(201);
+    });
+
+    it('keeps a harmful file away from everyone and asks for another one', async () => {
+      const post = (sent: Files) => send(lakshmi, 'post', 'policies', fields(), sent);
+
+      const { body } = await post({ front: JPEG, back: INFECTED_PDF }).expect(422);
+
+      expect(body).toMatchObject({ code: 'FILE_NOT_SAFE', fields: ['back'] });
+      await expect(prisma.insurancePolicy.count()).resolves.toBe(0);
+      const [entry] = await auditOf('upload.malware_found');
+      expect(entry).toMatchObject({
+        actorId: lakshmi.accountId,
+        outcome: 'DENIED',
+        metadata: { threat: 'Eicar-Test', contentType: 'application/pdf' },
+      });
+      expect([...files.keys()]).toEqual([`quarantine/${entry!.entityId}`]);
+      await post(CARD).expect(201);
+    });
+
+    it('takes no file while it cannot be scanned', async () => {
+      const scanner = api.app.get(MalwareScanner);
+      vi.spyOn(scanner, 'scan').mockRejectedValueOnce(new PortError('UNAVAILABLE', 'Down'));
+
+      await send(lakshmi, 'post', 'policies', fields(), CARD).expect(503);
+
+      expect(files.size).toBe(0);
+    });
+
+    it('stores a photo without the place where it was taken', async () => {
+      const photos = { front: PHOTO_WITH_PLACE, back: PNG };
+      await send(lakshmi, 'post', 'policies', fields(), photos).expect(201);
+
+      expect(files.size).toBe(2);
+      for (const { data } of files.values()) {
+        expect((await sharp(data).metadata()).exif).toBeUndefined();
+      }
     });
 
     it('leaves no card behind when the policy cannot be saved', async () => {
@@ -477,7 +522,7 @@ describe('insurance', () => {
         ...changes,
         holderName: 'Venkat Rao',
         cardFront: { fileName: 'card-front.pdf', contentType: 'application/pdf', data: PDF },
-        cardBack: { data: PNG },
+        cardBack: { data: await cleanPhoto(PNG, 'image/png') },
       });
       await expect(auditOf('policy.updated')).resolves.toMatchObject([{ entityId: id }]);
     });

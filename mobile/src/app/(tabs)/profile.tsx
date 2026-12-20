@@ -117,6 +117,11 @@ function AccountLinks() {
       />
       <Button
         variant="secondary"
+        label={t('devices.title')}
+        onPress={() => router.push('/devices')}
+      />
+      <Button
+        variant="secondary"
         label={t('inbox.settings')}
         onPress={() => router.push('/notification-settings')}
       />

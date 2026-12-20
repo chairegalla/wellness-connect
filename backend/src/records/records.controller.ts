@@ -1,6 +1,5 @@
-import { Controller, Get, Param, StreamableFile, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Param, StreamableFile } from '@nestjs/common';
 import { ProfileScoped } from '../auth/profile-access.guard.js';
-import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import type { DocumentFile } from '../integrations/ports/common.js';
 import { ClaimPackService } from './claim-pack.service.js';
 import { PrescriptionsService } from './prescriptions.service.js';
@@ -11,7 +10,6 @@ import { VisitsService } from './visits.service.js';
 /** The medical records of the patient or family member the request is about. */
 @Controller()
 @ProfileScoped()
-@UseInterceptors(NoStoreInterceptor)
 export class RecordsController {
   constructor(
     private readonly reports: ReportsService,

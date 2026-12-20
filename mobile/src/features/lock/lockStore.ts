@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { z } from 'zod';
 import { create } from 'zustand';
 import { signOut } from '@/features/auth/authApi';
+import { apiCommand } from '@/lib/api';
 import { readSecure, writeSecure } from '@/lib/secureStorage';
 import { useSessionStore } from '@/store/session';
 import { hashPin } from './pin';
@@ -14,6 +15,8 @@ const storedLockSchema = z.object({
   salt: z.string(),
   hash: z.string(),
   usesBiometrics: z.boolean(),
+  /** Shows the server, after a fingerprint, that this is the phone that signed in. */
+  key: z.string(),
   /** Saved, so that restarting the app gives no extra tries. */
   wrongPins: z.number(),
 });
@@ -62,7 +65,10 @@ export const useLockStore = create<LockState>()((set, get) => ({
 
   setUp: async (pin, usesBiometrics) => {
     const salt = Crypto.randomUUID();
-    const lock = { salt, hash: await hashPin(pin, salt), usesBiometrics, wrongPins: 0 };
+    const key = Crypto.randomUUID() + Crypto.randomUUID();
+    const lock = { salt, hash: await hashPin(pin, salt), usesBiometrics, key, wrongPins: 0 };
+    // First, because without it the patient could not change anything important later.
+    await apiCommand('/v1/auth/step-up/setup', { method: 'POST', body: { pin, key } });
     await writeSecure(LOCK_KEY, lock);
     if (get().status === 'setup') set({ lock, status: 'unlocked', hasOpened: true });
   },

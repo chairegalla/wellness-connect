@@ -1,17 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Headers,
-  HttpCode,
-  HttpStatus,
-  Param,
-  Post,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { Public } from '../auth/public.decorator.js';
-import { NoStoreInterceptor } from '../config/no-store.interceptor.js';
 import { uuidPipe } from '../config/uuid.pipe.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { DoctorVisitsService } from './doctor-visits.service.js';
@@ -38,7 +27,6 @@ const outcomeSchema = z.strictObject({
 /** For the doctor's web page. The key in the link takes the place of signing in. */
 @Controller('doctor-visits/:visitId')
 @Public()
-@UseInterceptors(NoStoreInterceptor)
 export class DoctorVisitsController {
   constructor(private readonly visits: DoctorVisitsService) {}
 

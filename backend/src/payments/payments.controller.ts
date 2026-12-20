@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -73,7 +72,6 @@ export class PaymentsController {
   }
 
   @Get(':paymentId/receipt')
-  @Header('Cache-Control', 'no-store')
   async receipt(
     @CurrentUser() { accountId }: SignedIn,
     @CurrentProfile() profileId: string,

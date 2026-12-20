@@ -224,6 +224,11 @@ model Session {
   endedAt       DateTime?         @map("ended_at") @db.Timestamptz(3)
   endReason     SessionEndReason? @map("end_reason")
   account       Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// For asking again before sensitive actions. The salt and the scrypt hash, in hex.
+  pinHash       String?           @map("pin_hash")
+  /// SHA-256 of the key that the app sends after a fingerprint, in hex.
+  stepUpKeyHash String?           @map("step_up_key_hash") @db.Char(64)
+  wrongPins     Int               @default(0) @map("wrong_pins")
   refreshTokens RefreshToken[]
 
   @@index([accountId, deviceId])
@@ -974,4 +979,14 @@ model AuditLog {
   @@index([actorId, occurredAt])
   @@index([profileId, occurredAt])
   @@map("audit_log")
+}
+
+/// A file of the write-once copy of the audit log, and the rows that are in it.
+model AuditArchiveBatch {
+  firstId    BigInt   @id @map("first_id")
+  lastId     BigInt   @unique @map("last_id")
+  fileKey    String   @map("file_key")
+  archivedAt DateTime @default(now()) @map("archived_at") @db.Timestamptz(3)
+
+  @@map("audit_archive_batches")
 }

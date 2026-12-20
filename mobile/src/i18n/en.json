@@ -108,6 +108,8 @@
     "OTP_EXPIRED": "This code has expired. Ask for a new one.",
     "OTP_LOCKED_one": "Too many incorrect codes. Try again in {{count}} minute.",
     "OTP_LOCKED_other": "Too many incorrect codes. Try again in {{count}} minutes.",
+    "OTP_LIMIT_REACHED_one": "Too many codes were requested. You can ask for a new one in {{count}} minute.",
+    "OTP_LIMIT_REACHED_other": "Too many codes were requested. You can ask for a new one in {{count}} minutes.",
     "OTP_NOT_SENT": "We could not send the code. Please try again.",
     "VERIFICATION_EXPIRED": "Too much time has passed since you verified your number. Please verify it again.",
     "CONSENT_REQUIRED": "The terms or the privacy policy have changed. Please read and accept the new versions.",
@@ -154,6 +156,7 @@
     "POLICY_ID_USED": "This did not work. Go back and add the policy again.",
     "CLAIM_CLOSED": "The insurer has decided in the meantime, so no more documents can be added.",
     "FILE_TOO_LARGE": "This file is too large. The most is 10 MB.",
+    "FILE_NOT_SAFE": "This file did not pass our safety check. Please choose a different file, or take a new photo.",
     "FILE_TYPE_NOT_ALLOWED": "This kind of file cannot be read. Use a JPEG or PNG photo, or a PDF.",
     "MEDICINE_NOT_FOUND": "This pharmacy no longer sells some of these medicines. Take them out, or choose another pharmacy.",
     "PRESCRIPTION_REQUIRED": "This order needs a prescription. Choose one, or add a photo of it.",
@@ -176,13 +179,16 @@
     "VISIT_NOT_FOUND": "We could not find this video consultation.",
     "JOIN_TOO_EARLY": "It is too early to join this video consultation.",
     "VISIT_OVER": "This video consultation is over.",
-    "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back."
+    "DOCTOR_MISSED_VISIT": "The doctor did not join this video consultation. Open the appointment to choose another time or get your money back.",
+    "DEVICE_NOT_FOUND": "This device is no longer signed in.",
+    "STEP_UP_REQUIRED": "This needs your PIN or fingerprint. Try again to enter it.",
+    "STEP_UP_NOT_SET": "Please sign out and in again to choose a new PIN for this phone."
   },
   "lock": {
     "title": "Welcome back",
     "intro": "The app is locked to protect your health data.",
     "pin": "4-digit PIN",
-    "useBiometrics": "Unlock with fingerprint or face",
+    "useBiometrics": "Use fingerprint or face",
     "usePin": "Use PIN",
     "prompt": "Unlock Wellness Connect",
     "wrongPin_one": "That PIN is incorrect. {{count}} try left before you are signed out.",
@@ -201,7 +207,8 @@
     "pinOnly": "Use only the PIN",
     "prompt": "Confirm your fingerprint or face",
     "cancel": "Cancel",
-    "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN."
+    "biometricsFailed": "We could not confirm your fingerprint or face. Try again, or use only the PIN.",
+    "repeatToTry": "Enter the PIN again to try once more."
   },
   "profile": {
     "hospitalId": "Hospital ID: {{id}}",
@@ -631,8 +638,6 @@
     "orderedBy": "Ordered by {{name}}",
     "bookDoctor": "Book a visit with your doctor",
     "bookFollowUp": "Book a follow-up",
-    "confirmTitle": "Confirm that it is you",
-    "confirmBody": "This report can hold sensitive results.",
     "medicines": "Medicines",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -1222,5 +1227,24 @@
     "agreed": "You have agreed to this video consultation.",
     "update": "Please update the app to read the latest consent text.",
     "notYet": "Video calls cannot be opened in this version of the app. Please update the app, or call the branch."
+  },
+  "devices": {
+    "title": "Signed-in devices",
+    "intro": "These devices are signed in to your account.",
+    "near": "Near {{location}}",
+    "signedIn": "Signed in on {{time}}",
+    "lastActive": "Last used on {{time}}",
+    "current": "This is the device you are using now.",
+    "signOut": "Sign out {{model}}",
+    "warning": "{{model}} is signed out at once. To use it again, someone needs a new code sent to your mobile number.",
+    "confirm": "Yes, sign it out",
+    "keep": "Keep it signed in",
+    "note": "We send you an SMS when your account is used on a new device."
+  },
+  "stepUp": {
+    "title": "Confirm that it is you",
+    "intro": "This is about your account or your health data, so we ask again.",
+    "checking": "Checking…",
+    "cancel": "Cancel"
   }
 }

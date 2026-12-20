@@ -1,4 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { stepUpRequired } from '../auth/step-up.service.js';
 import { apiError } from '../config/api-error.js';
 import { indianDate } from '../config/india-time.js';
 import type { DocumentFile, IsoDateTime } from '../integrations/ports/common.js';
@@ -53,6 +54,7 @@ export class ReportsService {
 
   async get(viewer: Viewer, reportId: string): Promise<ReportDetails> {
     const report = await this.access.requireOwn(viewer, this.records.getReport(reportId));
+    this.requireStepUp(viewer, report);
     const [summary] = await this.summarize([report]);
     const results = this.policy.mayShowResults(report) ? report.results : [];
     await this.access.log(viewer, 'report.viewed', reportId);
@@ -68,7 +70,6 @@ export class ReportsService {
     };
   }
 
-  // Task 15.4 adds the fresh biometric or PIN check for a report released after review.
   async download(viewer: Viewer, reportId: string): Promise<DocumentFile> {
     const report = await this.access.requireOwn(viewer, this.records.getReport(reportId));
     const status = this.policy.statusOf(report);
@@ -80,12 +81,22 @@ export class ReportsService {
       );
     }
     if (status !== 'final') throw documentNotReady();
+    this.requireStepUp(viewer, report);
     const file = await this.access.document(
       this.records.getReportPdf(reportId),
       `report-${indianDate(Date.parse(report.collectedAt))}.pdf`,
     );
     await this.access.log(viewer, 'report.downloaded', reportId);
     return file;
+  }
+
+  private requireStepUp({ isSteppedUp }: Viewer, report: LabReport): void {
+    if (this.needsUnlock(report) && !isSteppedUp) throw stepUpRequired();
+  }
+
+  /** A sensitive report that was released after a doctor reviewed it. */
+  private needsUnlock(report: LabReport): boolean {
+    return this.policy.isSensitive(report) && this.policy.mayShowResults(report);
   }
 
   /** Never passes on the results or the category. */
@@ -104,7 +115,7 @@ export class ReportsService {
         expectedAt: isWaiting ? (expectedAt ?? null) : null,
         reportedAt: reportedAt ?? null,
         canDownload: status === 'final',
-        needsUnlock: this.policy.isSensitive(report) && this.policy.mayShowResults(report),
+        needsUnlock: this.needsUnlock(report),
         ...originOf(report),
       };
     });
