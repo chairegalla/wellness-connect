@@ -10,6 +10,7 @@ export * from './payments';
 export * from './records';
 export * from './medications';
 export * from './insurance';
+export * from './pharmacy';
 export * from './profile';
 export * from './privacy';
 export * from './family';

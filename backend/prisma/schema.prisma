@@ -93,6 +93,8 @@ model Profile {
   hospitalChanges              HospitalChange[]
   insurancePolicies            InsurancePolicy[]
   claimQueryNotices            ClaimQueryNotice[]
+  pharmacyOrders               PharmacyOrder[]
+  prescriptionUploads          PrescriptionUpload[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
 
@@ -499,6 +501,172 @@ model ClaimQueryNotice {
   @@map("claim_query_notices")
 }
 
+// ---------------------------------------------------------------- Pharmacy orders
+
+enum PharmacyFulfilment {
+  PICKUP
+  DELIVERY
+
+  @@map("pharmacy_fulfilment")
+}
+
+enum PharmacyOrderStatus {
+  /// Only here: the pharmacy gets an order once it is paid.
+  AWAITING_PAYMENT
+  PLACED
+  /// The prescription was rejected, and the patient has to decide.
+  ON_HOLD
+  VERIFIED
+  PACKED
+  READY_FOR_PICKUP
+  OUT_FOR_DELIVERY
+  /// Or picked up.
+  DELIVERED
+  CANCELLED
+
+  @@map("pharmacy_order_status")
+}
+
+enum PharmacyCancelReason {
+  PATIENT
+  PHARMACY
+  NOT_PAID
+  /// The patient did not decide about an order on hold in time.
+  NO_ANSWER
+  /// Every item was rejected or removed.
+  NOTHING_LEFT
+
+  @@map("pharmacy_cancel_reason")
+}
+
+/// An order of medicines. The pharmacy decides about its progress, and this row follows it. The
+/// money is decided here: what is paid or refunded comes from this row and its items alone.
+model PharmacyOrder {
+  /// Chosen by the phone. Payments have it as their target, and the pharmacy as its reference.
+  id                String                @id @db.Uuid
+  profileId         String                @map("profile_id") @db.Uuid
+  branchId          String                @map("branch_id")
+  fulfilment        PharmacyFulfilment
+  /// Both null for a pickup.
+  deliveryAddress   String?               @map("delivery_address")
+  pincode           String?               @db.VarChar(6)
+  deliveryFeePaise  Int                   @default(0) @map("delivery_fee_paise")
+  /// The HIS prescriptions and the uploads that it was ordered with.
+  prescriptionIds   String[]              @default([]) @map("prescription_ids")
+  uploadIds         String[]              @default([]) @map("upload_ids") @db.Uuid
+  status            PharmacyOrderStatus   @default(AWAITING_PAYMENT)
+  cancelReason      PharmacyCancelReason? @map("cancel_reason")
+  /// When it is given up unless the patient has paid or, for one on hold, has decided.
+  answerBy          DateTime?             @map("answer_by") @db.Timestamptz(3)
+  /// What the pharmacy wrote about it, and the code for the counter.
+  pharmacyMessage   String?               @map("pharmacy_message")
+  pickupCode        String?               @map("pickup_code")
+  /// Set before the order is sent to the pharmacy: from then on only the pharmacy can cancel it.
+  sentAt            DateTime?             @map("sent_at") @db.Timestamptz(3)
+  hisOrderId        String?               @unique @map("his_order_id")
+  /// The pharmacy's time of the last change seen here.
+  pharmacyUpdatedAt DateTime?             @map("pharmacy_updated_at") @db.Timestamptz(3)
+  /// When it was paid.
+  placedAt          DateTime?             @map("placed_at") @db.Timestamptz(3)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile           Profile               @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  items             PharmacyOrderItem[]
+
+  @@index([profileId, createdAt])
+  @@index([status, answerBy])
+  @@map("pharmacy_orders")
+}
+
+enum PharmacyItemStatus {
+  ACTIVE
+  /// The prescription does not cover it.
+  REJECTED
+  /// Out of stock, without a substitute that the patient wants.
+  REMOVED
+
+  @@map("pharmacy_item_status")
+}
+
+/// One medicine of an order, as it was sold at that moment. Amounts are in paise, with GST.
+model PharmacyOrderItem {
+  orderId              String             @map("order_id") @db.Uuid
+  medicineId           String             @map("medicine_id")
+  position             Int
+  name                 String
+  genericName          String             @map("generic_name")
+  form                 String
+  strength             String
+  packSize             String             @map("pack_size")
+  /// Packs, and the price of one.
+  quantity             Int
+  unitPricePaise       Int                @map("unit_price_paise")
+  prescriptionRequired Boolean            @map("prescription_required")
+  /// The law wants to see the original prescription at pickup.
+  needsOriginal        Boolean            @default(false) @map("needs_original")
+  status               PharmacyItemStatus @default(ACTIVE)
+  order                PharmacyOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  substitutions        PharmacySubstitution[]
+
+  @@id([orderId, medicineId])
+  @@map("pharmacy_order_items")
+}
+
+enum SubstitutionStatus {
+  PROPOSED
+  /// The patient wants it, but still has to pay the difference.
+  APPROVED
+  /// It takes the place of the item.
+  ACCEPTED
+  DECLINED
+  /// Taken back by the pharmacy before the patient answered.
+  WITHDRAWN
+
+  @@map("substitution_status")
+}
+
+/// A medicine that the pharmacist proposed for an item that is out of stock.
+model PharmacySubstitution {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  orderId        String             @map("order_id") @db.Uuid
+  itemMedicineId String             @map("item_medicine_id")
+  /// The pharmacy's ID for the proposal.
+  hisId          String             @unique @map("his_id")
+  medicineId     String             @map("medicine_id")
+  name           String
+  packSize       String             @map("pack_size")
+  unitPricePaise Int                @map("unit_price_paise")
+  status         SubstitutionStatus @default(PROPOSED)
+  /// Without a yes, and the payment it may need, by then the item is removed.
+  answerBy       DateTime           @map("answer_by") @db.Timestamptz(3)
+  answeredAt     DateTime?          @map("answered_at") @db.Timestamptz(3)
+  /// When the pharmacy got the answer.
+  sentAt         DateTime?          @map("sent_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  item           PharmacyOrderItem  @relation(fields: [orderId, itemMedicineId], references: [orderId, medicineId], onDelete: Cascade)
+
+  @@index([orderId, itemMedicineId])
+  @@index([status, answerBy])
+  @@map("pharmacy_substitutions")
+}
+
+/// A photo or scan of a prescription from outside the hospital.
+model PrescriptionUpload {
+  /// Chosen by the phone.
+  id        String    @id @db.Uuid
+  profileId String    @map("profile_id") @db.Uuid
+  /// The file in private object storage.
+  fileKey   String    @map("file_key")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When it was first used for an order. One that is not used is deleted after a day.
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  profile   Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@index([usedAt, createdAt])
+  @@map("prescription_uploads")
+}
+
 // ---------------------------------------------------------------- Payment ledger
 
 enum PaymentPurpose {
@@ -521,7 +689,7 @@ enum PaymentStatus {
 
 /// What became of the money of a paid attempt.
 enum PaymentOutcome {
-  /// Recorded against the bill or deposit in the HIS.
+  /// Recorded against the bill or deposit in the HIS, or used for the pharmacy order.
   RECORDED
   BOOKED
   /// It could not be used, for example because the slot was lost or the bill was already paid.
@@ -538,7 +706,7 @@ model PaymentAttempt {
   profileId        String?         @map("profile_id") @db.Uuid
   branchId         String          @map("branch_id")
   purpose          PaymentPurpose
-  /// The HIS ID of the bill, deposit or pharmacy order being paid, or the ID of the AppointmentHold.
+  /// The HIS ID of the bill or deposit being paid, or the ID of the AppointmentHold or PharmacyOrder.
   targetId         String          @map("target_id")
   /// The HIS appointment this paid for. Set when the booking is confirmed: a cancellation finds
   /// the payment to refund by it.

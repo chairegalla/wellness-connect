@@ -49,7 +49,10 @@ export class AccountErasureService {
         await this.storage.delete(cardFrontKey);
         await this.storage.delete(cardBackKey);
       }
-      // Deletes their medicines, dose logs, insurance policies, consents and notifications too.
+      const uploads = await tx.prescriptionUpload.findMany({ where: { profile: unused } });
+      for (const { fileKey } of uploads) await this.storage.delete(fileKey);
+      // Deletes their medicines, dose logs, insurance policies, pharmacy orders, consents and
+      // notifications too.
       const profiles = await tx.profile.deleteMany({ where: unused });
 
       const ofAccount = { where: { accountId } };

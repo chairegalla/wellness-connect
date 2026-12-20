@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { apiError } from '../config/api-error.js';
 import { countFromEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
+import type { PaymentPurpose } from '../generated/prisma/client.js';
 import { BillingPort, type AdvanceDeposit, type Bill } from '../integrations/ports/billing.port.js';
+import { OrderBalanceService } from '../pharmacy/order-balance.service.js';
 
-export type PayablePurpose = 'BILL' | 'DEPOSIT' | 'APPOINTMENT';
+export type PayablePurpose = PaymentPurpose;
 
 /** The signed-in account, and the person it is acting for. */
 export interface Payer {
@@ -21,7 +23,7 @@ export interface Payable {
   /** The least that can be paid at a time. */
   minimumPaise: number;
   hasTaxInvoice: boolean;
-  /** When a held slot is released. Null for anything else. */
+  /** When a held slot is released, or an unpaid order given up. Null for anything else. */
   closesAt: Date | null;
 }
 
@@ -33,10 +35,12 @@ export class PayableService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly billing: BillingPort,
+    private readonly orders: OrderBalanceService,
   ) {}
 
   find(payer: Payer, purpose: PayablePurpose, targetId: string): Promise<Payable> {
     if (purpose === 'BILL') return this.bill(payer, targetId);
+    if (purpose === 'PHARMACY_ORDER') return this.order(payer, targetId);
     return purpose === 'DEPOSIT' ? this.deposit(payer, targetId) : this.hold(payer, targetId);
   }
 
@@ -84,6 +88,17 @@ export class PayableService {
       minimumPaise: this.minimumOf(duePaise),
       hasTaxInvoice: false,
       closesAt: null,
+    };
+  }
+
+  private async order({ profileId }: Payer, orderId: string): Promise<Payable> {
+    const { branchId, duePaise, payBy } = await this.orders.due(profileId, orderId);
+    return {
+      branchId,
+      duePaise,
+      minimumPaise: duePaise,
+      hasTaxInvoice: false,
+      closesAt: payBy,
     };
   }
 

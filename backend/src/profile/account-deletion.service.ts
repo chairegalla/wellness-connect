@@ -5,12 +5,11 @@ import { AuditService } from '../audit/audit.service.js';
 import type { RequestInfo } from '../auth/request-info.js';
 import { SessionService } from '../auth/session.service.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { PharmacyPort, type PharmacyOrder } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { orderStatusName } from '../pharmacy/order-view.service.js';
 import { addDeletionJob, DELETION_QUEUE } from './account-deletion.processor.js';
 
 const ERASURE_DELAY_MS = 30 * 24 * 60 * 60 * 1000;
-const CLOSED_ORDERS: PharmacyOrder['status'][] = ['delivered', 'cancelled'];
 
 /** What the patient is shown before they confirm. */
 export interface DeletionSummary {
@@ -18,7 +17,7 @@ export interface DeletionSummary {
     HisAppointment,
     'appointmentId' | 'doctorId' | 'branchId' | 'mode' | 'startsAt'
   >[];
-  openOrders: Pick<PharmacyOrder, 'orderId' | 'status' | 'placedAt'>[];
+  openOrders: { orderId: string; status: string; placedAt: string }[];
   familyProfiles: { id: string; fullName: string }[];
 }
 
@@ -32,7 +31,6 @@ export class AccountDeletionService {
     private readonly audit: AuditService,
     private readonly sessions: SessionService,
     private readonly scheduling: SchedulingPort,
-    private readonly pharmacy: PharmacyPort,
   ) {}
 
   /**
@@ -49,12 +47,20 @@ export class AccountDeletionService {
       },
       orderBy: { createdAt: 'asc' },
     });
-    const patientIds = links
+    const people = links
       .filter(({ relationship, profile }) => relationship === 'SELF' || profile.links.length === 0)
-      .map(({ profile }) => profile.hisPatientId);
+      .map(({ profile }) => profile);
     const [appointments, orders] = await Promise.all([
-      Promise.all(patientIds.map((id) => this.scheduling.listAppointments(id))),
-      Promise.all(patientIds.map((id) => this.pharmacy.listOrders(id))),
+      Promise.all(people.map(({ hisPatientId }) => this.scheduling.listAppointments(hisPatientId))),
+      this.prisma.pharmacyOrder.findMany({
+        where: {
+          profileId: { in: people.map(({ id }) => id) },
+          // One that was never paid costs the patient nothing.
+          placedAt: { not: null },
+          status: { notIn: ['DELIVERED', 'CANCELLED'] },
+        },
+        orderBy: { placedAt: 'asc' },
+      }),
     ]);
 
     return {
@@ -69,10 +75,11 @@ export class AccountDeletionService {
           mode,
           startsAt,
         })),
-      openOrders: orders
-        .flat()
-        .filter(({ status }) => !CLOSED_ORDERS.includes(status))
-        .map(({ orderId, status, placedAt }) => ({ orderId, status, placedAt })),
+      openOrders: orders.map(({ id, status, placedAt }) => ({
+        orderId: id,
+        status: orderStatusName(status),
+        placedAt: placedAt!.toISOString(),
+      })),
       familyProfiles: links
         .filter(({ relationship }) => relationship !== 'SELF')
         .map(({ profile }) => ({ id: profile.id, fullName: profile.fullName })),

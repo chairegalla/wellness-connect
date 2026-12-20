@@ -67,7 +67,10 @@ export class ReceiptService {
     if (payment.hisReceiptId) {
       return (await this.billing.getReceiptPdf(payment.hisReceiptId)).data;
     }
-    const paidFor = `Consultation fee, booking ${payment.appointmentId}`;
+    const paidFor =
+      payment.purpose === 'PHARMACY_ORDER'
+        ? `Medicines, order ${payment.targetId}`
+        : `Consultation fee, booking ${payment.appointmentId}`;
     return buildReceipt({ ...content, receiptNumber: payment.id, paidFor });
   }
 }

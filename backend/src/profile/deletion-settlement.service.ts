@@ -3,10 +3,10 @@ import { AuditService } from '../audit/audit.service.js';
 import { isInTimeToChange } from '../config/change-cutoff.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PortError } from '../integrations/ports/common.js';
-import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
 import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import { SmsSender } from '../integrations/ports/sms.port.js';
 import { RefundService, type PaidItem } from '../payments/refund.service.js';
+import { OrderDeskService } from '../pharmacy/order-desk.service.js';
 
 const REASON = 'The patient deleted their account';
 
@@ -25,7 +25,7 @@ export class DeletionSettlementService {
     private readonly audit: AuditService,
     private readonly refunds: RefundService,
     private readonly scheduling: SchedulingPort,
-    private readonly pharmacy: PharmacyPort,
+    private readonly orders: OrderDeskService,
     private readonly sms: SmsSender,
   ) {}
 
@@ -92,7 +92,7 @@ export class DeletionSettlementService {
   ): Promise<Item[]> {
     const [appointments, orders] = await Promise.all([
       this.scheduling.listAppointments(hisPatientId),
-      this.pharmacy.listOrders(hisPatientId),
+      this.prisma.pharmacyOrder.findMany({ where: { profileId } }),
     ]);
     return [
       ...appointments.map(({ appointmentId: id, status, startsAt }): Item => {
@@ -108,13 +108,13 @@ export class DeletionSettlementService {
           cancel: () => this.scheduling.cancelAppointment(id, REASON),
         };
       }),
-      ...orders.map(({ orderId: id, status }): Item => ({
+      ...orders.map(({ id, status }): Item => ({
         type: 'pharmacy_order',
         id,
-        state: status === 'cancelled' ? status : status === 'delivered' ? 'closed' : 'open',
+        state: status === 'CANCELLED' ? 'cancelled' : status === 'DELIVERED' ? 'closed' : 'open',
         refundable: true,
         profileId,
-        cancel: () => this.pharmacy.cancelOrder(id, REASON),
+        cancel: () => this.orders.cancel(id, 'PATIENT'),
       })),
     ];
   }
@@ -126,7 +126,7 @@ export class DeletionSettlementService {
     try {
       await item.cancel();
     } catch (error) {
-      // Refused, for example because the order is already on its way. It then simply goes ahead.
+      // Refused, for example because the order is already packed. It then simply goes ahead.
       if (!(error instanceof PortError) || error.code === 'UNAVAILABLE') throw error;
       isCancelled = false;
       await this.refunds.discard(batch, [item]);

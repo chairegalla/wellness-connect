@@ -15,7 +15,7 @@ const minimumPaise = z.number();
 export const paymentSchema = z.object({
   paymentId: z.string(),
   purpose: z.enum(['BILL', 'DEPOSIT', 'APPOINTMENT', 'PHARMACY_ORDER']),
-  /** The bill or deposit, or for an appointment the `holdId` of the booking. */
+  /** The bill, deposit or pharmacy order, or for an appointment the `holdId` of the booking. */
   targetId: z.string(),
   /** Null when the branch is no longer listed. */
   branch,
@@ -30,7 +30,7 @@ export const paymentSchema = z.object({
   /**
    * What became of the money. Null until it is paid.
    * - `pending`: it has arrived, but the hospital system has not confirmed its use yet. Ask again.
-   * - `recorded`: it is on the bill, or counts towards the deposit.
+   * - `recorded`: it is on the bill, counts towards the deposit, or was used for the pharmacy order.
    * - `booked`: the appointment in `appointmentId` is booked.
    * - `refunded`: it came too late or was not needed, for example because the time was no longer
    *   held or the bill was paid at the branch. All of it goes back to the patient: see `refund`.
@@ -47,7 +47,10 @@ export const paymentSchema = z.object({
    * a bill with taxable items, and a receipt for anything else. Null when there is none, or none yet.
    */
   document: z.enum(['receipt', 'tax-invoice']).nullable(),
-  /** Also there for an appointment that was cancelled later on. */
+  /**
+   * Also there for an appointment or order that was cancelled later on. For an order it can be a
+   * part of the amount, for example when an item was out of stock.
+   */
   refund: z
     .object({
       amountPaise: z.number(),
@@ -156,8 +159,8 @@ export const depositListSchema = z.object({ deposits: z.array(depositSchema) });
  * for something this account has begun to pay, it answers with the same payment.
  *
  * Errors: BILL_NOT_FOUND, DEPOSIT_NOT_FOUND, HOLD_NOT_FOUND, NOTHING_DUE, AMOUNT_TOO_LOW,
- * AMOUNT_TOO_HIGH, HOLD_EXPIRED, PAYMENT_IN_PROGRESS and PAYMENTS_UNAVAILABLE, when the gateway
- * cannot be reached.
+ * AMOUNT_TOO_HIGH, HOLD_EXPIRED, ORDER_NOT_FOUND, ORDER_NOT_PAYABLE (given up or cancelled),
+ * PAYMENT_IN_PROGRESS and PAYMENTS_UNAVAILABLE, when the gateway cannot be reached.
  */
 export type NewPayment =
   | {
@@ -171,6 +174,12 @@ export type NewPayment =
       /** Pays for a slot that is held, at its price: the answer `awaiting-payment` to a booking. */
       purpose: 'APPOINTMENT';
       /** The `holdId`. */
+      targetId: string;
+    }
+  | {
+      /** Pays the `duePaise` of a pharmacy order. */
+      purpose: 'PHARMACY_ORDER';
+      /** The `orderId`. */
       targetId: string;
     };
 

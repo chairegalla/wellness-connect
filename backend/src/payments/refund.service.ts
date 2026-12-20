@@ -6,9 +6,9 @@ import { PortError } from '../integrations/ports/common.js';
 import { PaymentGateway, type Refund } from '../integrations/ports/payment-gateway.port.js';
 
 /**
- * What was paid for: an appointment or a pharmacy order, by its ID in the hospital system, or a
- * held slot that never became an appointment, by the ID of its `AppointmentHold`. Or one
- * `payment`, by its own ID, whatever it was for.
+ * What was paid for: an appointment, by its ID in the hospital system, a held slot that never became
+ * an appointment, by the ID of its `AppointmentHold`, or a pharmacy order, by the ID of its
+ * `PharmacyOrder`. Or one `payment`, by its own ID, whatever it was for.
  */
 export interface PaidItem {
   type: 'appointment' | 'appointment_hold' | 'pharmacy_order' | 'payment';
@@ -41,8 +41,12 @@ export class RefundService {
     batch: string,
     item: PaidItem,
     reason: string,
-    client: Prisma.TransactionClient = this.prisma,
+    client?: Prisma.TransactionClient,
   ): Promise<void> {
+    if (!client) {
+      return this.prisma.$transaction((tx) => this.prepare(batch, item, reason, tx));
+    }
+    await this.lock(item, client);
     const payments = await client.paymentAttempt.findMany({
       where: { ...paymentFor(item), status: 'PAID' },
       include: { refunds: { where: { status: { not: 'FAILED' } } } },
@@ -56,6 +60,42 @@ export class RefundService {
       }))
       .filter(({ amountPaise }) => amountPaise > 0);
     await client.refund.createMany({ data, skipDuplicates: true });
+  }
+
+  /**
+   * What the hospital still has of the money for this item. A refund that failed counts as gone:
+   * staff are handling it.
+   */
+  async heldPaise(item: PaidItem, tx: Prisma.TransactionClient): Promise<number> {
+    return total(await this.held(item, tx));
+  }
+
+  /**
+   * Records refunds of everything that was paid for this item beyond `keepPaise`, from the latest
+   * payment back. Repeating it records nothing more. The `batch` has to be a new one each time.
+   */
+  async prepareExcess(
+    batch: string,
+    item: PaidItem,
+    keepPaise: number,
+    reason: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    const payments = await this.held(item, tx);
+    let excess = total(payments) - keepPaise;
+    for (const { id, amountPaise } of payments) {
+      const refundPaise = Math.min(excess, amountPaise);
+      if (refundPaise <= 0) continue;
+      excess -= refundPaise;
+      await tx.refund.create({
+        data: {
+          paymentAttemptId: id,
+          amountPaise: refundPaise,
+          reason,
+          idempotencyKey: `${batch}:${id}`,
+        },
+      });
+    }
   }
 
   /** Drops prepared refunds of items that turned out not to be cancelled. */
@@ -123,13 +163,40 @@ export class RefundService {
       });
     }
     const all = await this.prisma.refund.findMany({ where: inBatch(batch) });
-    const total = (refunds: typeof all) => refunds.reduce((sum, r) => sum + r.amountPaise, 0);
     return {
       startedPaise: total(all.filter(({ status }) => status !== 'FAILED')),
       failedPaise: total(all.filter(({ status }) => status === 'FAILED')),
     };
   }
+
+  /** The payments for this item, the latest first, with what has not been refunded of each. */
+  private async held(item: PaidItem, tx: Prisma.TransactionClient) {
+    await this.lock(item, tx);
+    const payments = await tx.paymentAttempt.findMany({
+      where: { ...paymentFor(item), status: 'PAID' },
+      include: { refunds: true },
+      orderBy: [{ paidAt: 'desc' }, { id: 'desc' }],
+    });
+    return payments.map(({ id, amountPaise, refunds }) => ({
+      id,
+      amountPaise: amountPaise - total(refunds),
+    }));
+  }
+
+  /** Two refunds prepared at the same moment must see each other, or money goes back twice. */
+  private async lock(item: PaidItem, tx: Prisma.TransactionClient): Promise<void> {
+    const payments = await tx.paymentAttempt.findMany({
+      where: paymentFor(item),
+      select: { id: true },
+    });
+    const ids = payments.map(({ id }) => id);
+    await tx.$queryRaw`
+      SELECT "id" FROM "payment_attempts" WHERE "id" = ANY(${ids}::uuid[]) ORDER BY "id" FOR UPDATE`;
+  }
 }
+
+const total = (amounts: { amountPaise: number }[]) =>
+  amounts.reduce((sum, { amountPaise }) => sum + amountPaise, 0);
 
 function paymentFor({ type, id }: PaidItem): Prisma.PaymentAttemptWhereInput {
   if (type === 'payment') return { id };

@@ -26,8 +26,8 @@ const paymentSchema = z.discriminatedUnion('purpose', [
     targetId,
     amountPaise: z.int32().positive(),
   }),
-  // The price of an appointment is never up to the app.
-  z.strictObject({ purpose: z.literal('APPOINTMENT'), targetId }),
+  // The price of an appointment or an order is never up to the app.
+  z.strictObject({ purpose: z.enum(['APPOINTMENT', 'PHARMACY_ORDER']), targetId }),
 ]);
 
 /** Payments for the patient or family member the request is about. */

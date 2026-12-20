@@ -38,10 +38,11 @@ export interface RecordOrigin {
   branch: Pick<Branch, 'branchId' | 'name' | 'city'> | null;
 }
 
-type RecordKind = 'report' | 'prescription' | 'visit' | 'discharge_summary' | 'policy' | 'claim';
+type RecordKind =
+  'report' | 'prescription' | 'visit' | 'discharge_summary' | 'policy' | 'claim' | 'pharmacy_order';
 type RecordAction = `${RecordKind}.${'listed' | 'viewed' | 'downloaded'}`;
 
-/** What reports, prescriptions, visits and insurance claims have in common. */
+/** What reports, prescriptions, visits, insurance claims and orders have in common. */
 @Injectable()
 export class RecordAccessService {
   constructor(

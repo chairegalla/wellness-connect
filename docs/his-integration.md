@@ -67,6 +67,10 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 29. How does the insurance desk take in a new policy with images of the card, and can it record the result, the coverage and the date of the last update where our backend can read them?
 30. Which insurers and TPAs are empanelled at which branch, and who keeps that list up to date?
 31. Can we ask for all claims and pre-authorizations that changed since a given time, with the insurer's question and the documents it wants? Can documents be attached to a claim from outside?
+32. For each branch pharmacy, can we get the delivery fee, the order value from which delivery is free, the minimum order, the PIN codes it delivers to, and whether it can deliver medicines that need cooling? Who keeps them up to date?
+33. Does the pharmacy system give each medicine an ID that the prescriptions use too? Does it record the generic name, the form and the strength as separate fields, so that we can check that a substitute is the same?
+34. Can our backend send a paid order with our own ID, and safely send it again if the answer gets lost? Can we ask for all orders that changed since a given time?
+35. Can the pharmacist reject single items of an order, offer a substitute and wait for the patient's answer? Does the pharmacy system refuse to cancel an order once it is packed, and does it make a pickup code?
 
 ## Doctor search
 
@@ -115,10 +119,10 @@ The adapter must say who made a change: `hospitalChange` is only for changes by 
 
 Bills stay in the HIS and are read each time. The payments made in the app are in our `payment_attempts` table, one row per try, and the refunds in `refunds`. The code is in `backend/src/payments/`.
 
-1. `POST /v1/payments` with `purpose` (`BILL`, `DEPOSIT` or `APPOINTMENT`) and `targetId` (the bill, the deposit, or the hold of a booking) creates an order at the gateway. For a bill or deposit the app also sends `amountPaise`, which is checked against what the HIS says is due. The price of an appointment always comes from the server. A database rule allows one attempt in progress for the same thing.
+1. `POST /v1/payments` with `purpose` (`BILL`, `DEPOSIT`, `APPOINTMENT` or `PHARMACY_ORDER`) and `targetId` (the bill, the deposit, the hold of a booking, or the pharmacy order) creates an order at the gateway. For a bill or deposit the app also sends `amountPaise`, which is checked against what the HIS says is due. The price of an appointment or a pharmacy order always comes from the server. A database rule allows one attempt in progress for the same thing.
 2. The app opens the gateway's checkout with that order.
 3. The gateway sends a webhook to `POST /v1/payments/webhook`. If its signature is right, a job asks the gateway which payments the order has. Nothing in the webhook itself is believed, so a repeated or unknown one is harmless. The same question is asked when the app reads the payment, and every minute for payments that no webhook has settled.
-4. Once the gateway says that the money was taken, the payment is `PAID`. A job then records it in the HIS, or books the held slot, and saves the `outcome`. While the HIS is down the job is repeated, and a sweep every minute starts it again if Redis has lost it.
+4. Once the gateway says that the money was taken, the payment is `PAID`. A job then records it in the HIS, books the held slot, or places the pharmacy order, and saves the `outcome`. While the HIS is down the job is repeated, and a sweep every minute starts it again if Redis has lost it.
 
 An attempt that nobody begins to pay ends after `PAYMENT_TIMEOUT_MINUTES` (30), or when the held slot is released. One that the bank is still working on never ends by itself.
 
@@ -130,7 +134,7 @@ A refund that the gateway refuses is logged as an error, and the patient is aske
 
 **Advance deposits.** Every 5 minutes a job reads the open requests of all patients and tells the linked accounts about new ones, without saying that the patient is in hospital. Which ones they have heard of is in `deposit_notices`. The final bill deducts the deposits paid. From then on a deposit takes no more payments, and one that arrives later is refunded.
 
-**Receipts.** Those for bills and deposits come from the HIS. For a consultation fee the backend makes the PDF itself. For a bill with taxable items it makes a GST tax invoice instead, from the lines of the bill, with the bill number as the invoice number. Each payment for such a bill gives the same invoice with that payment on it. The tax is split into CGST and SGST, as every branch is in Telangana. The PDFs can only show Latin letters: others in a name become question marks.
+**Receipts.** Those for bills and deposits come from the HIS. For a consultation fee or a pharmacy order the backend makes the PDF itself. For a bill with taxable items it makes a GST tax invoice instead, from the lines of the bill, with the bill number as the invoice number. Each payment for such a bill gives the same invoice with that payment on it. The tax is split into CGST and SGST, as every branch is in Telangana. The PDFs can only show Latin letters: others in a name become question marks.
 
 What a real adapter has to do:
 
@@ -203,6 +207,38 @@ What a real adapter has to do:
 - **`submitPolicy`** replaces an earlier version with the same `reference`, and the policy is then pending until the desk has looked at the new one.
 - **`uploadClaimDocument`** tells the desk about the document, and must not attach the same `uploadId` twice.
 - **A claim has a `query`** only while the question is open, with the time when it was asked. The question and the reason for a rejected policy must be texts for the patient.
+
+## Pharmacy orders
+
+`/v1/pharmacy` has the branches with their delivery terms, the catalog, and the orders of the profile in `X-Profile-Id`. The code is in `backend/src/pharmacy/`. The catalog, the stock and the terms are read from `PharmacyPort` each time. The order itself is in our `pharmacy_orders` table, because the amounts, the payment and the patient's answers belong to the app. The pharmacy decides about everything else.
+
+1. `POST orders` checks the stock, the prescription and the delivery terms, and saves the order with the prices of that moment. The phone chooses its ID, and never sends a price.
+2. The patient pays with `POST /v1/payments`. An order that is not paid within an hour is given up.
+3. Once the payment has arrived, a job sends the order to the pharmacy (`placeOrder`). The pharmacy never sees an unpaid order.
+4. Every minute a job asks for the orders that changed (`listOrderChanges`, with an overlap), and tells the linked accounts about every new status. The notifications name no medicines.
+
+**Refunds.** What is paid for an order is compared with what it costs now, and anything above that goes back. So a refund cannot happen twice when a job or an answer of the pharmacy is repeated. The delivery fee is fixed when the order is placed. It is refunded only when the order is cancelled or no item is left.
+
+**Rejected prescriptions.** The pharmacist rejects single items, which puts the order on hold. These items are refunded at once. The patient can go on without them or cancel. After 24 hours without a decision the order is cancelled and refunded.
+
+**Substitutes.** A substitute must have the same generic name, form and strength as the item. Any other one is ignored, with an error in the log. If it costs more, the patient pays the difference before it is used. If it costs less, the difference is refunded. Without an answer, or without the payment, the item is removed and refunded after 24 hours.
+
+**Cancelling** works until the order is packed. The pharmacy decides which of the two came first. If it refuses, the app shows its phone number.
+
+**Splitting.** Medicines that may only be picked up can go into an order of their own, with `pickupOrderId`. Both orders are then paid, followed and cancelled separately.
+
+**Uploaded prescriptions** must be JPEG, PNG or PDF files of at most 10 MB. They are kept with the order, and deleted after a day if no order uses them. **Until task 15.7 is done, they reach the pharmacy without a malware scan and with the location data of photos, so the feature must not go live before that.**
+
+The feature flag `pharmacy` only stops new orders. Those already placed go on.
+
+What a real adapter has to do:
+
+- **`placeOrder`** must give the first order again when the same `reference` is sent twice. It may only answer `REJECTED` when there certainly is no order, because the patient then gets the money back. If there is any doubt, the answer is `UNAVAILABLE`.
+- **`cancelOrder`** must refuse with `CONFLICT` once the order is packed, also when both happen at the same moment.
+- **`updatedAt`** must change with every change to an order, also to a single item. Older news is ignored.
+- **`message`** must be a text for the patient, for example why a prescription was rejected.
+- **A rejected or removed item** is never taken back, because it has been refunded by then.
+- **The pharmacist** decides whether a prescription is still valid. The backend only checks that there is one.
 
 ## Findings
 
