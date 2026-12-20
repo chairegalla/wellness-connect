@@ -90,6 +90,12 @@ jobs:
           terraform init -backend=false -lockfile=readonly
           terraform validate
 
+      - name: Check the demo on one server
+        working-directory: infra/demo
+        run: |
+          terraform init -backend=false -lockfile=readonly
+          terraform validate
+
       # With a pretended AWS: there is no account in this, and nothing is created.
       - name: Plan all three environments
         working-directory: infra/app

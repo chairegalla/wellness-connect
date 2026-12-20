@@ -9,6 +9,7 @@ Terraform for AWS in Mumbai (`ap-south-1`), with copies of the backups in Hydera
 | `account/` | Once for each AWS account: the places for the images, and the domain of the API         |
 | `app/`     | The environment: network, database, Redis, files, secrets, backend, firewall and alarms |
 | `app/envs` | What differs between `dev`, `staging` and `production`                                  |
+| `demo/`    | A demo on one small server, with made-up data, for a free account. See its README       |
 
 Passwords and keys are made by Terraform and written to Secrets Manager. They are never in its state or output.
 
