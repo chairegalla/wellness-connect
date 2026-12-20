@@ -68,6 +68,8 @@ appId: host.exp.exponent
     timeout: 15000
 - runFlow:
     file: find-doctor.yaml
+- runFlow:
+    file: book-appointment.yaml
 
 - tapOn: 'Profile.*'
 # The page moves when the profile has loaded.

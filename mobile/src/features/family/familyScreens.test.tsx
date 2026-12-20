@@ -73,6 +73,7 @@ async function open(screenPath: string, routes: Routes = {}) {
     'GET /v1/profile': ({ profileId }) => ({ body: profileId === CHILD.id ? CHILD : OWN }),
     'GET /v1/family': family(member()),
     'GET /v1/branches': { body: [] },
+    'GET /v1/appointments': { body: { upcoming: [], past: [] } },
     ...routes,
   });
   const session = { accessToken: 'a', refreshToken: 'r', accountId: 'acc', profileId: OWN.id };

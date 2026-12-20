@@ -8,7 +8,6 @@
   },
   "placeholder": {
     "home": "Your next appointment, bills, new reports and today's doses will appear here.",
-    "appointments": "Book, reschedule and cancel visits across all branches.",
     "records": "Lab reports, prescriptions and visit history from every branch.",
     "pharmacy": "Order medicines for pickup or home delivery."
   },
@@ -124,7 +123,11 @@
     "CONSENT_NOT_NEEDED": "This person does not have to agree any more.",
     "NOT_THEIR_NUMBER": "Enter their own number, not yours or that of another parent or guardian.",
     "ACCESS_NOT_FOUND": "This person no longer has access to your data.",
-    "DOCTOR_NOT_FOUND": "This doctor is no longer listed. Search again to find another one."
+    "DOCTOR_NOT_FOUND": "This doctor is no longer listed. Search again to find another one.",
+    "APPOINTMENT_NOT_FOUND": "We could not find this appointment. It may have changed: look in your list of appointments.",
+    "APPOINTMENT_NOT_CHANGEABLE": "This appointment can no longer be changed in the app. Please call the branch.",
+    "TOO_LATE_TO_CHANGE": "Less than 2 hours are left, so you can no longer change this appointment in the app. Please call the branch.",
+    "FEE_DIFFERS": "You have already paid, and the fee at this branch is different. Choose a time at the same branch, or cancel for a full refund and book again."
   },
   "lock": {
     "title": "Welcome back",
@@ -396,8 +399,7 @@
     "fees": "Where and fees",
     "slots": "Free times in the next 14 days",
     "day": "Day",
-    "book": "Book appointment",
-    "bookingSoon": "Booking in the app is not ready yet. Please call the branch to book a visit."
+    "book": "Book appointment"
   },
   "branches": {
     "title": "Our branches",
@@ -410,5 +412,52 @@
     "notFound": "This branch is no longer listed.",
     "noMaps": "Could not open the maps app.",
     "noDialer": "Could not open the phone app. The number is {{phone}}."
+  },
+  "appointments": {
+    "one": "Appointment",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "noUpcoming": "You have no upcoming appointments.",
+    "unknownDoctor": "Doctor no longer listed",
+    "statuses": {
+      "confirmed": "Confirmed",
+      "checked-in": "Checked in",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no-show": "Missed"
+    },
+    "time": "Date and time",
+    "place": "Where",
+    "address": "Address",
+    "status": "Status",
+    "bookingId": "Booking ID",
+    "refund": "Refund",
+    "refunds": {
+      "started": "{{amount}} on its way to your original payment method",
+      "processed": "{{amount}} paid back",
+      "failed": "{{amount}} could not be paid back yet. Our billing team will contact you."
+    },
+    "booked": "Your appointment is booked.",
+    "bookedWithFee": "Your appointment is booked. Please pay {{fee}} at the branch.",
+    "moved": "Your appointment has been moved.",
+    "reschedule": "Change the time",
+    "cancel": "Cancel appointment",
+    "cancelWarning": "This frees your time for someone else. Anything you paid online is refunded in full.",
+    "cancelConfirm": "Yes, cancel it",
+    "keep": "Keep it"
+  },
+  "booking": {
+    "title": "Choose a time",
+    "currentTime": "Current time",
+    "newTime": "New time",
+    "summary": "Your appointment",
+    "for": "For",
+    "payAtBranch": "{{amount}}, to pay at the branch",
+    "taken": "Someone else just booked that time. Please choose another one.",
+    "takenNext": "Someone else just booked that time. These are the next free ones.",
+    "nextTimes": "Next free times",
+    "videoSoon": "Video consultations are paid online, which is not ready in the app yet. Please choose an in-person time, or call the branch.",
+    "confirm": "Confirm booking",
+    "confirmMove": "Move my appointment"
   }
 }
