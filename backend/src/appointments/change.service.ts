@@ -1,0 +1,199 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { Queue } from 'bullmq';
+import { AuditService } from '../audit/audit.service.js';
+import { apiError } from '../config/api-error.js';
+import { isInTimeToChange } from '../config/change-cutoff.js';
+import { PrismaService } from '../database/prisma.service.js';
+import { PortError } from '../integrations/ports/common.js';
+import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
+import { RefundService } from '../payments/refund.service.js';
+import { AppointmentListService, type AppointmentDetails } from './appointment-list.service.js';
+import { ReminderService } from './reminder.service.js';
+import { SlotService } from './slot.service.js';
+
+export const CHANGE_QUEUE = 'appointment-changes';
+const REASON = 'Cancelled by the patient';
+const BATCH_PREFIX = 'cancel:';
+/** Long enough for any cancellation that is still running to have finished. */
+const STUCK_AFTER_MS = 10 * 60_000;
+
+/** Moving and cancelling appointments, until 2 hours before they start. */
+@Injectable()
+export class ChangeService {
+  private readonly logger = new Logger(ChangeService.name);
+
+  constructor(
+    @InjectQueue(CHANGE_QUEUE) private readonly queue: Queue,
+    private readonly prisma: PrismaService,
+    private readonly audit: AuditService,
+    private readonly scheduling: SchedulingPort,
+    private readonly refunds: RefundService,
+    private readonly slots: SlotService,
+    private readonly reminders: ReminderService,
+    private readonly appointments: AppointmentListService,
+  ) {}
+
+  /** Moves it to another slot of the same doctor and consultation type. */
+  async reschedule(
+    accountId: string,
+    profileId: string,
+    appointmentId: string,
+    { branchId, slotId }: { branchId: string; slotId: string },
+  ): Promise<AppointmentDetails> {
+    const appointment = await this.ownAppointment(profileId, appointmentId);
+    await this.requireChangeable(appointment);
+    const { doctorId, mode } = appointment;
+    const place = { doctorId, branchId, mode };
+    if (!(await this.slots.findFree(place, slotId))) {
+      throw await this.slots.takenError(place, slotId);
+    }
+    if (branchId !== appointment.branchId) await this.requireSameFee(appointment, branchId);
+
+    const moved = await this.scheduling
+      .rescheduleAppointment(appointmentId, slotId)
+      .catch((error: unknown) => {
+        if (error instanceof PortError && error.code === 'CONFLICT') return null;
+        throw error;
+      });
+    if (!moved) throw await this.slots.takenError(place, slotId);
+    await this.prisma.$transaction(async (tx) => {
+      await this.reminders.plan(profileId, moved, tx);
+      await this.audit.record(
+        {
+          actor: { type: 'ACCOUNT', id: accountId },
+          action: 'appointment.rescheduled',
+          profileId,
+          entity: { type: 'appointment', id: appointmentId },
+        },
+        tx,
+      );
+    });
+    return this.details(moved);
+  }
+
+  /**
+   * Cancels it and refunds in full whatever was paid. The refund is recorded first and sent by a
+   * job, so that it is neither lost nor able to hold up the cancellation. Safe to repeat.
+   */
+  async cancel(
+    accountId: string,
+    profileId: string,
+    appointmentId: string,
+  ): Promise<AppointmentDetails> {
+    const appointment = await this.ownAppointment(profileId, appointmentId);
+    if (appointment.status === 'cancelled') return this.details(appointment);
+    await this.requireChangeable(appointment);
+
+    const batch = BATCH_PREFIX + appointmentId;
+    const item = { type: 'appointment' as const, id: appointmentId };
+    await this.refunds.prepare(batch, item, REASON);
+    let cancelled: HisAppointment;
+    try {
+      cancelled = await this.scheduling.cancelAppointment(appointmentId, REASON);
+    } catch (error) {
+      // Without an answer it may be cancelled all the same: the sweep settles the refund later.
+      if (!(error instanceof PortError) || error.code === 'UNAVAILABLE') throw error;
+      await this.refunds.discard(batch, [item]);
+      throw notChangeable();
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await this.reminders.drop(appointmentId, tx);
+      await this.audit.record(
+        {
+          actor: { type: 'ACCOUNT', id: accountId },
+          action: 'appointment.cancelled',
+          profileId,
+          entity: { type: 'appointment', id: appointmentId },
+        },
+        tx,
+      );
+    });
+    // Not awaited: the sweep sends what is missed here.
+    this.addSettleJob(appointmentId).catch((error: unknown) => {
+      this.logger.error({ err: error }, 'Could not queue a refund');
+    });
+    return this.details(cancelled);
+  }
+
+  /** Sends the refund of a cancellation, or drops it if the appointment was not cancelled. */
+  async settle(appointmentId: string): Promise<void> {
+    const batch = BATCH_PREFIX + appointmentId;
+    const appointment = await this.scheduling.getAppointment(appointmentId);
+    if (appointment?.status === 'cancelled') await this.refunds.send(batch);
+    else await this.refunds.discard(batch, [{ type: 'appointment', id: appointmentId }]);
+  }
+
+  /** Settles the refunds whose job was lost, or whose cancellation got no answer. */
+  async settleStuck(): Promise<void> {
+    const before = new Date(Date.now() - STUCK_AFTER_MS);
+    for (const batch of await this.refunds.unsentBatches(BATCH_PREFIX, before)) {
+      await this.addSettleJob(batch.slice(BATCH_PREFIX.length));
+    }
+  }
+
+  private async addSettleJob(appointmentId: string): Promise<void> {
+    const deduplication = { id: `settle-${appointmentId}` };
+    await this.queue.add('settle', { appointmentId }, { deduplication });
+  }
+
+  /** The same answer whether it does not exist or is someone else's. */
+  private async ownAppointment(profileId: string, appointmentId: string): Promise<HisAppointment> {
+    const [profile, appointment] = await Promise.all([
+      this.prisma.profile.findUniqueOrThrow({ where: { id: profileId } }),
+      this.scheduling.getAppointment(appointmentId),
+    ]);
+    if (appointment?.patientId !== profile.hisPatientId) {
+      throw apiError(
+        HttpStatus.NOT_FOUND,
+        'APPOINTMENT_NOT_FOUND',
+        'This appointment was not found.',
+      );
+    }
+    return appointment;
+  }
+
+  private async requireChangeable({ status, startsAt, branchId }: HisAppointment): Promise<void> {
+    if (status !== 'booked') throw notChangeable();
+    if (isInTimeToChange(startsAt, Date.now())) return;
+    const branches = await this.scheduling.listBranches();
+    throw apiError(
+      HttpStatus.CONFLICT,
+      'TOO_LATE_TO_CHANGE',
+      'Less than 2 hours are left. Please call the branch.',
+      { branchPhone: branches.find((branch) => branch.branchId === branchId)?.phone ?? null },
+    );
+  }
+
+  /** A payment stays as it is, so a paid appointment cannot move to a branch with another fee. */
+  private async requireSameFee(
+    { appointmentId, doctorId, branchId, mode }: HisAppointment,
+    newBranchId: string,
+  ): Promise<void> {
+    const paid = await this.prisma.paymentAttempt.count({
+      where: { purpose: 'APPOINTMENT', appointmentId, status: 'PAID' },
+    });
+    if (paid === 0) return;
+    const doctor = await this.scheduling.getDoctor(doctorId);
+    const feeAt = (id: string) =>
+      doctor?.fees.find((fee) => fee.branchId === id && fee.mode === mode)?.amountPaise;
+    if (feeAt(branchId) === feeAt(newBranchId)) return;
+    throw apiError(
+      HttpStatus.CONFLICT,
+      'FEE_DIFFERS',
+      'The fee at this branch is different. Please cancel and book again.',
+    );
+  }
+
+  private async details(appointment: HisAppointment): Promise<AppointmentDetails> {
+    return (await this.appointments.describe([appointment]))[0]!;
+  }
+}
+
+function notChangeable() {
+  return apiError(
+    HttpStatus.CONFLICT,
+    'APPOINTMENT_NOT_CHANGEABLE',
+    'This appointment can no longer be changed.',
+  );
+}

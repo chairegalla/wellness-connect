@@ -77,6 +77,13 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 
 `GET /v1/appointments` reads the list from the HIS each time.
 
+**Changes.** `POST /v1/appointments/:id/reschedule` and `.../cancel` work until 2 hours before the start. After that the answer is 409 `TOO_LATE_TO_CHANGE`, with the branch's phone number.
+
+- A move keeps the doctor and the consultation type. A paid appointment cannot move to a branch with a different fee (`FEE_DIFFERS`).
+- A cancellation refunds whatever was paid, in full. The refund is recorded before the HIS is asked to cancel, and a job sends it afterwards. If the HIS gives no answer, the job finds out later whether the appointment was cancelled, and sends or drops the refund.
+
+**Reminders.** Every account linked to the patient is reminded 24 hours and 2 hours before the start, in the inbox and by push. The reminders to come are in `appointment_reminders`, and a job sends the due ones every minute. It first checks the appointment in the HIS, so nobody is reminded of one that was cancelled. Only appointments booked in the app get reminders until task 6.6 reads the others from the HIS.
+
 ## Findings
 
 Not started.

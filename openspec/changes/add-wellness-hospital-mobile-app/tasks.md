@@ -44,11 +44,11 @@
 ## 6. Appointment booking (spec: appointment-booking)
 
 - [x] 6.1 Backend: booking through `SchedulingPort` with slot-taken handling, saving the appointment ID on its payment (`PaymentAttempt.appointmentId`) so that a cancellation can refund it, a 10-minute hold for video slots with a release job, and listing upcoming and past appointments with status; verify with tests covering a booking race and hold expiry
-- [ ] 6.2 Backend: reschedule and cancel with the 2-hour cutoff, starting a refund for prepaid bookings, and reminder jobs at 24 hours and 2 hours; verify with tests on cutoff boundaries and reminder scheduling
-- [ ] 6.3 Mobile: slot picker (opened by "Book appointment" on the doctor profile, which only shows a "not ready yet" notice until then), booking confirmation, appointments list, and reschedule and cancel flows; verify with screen tests and a Maestro booking flow
+- [x] 6.2 Backend: reschedule and cancel with the 2-hour cutoff, starting a refund for prepaid bookings, and reminder jobs at 24 hours and 2 hours; verify with tests on cutoff boundaries and reminder scheduling
+- [ ] 6.3 Mobile: slot picker (opened by "Book appointment" on the doctor profile, which only shows a "not ready yet" notice until then), booking confirmation, appointments list, and reschedule and cancel flows, with an `/appointment?id=` screen for one appointment, which reminders link to; verify with screen tests and a Maestro booking flow
 - [ ] 6.4 Mobile: push notification registration and device-token upload, with taps on a reminder opening the appointment; verify on a physical device with a test push
 - [ ] 6.5 Backend: booking limits (5 upcoming per profile, 1 per doctor per day, configurable; slots held for payment count too), the "Pay now" or "Pay at branch" choice for in-person bookings, check-in status and queue token sync from the HIS, and patient no-show marking (in-person from the HIS, video when the join window closes) with no refund; verify with tests on each limit, payment choice and no-show path
-- [ ] 6.6 Backend: hospital-initiated cancel and move from the HIS, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
+- [ ] 6.6 Backend: hospital-initiated cancel and move from the HIS, reminders (`ReminderService.plan`) for appointments booked outside the app, with push and SMS, full refunds, alternative slot suggestions, and accept-or-cancel for a moved appointment regardless of the 2-hour cutoff; verify with integration tests
 - [ ] 6.7 Mobile: limit messages, payment choice at booking, check-in and queue token display, no-show "Book again" action and the accept-or-cancel screen for a moved appointment; verify with screen tests
 
 ## 7. Bill payments (spec: bill-payments)

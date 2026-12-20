@@ -1,17 +1,36 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { AppointmentListService } from './appointment-list.service.js';
 import { AppointmentsController } from './appointments.controller.js';
 import { BookingService } from './booking.service.js';
+import { ChangeProcessor } from './change.processor.js';
+import { CHANGE_QUEUE, ChangeService } from './change.service.js';
 import { HoldProcessor } from './hold.processor.js';
 import { HOLD_QUEUE, HoldService } from './hold.service.js';
+import { ReminderService } from './reminder.service.js';
+import { SlotService } from './slot.service.js';
 
 @Module({
-  imports: [AuthModule, PaymentsModule, BullModule.registerQueue({ name: HOLD_QUEUE })],
+  imports: [
+    AuthModule,
+    PaymentsModule,
+    NotificationsModule,
+    BullModule.registerQueue({ name: HOLD_QUEUE }, { name: CHANGE_QUEUE }),
+  ],
   controllers: [AppointmentsController],
-  providers: [AppointmentListService, BookingService, HoldService, HoldProcessor],
+  providers: [
+    AppointmentListService,
+    SlotService,
+    BookingService,
+    HoldService,
+    HoldProcessor,
+    ChangeService,
+    ChangeProcessor,
+    ReminderService,
+  ],
   exports: [HoldService],
 })
 export class AppointmentsModule {}

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
+import { isInTimeToChange } from '../config/change-cutoff.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PortError } from '../integrations/ports/common.js';
 import { PharmacyPort } from '../integrations/ports/pharmacy.port.js';
@@ -7,8 +8,6 @@ import { SchedulingPort } from '../integrations/ports/scheduling.port.js';
 import { SmsSender } from '../integrations/ports/sms.port.js';
 import { RefundService, type PaidItem } from '../payments/refund.service.js';
 
-/** Later than this before an appointment, a patient can cancel but gets no refund. */
-const REFUND_CUTOFF_MS = 2 * 60 * 60 * 1000;
 const REASON = 'The patient deleted their account';
 
 interface Item extends PaidItem {
@@ -104,7 +103,7 @@ export class DeletionSettlementService {
           type: 'appointment',
           id,
           state: isOpen ? 'open' : status === 'cancelled' ? 'cancelled' : 'closed',
-          refundable: notice >= REFUND_CUTOFF_MS,
+          refundable: isInTimeToChange(startsAt, requestedAt.getTime()),
           profileId,
           cancel: () => this.scheduling.cancelAppointment(id, REASON),
         };

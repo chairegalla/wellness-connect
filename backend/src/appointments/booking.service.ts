@@ -1,25 +1,14 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { slotWindow } from '../doctors/slot-window.js';
 import type { AppointmentHold } from '../generated/prisma/client.js';
 import { PortError } from '../integrations/ports/common.js';
-import {
-  SchedulingPort,
-  type ConsultationMode,
-  type HisAppointment,
-} from '../integrations/ports/scheduling.port.js';
+import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { AppointmentListService, type AppointmentDetails } from './appointment-list.service.js';
 import { HoldService } from './hold.service.js';
+import { SlotService, type Place } from './slot.service.js';
 
-const MAX_NEXT_SLOTS = 5;
-
-export interface BookingRequest {
-  doctorId: string;
-  branchId: string;
-  mode: ConsultationMode;
-  slotId: string;
-}
+export type BookingRequest = Place & { slotId: string };
 
 export type BookingResult =
   | { status: 'booked'; appointment: AppointmentDetails; feeDuePaise: number | null }
@@ -30,6 +19,7 @@ export class BookingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scheduling: SchedulingPort,
+    private readonly slots: SlotService,
     private readonly holds: HoldService,
     private readonly appointments: AppointmentListService,
   ) {}
@@ -55,8 +45,7 @@ export class BookingService {
     const earlier = await this.earlierResult(accountId, profileId, slotId, fee);
     if (earlier) return earlier;
 
-    const slots = await this.scheduling.listSlots({ doctorId, branchId, mode, ...slotWindow() });
-    const slot = slots.find((item) => item.slotId === slotId);
+    const slot = await this.slots.findFree(request, slotId);
     if (slot) {
       // Without a fee nobody could pay for the video consultation, or it would be free by mistake.
       if (mode === 'video' && fee === null) {
@@ -77,10 +66,7 @@ export class BookingService {
       const result = hold && (await this.finish(hold, fee));
       if (result) return result;
     }
-    const free = await this.scheduling.listSlots({ doctorId, branchId, mode, ...slotWindow() });
-    throw apiError(HttpStatus.CONFLICT, 'SLOT_TAKEN', 'This time is no longer available.', {
-      nextSlots: free.filter((item) => item.slotId !== slotId).slice(0, MAX_NEXT_SLOTS),
-    });
+    throw await this.slots.takenError(request, slotId);
   }
 
   /** What this account already has for the slot, if it is still worth anything. */

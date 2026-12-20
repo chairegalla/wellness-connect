@@ -11,6 +11,12 @@ import {
 
 export type AppointmentStatus = 'confirmed' | 'checked-in' | 'completed' | 'cancelled' | 'no-show';
 
+export interface RefundSummary {
+  amountPaise: number;
+  /** `failed` means that the hospital's billing team has to handle it. */
+  status: 'started' | 'processed' | 'failed';
+}
+
 export interface AppointmentDetails extends Pick<
   HisAppointment,
   'appointmentId' | 'mode' | 'startsAt' | 'endsAt'
@@ -19,6 +25,8 @@ export interface AppointmentDetails extends Pick<
   /** Null when the doctor is no longer at the hospital. */
   doctor: Pick<Doctor, 'doctorId' | 'name' | 'specialty'> | null;
   branch: Pick<Branch, 'branchId' | 'name' | 'city' | 'address' | 'phone'> | null;
+  /** What is being paid back for a cancelled appointment. Null when nothing is. */
+  refund: RefundSummary | null;
 }
 
 const STATUS: Record<HisAppointmentStatus, AppointmentStatus> = {
@@ -58,8 +66,10 @@ export class AppointmentListService {
   async describe(appointments: HisAppointment[]): Promise<AppointmentDetails[]> {
     if (appointments.length === 0) return [];
     const doctorIds = [...new Set(appointments.map(({ doctorId }) => doctorId))];
-    const [branches, doctors] = await Promise.all([
+    const cancelled = appointments.filter(({ status }) => status === 'cancelled');
+    const [branches, refunds, doctors] = await Promise.all([
       this.scheduling.listBranches(),
+      this.refundsOf(cancelled.map(({ appointmentId }) => appointmentId)),
       Promise.all(doctorIds.map((id) => this.scheduling.getDoctor(id))),
     ]);
     return appointments.map(
@@ -82,9 +92,32 @@ export class AppointmentListService {
                 phone: branch.phone,
               }
             : null,
+          refund: refunds.get(appointmentId) ?? null,
         };
       },
     );
+  }
+
+  private async refundsOf(appointmentIds: string[]): Promise<Map<string, RefundSummary>> {
+    const summaries = new Map<string, RefundSummary>();
+    if (appointmentIds.length === 0) return summaries;
+    const payments = await this.prisma.paymentAttempt.findMany({
+      where: { purpose: 'APPOINTMENT', appointmentId: { in: appointmentIds } },
+      include: { refunds: true },
+    });
+    for (const id of appointmentIds) {
+      const refunds = payments
+        .filter(({ appointmentId }) => appointmentId === id)
+        .flatMap((payment) => payment.refunds);
+      if (refunds.length === 0) continue;
+      const isFailed = refunds.some(({ status }) => status === 'FAILED');
+      const isDone = refunds.every(({ status }) => status === 'PROCESSED');
+      summaries.set(id, {
+        amountPaise: refunds.reduce((sum, { amountPaise }) => sum + amountPaise, 0),
+        status: isFailed ? 'failed' : isDone ? 'processed' : 'started',
+      });
+    }
+    return summaries;
   }
 }
 
