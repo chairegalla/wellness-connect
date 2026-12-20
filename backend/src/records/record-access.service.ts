@@ -10,6 +10,7 @@ import type { RequestInfo } from '../auth/request-info.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { PortError, type DocumentFile } from '../integrations/ports/common.js';
+import { BulkAccessService } from './bulk-access.service.js';
 import { SchedulingPort, type Branch, type Doctor } from '../integrations/ports/scheduling.port.js';
 
 /** Who looks at the records of which person, for the audit log. */
@@ -68,6 +69,7 @@ export class RecordAccessService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly scheduling: SchedulingPort,
+    private readonly bulkAccess: BulkAccessService,
   ) {}
 
   async patientId({ profileId }: Viewer): Promise<string> {
@@ -96,6 +98,9 @@ export class RecordAccessService {
       entity: recordId ? { type: action.split('.')[0]!, id: recordId } : undefined,
       ...viewer.info,
     });
+    if (recordId) {
+      await this.bulkAccess.count(viewer.accountId, action.split('.')[0]!, recordId);
+    }
   }
 
   /** Reads a PDF from the hospital system. The file is named here: a test's name is private. */

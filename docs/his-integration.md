@@ -6,21 +6,22 @@
 
 The backend never talks to an outside system directly. Each one sits behind a port, and a setting chooses which adapter answers it. Every port uses its mock unless told otherwise, so local and dev environments need no setup.
 
-| Port             | Setting                   | Covers                                           |
-| ---------------- | ------------------------- | ------------------------------------------------ |
-| `HisPatientPort` | `HIS_PATIENT_ADAPTER`     | Finding, reading and registering patients        |
-| `SchedulingPort` | `SCHEDULING_ADAPTER`      | Branches, doctors, slots, holds and appointments |
-| `RecordsPort`    | `RECORDS_ADAPTER`         | Lab reports, prescriptions and visits            |
-| `BillingPort`    | `BILLING_ADAPTER`         | Bills, advance deposits, payments and receipts   |
-| `PharmacyPort`   | `PHARMACY_ADAPTER`        | Medicine catalog, stock and orders               |
-| `InsurancePort`  | `INSURANCE_ADAPTER`       | Insurers, policy checks and claims               |
-| `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds             |
-| `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                      |
-| `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                |
-| `SmsSender`      | `SMS_ADAPTER`             | Service messages by SMS, such as refund updates  |
-| `PushSender`     | `PUSH_ADAPTER`            | Push notifications                               |
-| `FileStorage`    | `FILE_STORAGE_ADAPTER`    | Private files with short-lived download links    |
-| `MalwareScanner` | `MALWARE_SCANNER_ADAPTER` | Scanning uploads: `clamav`, or a mock            |
+| Port             | Setting                   | Covers                                                         |
+| ---------------- | ------------------------- | -------------------------------------------------------------- |
+| `HisPatientPort` | `HIS_PATIENT_ADAPTER`     | Finding, reading and registering patients                      |
+| `SchedulingPort` | `SCHEDULING_ADAPTER`      | Branches, doctors, slots, holds and appointments               |
+| `RecordsPort`    | `RECORDS_ADAPTER`         | Lab reports, prescriptions and visits                          |
+| `BillingPort`    | `BILLING_ADAPTER`         | Bills, advance deposits, payments and receipts                 |
+| `PharmacyPort`   | `PHARMACY_ADAPTER`        | Medicine catalog, stock and orders                             |
+| `InsurancePort`  | `INSURANCE_ADAPTER`       | Insurers, policy checks and claims                             |
+| `PaymentGateway` | `PAYMENT_GATEWAY_ADAPTER` | Payment orders, webhooks and refunds                           |
+| `VideoProvider`  | `VIDEO_ADAPTER`           | Video rooms and join tokens                                    |
+| `OtpSender`      | `OTP_ADAPTER`             | OTP text messages                                              |
+| `SmsSender`      | `SMS_ADAPTER`             | Service messages by SMS, such as refund updates                |
+| `PushSender`     | `PUSH_ADAPTER`            | Push notifications                                             |
+| `FileStorage`    | `FILE_STORAGE_ADAPTER`    | Private files with short-lived download links: `s3`, or a mock |
+| `AuditArchive`   | `AUDIT_ARCHIVE_ADAPTER`   | The write-once copy of the audit log: `s3`, or a mock          |
+| `MalwareScanner` | `MALWARE_SCANNER_ADAPTER` | Scanning uploads: `clamav`, or a mock                          |
 
 The mock data is in `backend/src/integrations/mock/fixtures/`. It is made up, and its dates move with today's date. Changes made while the backend runs, such as a booking, are kept in memory and reset when it restarts.
 

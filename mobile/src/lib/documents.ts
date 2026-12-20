@@ -46,11 +46,13 @@ async function save({ path, profileId, fileName }: Document): Promise<File> {
 /** Thrown when no app on the phone can show a PDF. */
 export class NoViewerError extends Error {}
 
+/** An iPhone shows a PDF in the share sheet, so opening one needs the same warning as sharing it. */
+export const opensInShareSheet = () => Platform.OS !== 'android';
+
 /** Shows it in the phone's own PDF viewer. */
 export async function openDocument(document: Document): Promise<void> {
   const file = await save(document);
-  // The share sheet of an iPhone can show the file itself.
-  if (Platform.OS !== 'android') return Sharing.shareAsync(file.uri, { mimeType: PDF });
+  if (opensInShareSheet()) return Sharing.shareAsync(file.uri, { mimeType: PDF });
   try {
     await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
       data: file.contentUri,

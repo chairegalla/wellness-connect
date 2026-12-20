@@ -46,6 +46,15 @@ describe('what the app may do', () => {
     expect(headers['cache-control']).toBe('no-store');
   });
 
+  it('no answer may be kept by a phone, whether it has data or an error', async () => {
+    const found = await api.call('get', 'appointments', undefined, token, profileId).expect(200);
+    const refused = await api.call('get', 'appointments').expect(401);
+    const missing = await api.call('get', 'no-such-page').expect(404);
+    for (const { headers } of [found, refused, missing]) {
+      expect(headers['cache-control']).toBe('no-store');
+    }
+  });
+
   it('turning off video consultations hides them everywhere, and refuses them', async () => {
     const before = await doctor('DR-001');
     const video = before.slots.find(({ mode }) => mode === 'video')!;

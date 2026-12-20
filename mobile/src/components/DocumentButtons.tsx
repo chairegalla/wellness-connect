@@ -7,6 +7,7 @@ import {
   isShareWarningHidden,
   NoViewerError,
   openDocument,
+  opensInShareSheet,
   shareDocument,
   type Document,
 } from '@/lib/documents';
@@ -16,21 +17,30 @@ import { Notice } from './ui/Notice';
 
 type Props = { document: Document; openLabel?: string };
 
-/** Opens a PDF, or shares it after saying that the copy is no longer protected. */
+type Action = 'open' | 'share';
+
+/** Opens or shares a PDF, after saying that a shared copy is no longer protected. */
 export function DocumentButtons({ document, openLabel }: Props) {
   const { t } = useTranslation();
-  const [isWarning, setIsWarning] = useState(false);
+  /** What the patient wants to do, while the warning is there. */
+  const [warned, setWarned] = useState<Action | null>(null);
   const [isLastWarning, setIsLastWarning] = useState(false);
   const open = useMutation({ mutationFn: () => openDocument(document) });
   const share = useMutation({ mutationFn: () => shareDocument(document) });
   const ask = useMutation({
-    mutationFn: isShareWarningHidden,
-    onSuccess: (isHidden) => (isHidden ? share.mutate() : setIsWarning(true)),
+    mutationFn: (_action: Action) => isShareWarningHidden(),
+    onSuccess: (isHidden, action) => (isHidden ? run(action) : setWarned(action)),
   });
+  const run = (action: Action) => {
+    open.reset();
+    share.reset();
+    (action === 'open' ? open : share).mutate();
+  };
+  const openText = openLabel ?? t('documents.open');
   const isBusy = open.isPending || share.isPending || ask.isPending;
   const error = open.error ?? share.error;
 
-  if (isWarning) {
+  if (warned) {
     return (
       <>
         <Notice tone="info" text={t('documents.warning')} />
@@ -41,15 +51,14 @@ export function DocumentButtons({ document, openLabel }: Props) {
           onPress={() => setIsLastWarning(!isLastWarning)}
         />
         <Button
-          label={t('documents.share')}
+          label={warned === 'open' ? openText : t('documents.share')}
           onPress={() => {
-            setIsWarning(false);
+            setWarned(null);
             if (isLastWarning) void hideShareWarning();
-            open.reset();
-            share.mutate();
+            run(warned);
           }}
         />
-        <Button variant="link" label={t('common.cancel')} onPress={() => setIsWarning(false)} />
+        <Button variant="link" label={t('common.cancel')} onPress={() => setWarned(null)} />
       </>
     );
   }
@@ -63,18 +72,15 @@ export function DocumentButtons({ document, openLabel }: Props) {
       ) : null}
       <Button
         variant="secondary"
-        label={openLabel ?? t('documents.open')}
-        onPress={() => {
-          share.reset();
-          open.mutate();
-        }}
+        label={openText}
+        onPress={() => (opensInShareSheet() ? ask.mutate('open') : run('open'))}
         busy={open.isPending}
         disabled={isBusy && !open.isPending}
       />
       <Button
         variant="secondary"
         label={t('documents.share')}
-        onPress={() => ask.mutate()}
+        onPress={() => ask.mutate('share')}
         busy={share.isPending}
         disabled={isBusy && !share.isPending}
       />

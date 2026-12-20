@@ -18,6 +18,7 @@ import { SESSION_ALERT_QUEUE, SessionAlertService } from './session-alert.servic
 import { SessionService } from './session.service.js';
 import { StepUpController } from './step-up.controller.js';
 import { StepUpService } from './step-up.service.js';
+import { TokenService } from './token.service.js';
 
 /**
  * Sign-in, registration and sessions. Its guard covers the whole API, so a new route needs a
@@ -27,6 +28,7 @@ import { StepUpService } from './step-up.service.js';
   imports: [NotificationsModule, BullModule.registerQueue({ name: SESSION_ALERT_QUEUE })],
   controllers: [OtpController, AuthController, DevicesController, StepUpController],
   providers: [
+    TokenService,
     OtpLimiter,
     OtpService,
     SessionService,

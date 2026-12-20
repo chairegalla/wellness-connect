@@ -7,6 +7,7 @@ import { PortError } from '../integrations/ports/common.js';
 import { HisPatientPort } from '../integrations/ports/his-patient.port.js';
 import { SmsSender } from '../integrations/ports/sms.port.js';
 import { JWT_SECRET, PHONE, TestApi, registration } from '../testing/test-api.js';
+import { keyIdOf } from './token.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -301,7 +302,7 @@ describe('registration, sign-in and sessions', () => {
       const claims = decodeJwt(accessToken);
       const sign = (secret: string, expiresAt: number) =>
         new SignJWT({ ...claims, exp: expiresAt })
-          .setProtectedHeader({ alg: 'HS256' })
+          .setProtectedHeader({ alg: 'HS256', kid: keyIdOf(JWT_SECRET) })
           .sign(new TextEncoder().encode(secret));
       const now = Math.floor(Date.now() / 1000);
 

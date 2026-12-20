@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { BulkAccessService } from './bulk-access.service.js';
 import { ClaimPackService } from './claim-pack.service.js';
 import { PrescriptionsService } from './prescriptions.service.js';
 import { RecordAccessService } from './record-access.service.js';
@@ -16,6 +17,7 @@ import { VisitsService } from './visits.service.js';
   imports: [AuthModule, NotificationsModule, BullModule.registerQueue({ name: REPORT_QUEUE })],
   controllers: [RecordsController],
   providers: [
+    BulkAccessService,
     RecordAccessService,
     ReportReleasePolicy,
     ReportsService,
