@@ -51,16 +51,19 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 13. For each doctor, can we get the gender, years of experience, languages, a photo (as an https address), and a fee for each branch and consultation type? Search, filters and the doctor profile need them.
 14. For each branch, can we get the departments and the exact map location (latitude and longitude)? Until we have the location, directions can only use the address.
 15. Can we ask for the next free slot of many doctors in one call? Without it, every doctor search needs one call per doctor.
-
 16. When a patient checks in at a branch, does the HIS record it straight away, and does it give a queue number? Does the branch record patients who did not come, and can our backend mark a missed video consultation?
-17. Can our backend record an online payment against a bill, with the gateway's payment ID as the key? If the answer gets lost on the way, can we safely send the same payment again? Does the HIS refuse a payment that is more than what is due?
-18. Does the HIS make a PDF receipt for such a payment?
-19. How should a consultation fee that was paid online be recorded? Today the backend only books the appointment, so the branch cannot see in the HIS that the fee is paid.
-20. Can we get a list of the payments on a bill, including those made at the counter? Until then the app shows their total, and lists only the payments made in the app.
-21. Can we ask for all open advance deposit requests in one call, or be told about new ones? Does the final bill list the deposits that it deducts, and what happens to a deposit that is larger than the final bill?
-22. For each line of a bill, can we get the GST rate, the GST amount and the HSN or SAC code? May the bill number serve as the number of the GST tax invoice (at most 16 characters, without gaps within a financial year), or does the HIS issue its own invoices? The hospital's accountant has to approve the invoice layout.
-
 17. Can we ask for all appointments that were booked or changed since a given time? Does the HIS record whether the hospital or the patient made the change, when, and a coded reason?
+18. Can our backend record an online payment against a bill, with the gateway's payment ID as the key? If the answer gets lost on the way, can we safely send the same payment again? Does the HIS refuse a payment that is more than what is due?
+19. Does the HIS make a PDF receipt for such a payment?
+20. How should a consultation fee that was paid online be recorded? Today the backend only books the appointment, so the branch cannot see in the HIS that the fee is paid.
+21. Can we get a list of the payments on a bill, including those made at the counter? Until then the app shows their total, and lists only the payments made in the app.
+22. Can we ask for all open advance deposit requests in one call, or be told about new ones? Does the final bill list the deposits that it deducts, and what happens to a deposit that is larger than the final bill?
+23. For each line of a bill, can we get the GST rate, the GST amount and the HSN or SAC code? May the bill number serve as the number of the GST tax invoice (at most 16 characters, without gaps within a financial year), or does the HIS issue its own invoices? The hospital's accountant has to approve the invoice layout.
+24. Which report categories exist, and which of them must wait for the doctor? Are HIV tests, biopsies and cancer markers each in a category of their own? (See "Medical records".)
+25. Does the HIS record when a report became final and when it was released? Can it list the reports of all patients that changed since a given time?
+26. Are there PDF files of reports, prescriptions and signed discharge summaries? Are visit notes written for patients, or only for doctors? May a prescription be ordered again, and does the HIS record that for each medicine?
+27. For each prescribed medicine, can we get the generic names, the times of the day as data rather than text, and an ID that stays the same when the prescription is changed?
+28. Can the hospital's pharmacists give us a list of medicine families, so that a penicillin allergy also warns about amoxicillin?
 
 ## Doctor search
 
@@ -135,6 +138,42 @@ What a real adapter has to do:
 - The checkout in the app must not retry by itself after a failure. The app asks for a new payment instead.
 
 With the mock gateway, `POST /v1/mock-checkout/:gatewayOrderId` with `{"result": "captured"}` stands in for the checkout. The result can also be `failed`, or `created` for a payment that is still on its way.
+
+## Medical records
+
+`GET /v1/reports`, `/v1/prescriptions` and `/v1/visits` list the records of the profile in `X-Profile-Id`, and the same paths with an ID open one. The documents are at `/v1/reports/:id/pdf`, `/v1/prescriptions/:id/pdf` and `/v1/visits/:id/discharge-summary`. The code is in `backend/src/records/`. Everything is read from `RecordsPort` each time and nothing is kept. Every list, view and download is in the audit log, and if that entry cannot be written, the record is not shown.
+
+**Sensitive reports.** `SENSITIVE_REPORT_CATEGORIES` lists the categories that wait for the doctor. Left empty, it is HIV tests, histopathology, cytology and tumour markers. A report without a category is held back too. One class, `ReportReleasePolicy`, decides for the lists, the documents and the notifications:
+
+| `releasedToPatient` | What the patient sees                                              | Notification |
+| ------------------- | ------------------------------------------------------------------ | ------------ |
+| `true`              | The report, like any other                                         | On release   |
+| `false`             | "Awaiting doctor review", with the name of the test and the date   | None yet     |
+| `null`              | "Collect from your doctor", with the name of the test and the date | Never        |
+
+The release flag is ignored for all other categories: those reports are shown as soon as they are ready.
+
+**"New report" messages.** Every minute a job asks for the reports that changed since the last time, and tells each linked account about those that became final or were released. The message has the person's name and the test, and for a sensitive report only the person's name. `sync_positions` holds how far the job got, with 10 minutes of overlap, and `report_announcements` holds which reports were announced. A report is announced once, so a later correction is not news. Nobody is told about a report that was ready before they were linked to the person.
+
+A real adapter must therefore:
+
+- **Give each report a precise category.** If HIV tests are filed under "serology", they cannot be told apart from harmless ones.
+- **Keep `reportedAt` at the moment the report became final,** also after a correction.
+- **List changed reports of all patients by time** (`listReportChanges`), including a release, at most 10 minutes after they happen.
+- **Give the out-of-range flags.** The app shows the lab's flags and does not compare values with ranges itself.
+- **Put only text meant for the patient in a visit's `summary`,** and report a discharge summary only once it is signed. Neither the app nor the backend can tell whether such a text mentions a result that is still held back.
+
+## Medicines
+
+`/v1/medications` is the list of medicines that a person takes, with the doses they logged. The code is in `backend/src/medications/`. Unlike the records, this list belongs to the app: nothing is sent to the HIS, and the hospital's doctors do not see it.
+
+**From a prescription.** `POST /v1/medications/from-prescription` copies each medicine with its dose, frequency and duration. The course starts on the day the prescription was issued, also when the patient adds it later, and medicines whose course is over are left out. The reminder times come from `timing`: morning 8:00, afternoon 13:00, evening 18:00 and night 21:00. Without `timing` there are no reminders until the patient chooses times: the backend does not guess what a text such as "1-0-1" means.
+
+**Allergies.** Before a medicine is saved, its name and ingredients are compared with the allergies on the profile. A match gives 409 `ALLERGY_MATCH`, and the medicine is only saved with `confirmAllergyMatch: true`. For a medicine that the patient typed in, the ingredients come from the pharmacy's catalog (`PharmacyPort.searchCatalog`). If the catalog does not answer, the medicine is not saved. **The check compares names only.** A patient with a penicillin allergy is not warned about amoxicillin. Warning about families of medicines needs a list from the hospital's pharmacists.
+
+**Doses.** `POST /v1/medications/doses` takes what phones logged while they were offline. There is one log for each dose. If two phones disagree, taken wins over skipped, and skipped over missed, whichever came first: believing that a dose was not taken when it was can lead to a second one. It also means that "taken" cannot be changed back.
+
+A real adapter must therefore give each medicine of a prescription an ID that never changes, its ingredients by generic name, and structured times of the day.
 
 ## Findings
 

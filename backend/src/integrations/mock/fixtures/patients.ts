@@ -213,7 +213,7 @@ export function buildAppointments(now: Date): HisAppointment[] {
 
 export function buildReports(now: Date): LabReport[] {
   const AMP = BRANCH.ameerpet;
-  return [
+  const reports: Omit<LabReport, 'changedAt'>[] = [
     {
       reportId: 'RPT-1001',
       patientId: PATIENT.lakshmi,
@@ -312,6 +312,7 @@ export function buildReports(now: Date): LabReport[] {
       category: 'biochemistry',
       orderedByDoctorId: 'DR-022',
       collectedAt: istDateTime(now, -1, '08:45'),
+      expectedAt: istDateTime(now, 1, '18:00'),
       status: 'pending',
       releasedToPatient: true,
       results: [],
@@ -373,6 +374,10 @@ export function buildReports(now: Date): LabReport[] {
       ],
     },
   ];
+  return reports.map((report) => ({
+    ...report,
+    changedAt: report.reportedAt ?? report.collectedAt,
+  }));
 }
 
 export function buildPrescriptions(now: Date): Prescription[] {
@@ -386,18 +391,26 @@ export function buildPrescriptions(now: Date): Prescription[] {
       issuedAt: istDateTime(now, -60, '10:20'),
       items: [
         {
+          itemId: '1',
           medicineName: 'Metformin 500 mg',
+          ingredients: ['Metformin'],
           dose: '1 tablet',
           frequency: 'Twice a day',
+          timing: ['morning', 'night'],
           durationDays: 90,
           instructions: 'After meals',
+          refillable: true,
         },
         {
+          itemId: '2',
           medicineName: 'Atorvastatin 10 mg',
+          ingredients: ['Atorvastatin'],
           dose: '1 tablet',
           frequency: 'Once a day',
+          timing: ['night'],
           durationDays: 90,
           instructions: 'At night',
+          refillable: true,
         },
       ],
     },
@@ -409,17 +422,25 @@ export function buildPrescriptions(now: Date): Prescription[] {
       issuedAt: istDateTime(now, -30, '10:20'),
       items: [
         {
+          itemId: '1',
           medicineName: 'Paracetamol 650 mg',
+          ingredients: ['Paracetamol'],
           dose: '1 tablet',
           frequency: 'Up to 3 times a day when needed',
+          timing: [],
           durationDays: 5,
+          refillable: false,
         },
         {
+          itemId: '2',
           medicineName: 'Cetirizine 10 mg',
+          ingredients: ['Cetirizine'],
           dose: '1 tablet',
           frequency: 'Once a day',
+          timing: ['night'],
           durationDays: 5,
           instructions: 'At night',
+          refillable: false,
         },
       ],
     },
@@ -431,10 +452,14 @@ export function buildPrescriptions(now: Date): Prescription[] {
       issuedAt: istDateTime(now, -40, '11:40'),
       items: [
         {
+          itemId: '1',
           medicineName: 'Amoxicillin oral suspension 250 mg/5 ml',
+          ingredients: ['Amoxicillin'],
           dose: '5 ml',
           frequency: 'Three times a day',
+          timing: ['morning', 'afternoon', 'night'],
           durationDays: 7,
+          refillable: false,
         },
       ],
     },
@@ -455,6 +480,7 @@ export function buildVisits(now: Date): Visit[] {
       startedAt: istDateTime(now, -30, '10:00'),
       endedAt: istDateTime(now, -30, '10:20'),
       summary: 'Fever and sore throat. Viral illness; rest and fluids.',
+      hasDischargeSummary: false,
     },
     {
       visitId: 'V-9002',
@@ -465,6 +491,18 @@ export function buildVisits(now: Date): Visit[] {
       startedAt: istDateTime(now, -60, '10:00'),
       endedAt: istDateTime(now, -60, '10:20'),
       summary: 'Diabetes review. Continue current medicines.',
+      hasDischargeSummary: false,
+    },
+    {
+      visitId: 'ADM-7000',
+      patientId: PATIENT.lakshmi,
+      branchId: AMP,
+      doctorId: 'DR-001',
+      type: 'inpatient',
+      startedAt: istDateTime(now, -200, '21:30'),
+      endedAt: istDateTime(now, -197, '12:00'),
+      summary: 'Treated for dengue fever.',
+      hasDischargeSummary: true,
     },
     {
       visitId: ADMISSION_ID,
@@ -474,6 +512,7 @@ export function buildVisits(now: Date): Visit[] {
       type: 'inpatient',
       startedAt: istDateTime(now, -3, '22:15'),
       summary: 'Admitted with pneumonia.',
+      hasDischargeSummary: false,
     },
   ];
 }

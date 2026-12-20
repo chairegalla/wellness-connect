@@ -79,6 +79,7 @@ export class ExportContentService {
             Instructions: medicine.instructions,
             Start: isoDay(medicine.startDate),
             End: medicine.endDate && isoDay(medicine.endDate),
+            'Units left': medicine.unitsRemaining?.toString() ?? null,
             Removed: medicine.removedAt?.toISOString() ?? null,
           })),
         },

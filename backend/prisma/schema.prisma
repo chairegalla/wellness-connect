@@ -88,6 +88,7 @@ model Profile {
   appointmentReminders         AppointmentReminder[]
   videoNoShowChecks            VideoNoShowCheck[]
   depositNotices               DepositNotice[]
+  reportAnnouncements          ReportAnnouncement[]
   hospitalChanges              HospitalChange[]
   paymentAttempts              PaymentAttempt[]
   notifications                Notification[]
@@ -277,9 +278,13 @@ model Medication {
   source                   MedicationSource
   /// The HIS prescription ID when added from a prescription.
   prescriptionId           String?          @map("prescription_id")
+  /// Which medicine of that prescription. A partial unique index keeps each on the list once.
+  prescriptionItemId       String?          @map("prescription_item_id")
   /// Units taken each time and units left, for the refill alert. Null when not tracked.
   unitsPerDose             Decimal?         @map("units_per_dose") @db.Decimal(8, 2)
   unitsRemaining           Decimal?         @map("units_remaining") @db.Decimal(8, 2)
+  /// When the patient entered the units left. Doses taken since then are subtracted.
+  unitsCountedAt           DateTime?        @map("units_counted_at") @db.Timestamptz(3)
   refillAlertedAt          DateTime?        @map("refill_alerted_at") @db.Timestamptz(3)
   /// Set when the patient saved the medicine despite an allergy warning.
   allergyWarningAcceptedAt DateTime?        @map("allergy_warning_accepted_at") @db.Timestamptz(3)
@@ -308,6 +313,7 @@ model DoseLog {
   medicationId String     @map("medication_id") @db.Uuid
   scheduledAt  DateTime   @map("scheduled_at") @db.Timestamptz(3)
   status       DoseStatus
+  /// When the patient answered the reminder, which may be long before the phone was online.
   recordedAt   DateTime   @default(now()) @map("recorded_at") @db.Timestamptz(3)
   medication   Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
 
@@ -430,6 +436,18 @@ model SyncPosition {
   syncedAt DateTime @map("synced_at") @db.Timestamptz(3)
 
   @@map("sync_positions")
+}
+
+/// A report that patients have been told about, so that nobody is told twice.
+model ReportAnnouncement {
+  /// The HIS report.
+  reportId    String   @id @map("report_id")
+  profileId   String   @map("profile_id") @db.Uuid
+  announcedAt DateTime @default(now()) @map("announced_at") @db.Timestamptz(3)
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("report_announcements")
 }
 
 // ---------------------------------------------------------------- Payment ledger

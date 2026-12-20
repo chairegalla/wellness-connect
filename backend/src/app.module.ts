@@ -12,8 +12,10 @@ import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { CheckoutModule } from './payments/checkout.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { MedicationsModule } from './medications/medications.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
+import { RecordsModule } from './records/records.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
 
@@ -36,6 +38,8 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     DoctorsModule,
     AppointmentsModule,
     CheckoutModule,
+    RecordsModule,
+    MedicationsModule,
   ],
 })
 export class AppModule {}

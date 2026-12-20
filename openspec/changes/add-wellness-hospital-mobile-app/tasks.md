@@ -53,15 +53,15 @@
 
 ## 7. Bill payments (spec: bill-payments)
 
-- [ ] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling (a payment that arrives after its booking or order was cancelled is refunded), a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
+- [x] 7.1 Backend: bills list and detail with the insurance-covered amount, gateway order creation with an idempotency key per payment attempt and one attempt in progress per bill, signed webhook handling (a payment that arrives after its booking or order was cancelled is refunded), a reconciliation job, receipt PDF generation and refund status tracking; verify with tests for success, failure, a duplicate attempt and an unclear payment result
 - [ ] 7.2 Mobile: bills screens, gateway checkout, the "Payment processing" state, receipt download and refund status; verify with screen tests and a sandbox payment on a device
 - [ ] 7.3 Connect video-appointment prepayment (from 6.1) to the checkout: the payment's `targetId` is the `holdId`, the confirmed payment calls `HoldService.confirmPaid`, "Confirm booking" in `book.tsx` works for video slots too (it is off until then), the patient can choose "Pay now" or "Pay at branch" for a visit in person (`payment` in the booking request), and is told when a payment came too late and is refunded; verify end to end that an unpaid hold is released and a paid hold is confirmed
-- [ ] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup
+- [x] 7.4 Backend: partial payments within the configured minimum and the amount due, inpatient advance deposit requests with notification and deduction on the final bill, and GST tax invoices for taxable items; verify with tests for several partial payments on one bill, a deposit deducted on the final bill and the invoice tax breakup
 - [ ] 7.5 Mobile: amount entry for partial payment, the deposit request screen and invoice download; verify with screen tests and a sandbox partial payment
 
 ## 8. Medical records (spec: medical-records)
 
-- [ ] 8.1 Backend: lab reports with status and out-of-range flags, prescriptions, visit history and discharge summaries, PDF download endpoints, audit logging on every view and download, and a report-final notification job with no result values in the payload; verify with integration tests and an assertion on the push payload
+- [x] 8.1 Backend: lab reports with status and out-of-range flags, prescriptions, visit history and discharge summaries, PDF download endpoints, audit logging on every view and download, and a report-final notification job with no result values in the payload; verify with integration tests and an assertion on the push payload
 - [ ] 8.2 Mobile: records screens, a PDF viewer, the share sheet and the "Order from pharmacy" and "Add to my medicines" actions; record screens use FLAG_SECURE on Android and are blurred in the iOS app switcher. Verify with screen tests and a manual screenshot check
 - [ ] 8.3 Backend and mobile: sensitive report categories (configurable) held as "Awaiting doctor review" with no result values until the release flag is set, with the notification sent on release, or the fallback from design decision 13 if task 2.5 finds no release flag; verify with integration tests that no result values are returned before release
 
@@ -80,7 +80,7 @@
 
 ## 11. Medication management (spec: medication-management)
 
-- [ ] 11.1 Backend: medication list CRUD for each profile, the dose-log sync endpoint and an allergy-match check; verify with unit tests, including a case-insensitive ingredient match
+- [x] 11.1 Backend: medication list CRUD for each profile, the dose-log sync endpoint and an allergy-match check; verify with unit tests, including a case-insensitive ingredient match
 - [ ] 11.2 Mobile: medication list screens, adding from a prescription, and local scheduled dose reminders with "Taken" and "Skip" actions that are rescheduled whenever the list changes and stop after the end date; verify with unit tests on the scheduling logic and an offline reminder check on a device
 - [ ] 11.3 Mobile: 30-day adherence view and the low-supply refill alert (3 days or fewer) that links to a pharmacy order; verify with unit tests on the supply calculation
 

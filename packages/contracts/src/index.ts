@@ -7,6 +7,8 @@ export * from './branches';
 export * from './doctors';
 export * from './appointments';
 export * from './payments';
+export * from './records';
+export * from './medications';
 export * from './profile';
 export * from './privacy';
 export * from './family';
