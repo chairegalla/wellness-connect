@@ -13,6 +13,7 @@ import { LockScreen } from '@/features/lock/LockScreen';
 import { useLockStore } from '@/features/lock/lockStore';
 import { MedicineReminders } from '@/features/medicines/MedicineReminders';
 import { stopReminders } from '@/features/medicines/refreshReminders';
+import { useAppLanguage } from '@/i18n/language';
 import { removeDocuments } from '@/lib/documents';
 import { startMonitoring } from '@/lib/monitoring/monitoring';
 import { watchNetwork } from '@/lib/network';
@@ -28,6 +29,7 @@ export { CrashScreen as ErrorBoundary };
 export const unstable_settings = { screenErrorBoundary: CrashScreen };
 
 export default function RootLayout() {
+  useAppLanguage();
   const { t } = useTranslation();
   const [queryClient] = useState(createQueryClient);
   const status = useSessionStore((state) => state.status);
@@ -187,6 +189,10 @@ export default function RootLayout() {
                 <Stack.Screen
                   name="data-access"
                   options={{ headerShown: true, title: t('dataAccess.title') }}
+                />
+                <Stack.Screen
+                  name="language"
+                  options={{ headerShown: true, title: t('language.title') }}
                 />
                 <Stack.Screen name="help" options={{ headerShown: true, title: t('help.title') }} />
                 <Stack.Screen

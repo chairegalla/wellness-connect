@@ -13,7 +13,7 @@ type Opening = { profileId: string; screen: '/medicines' | '/pharmacy' };
 
 /** Shows nothing. Keeps the phone's reminders right and takes the answers to them. */
 export function MedicineReminders() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   const isOn = useFeature('medications');
@@ -40,7 +40,8 @@ export function MedicineReminders() {
   useEffect(() => {
     if (!isOn) void stopReminders();
     else if (isOpen && isOnline) void refreshReminders(queryClient);
-  }, [isOn, isOpen, isOnline, queryClient]);
+    // In a new language, the reminders that are already set get new texts.
+  }, [isOn, isOpen, isOnline, i18n.language, queryClient]);
 
   // Only once the patient has unlocked the app.
   useEffect(() => {

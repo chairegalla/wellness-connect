@@ -10,6 +10,7 @@ import { useFeature } from '@/features/app-config/appConfigStore';
 import { signOut } from '@/features/auth/authApi';
 import { maskMobile } from '@/features/auth/validation';
 import { useActiveProfile } from '@/features/profile/profileApi';
+import { appLanguages } from '@/i18n/language';
 import { formatDate } from '@/lib/dates';
 import { colors } from '@/lib/theme';
 import { useSessionStore } from '@/store/session';
@@ -116,6 +117,14 @@ function AccountLinks() {
         label={t('profile.privacy')}
         onPress={() => router.push('/privacy')}
       />
+      {appLanguages().length > 1 ? (
+        <Button
+          variant="secondary"
+          label={t('language.title')}
+          onPress={() => router.push('/language')}
+          worksOffline
+        />
+      ) : null}
       <Button variant="secondary" label={t('help.title')} onPress={() => router.push('/help')} />
     </>
   );

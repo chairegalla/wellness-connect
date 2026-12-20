@@ -887,5 +887,11 @@
     "write": "Write an email",
     "policy": "Read the privacy policy",
     "failed": "Your phone could not open this."
+  },
+  "language": {
+    "name": "English",
+    "title": "Language",
+    "device": "Same as my phone",
+    "documents": "Reports, prescriptions and bills stay in the language in which the hospital issued them."
   }
 }
