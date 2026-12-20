@@ -411,35 +411,51 @@ enum PaymentStatus {
   @@map("payment_status")
 }
 
+/// What became of the money of a paid attempt.
+enum PaymentOutcome {
+  /// Recorded against the bill or deposit in the HIS.
+  RECORDED
+  BOOKED
+  /// It could not be used, for example because the slot was lost or the bill was already paid.
+  REFUNDED
+
+  @@map("payment_outcome")
+}
+
 /// One row per payment attempt (design decision 15). Amounts are in paise. Kept for the legal
 /// retention period, so an account with payments cannot be deleted, only erased.
 model PaymentAttempt {
-  id               String         @id @default(uuid(7)) @db.Uuid
-  accountId        String         @map("account_id") @db.Uuid
-  profileId        String?        @map("profile_id") @db.Uuid
-  branchId         String         @map("branch_id")
+  id               String          @id @default(uuid(7)) @db.Uuid
+  accountId        String          @map("account_id") @db.Uuid
+  profileId        String?         @map("profile_id") @db.Uuid
+  branchId         String          @map("branch_id")
   purpose          PaymentPurpose
   /// The HIS ID of the bill, deposit or pharmacy order being paid, or the ID of the AppointmentHold.
-  targetId         String         @map("target_id")
+  targetId         String          @map("target_id")
   /// The HIS appointment this paid for. Set when the booking is confirmed: a cancellation finds
   /// the payment to refund by it.
-  appointmentId    String?        @map("appointment_id")
-  amountPaise      Int            @map("amount_paise")
-  currency         String         @default("INR") @db.Char(3)
-  status           PaymentStatus  @default(PENDING)
-  idempotencyKey   String         @unique @map("idempotency_key")
-  gatewayOrderId   String?        @unique @map("gateway_order_id")
-  gatewayPaymentId String?        @unique @map("gateway_payment_id")
+  appointmentId    String?         @map("appointment_id")
+  amountPaise      Int             @map("amount_paise")
+  currency         String          @default("INR") @db.Char(3)
+  status           PaymentStatus   @default(PENDING)
+  idempotencyKey   String          @unique @map("idempotency_key")
+  gatewayOrderId   String?         @unique @map("gateway_order_id")
+  gatewayPaymentId String?         @unique @map("gateway_payment_id")
   /// For example upi or card. Card details are never stored.
   method           String?
-  failureReason    String?        @map("failure_reason")
+  /// DECLINED, CANCELLED or EXPIRED.
+  failureReason    String?         @map("failure_reason")
+  /// Null on a paid attempt means that something is still to be done: jobs try until it is set.
+  outcome          PaymentOutcome?
   /// Set once the payment has been recorded in the HIS.
-  hisReceiptId     String?        @map("his_receipt_id")
-  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  paidAt           DateTime?      @map("paid_at") @db.Timestamptz(3)
-  account          Account        @relation(fields: [accountId], references: [id], onDelete: Restrict)
-  profile          Profile?       @relation(fields: [profileId], references: [id], onDelete: SetNull)
+  hisReceiptId     String?         @map("his_receipt_id")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paidAt           DateTime?       @map("paid_at") @db.Timestamptz(3)
+  /// When a pending attempt that nobody has begun to pay is given up.
+  expiresAt        DateTime?       @map("expires_at") @db.Timestamptz(3)
+  account          Account         @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  profile          Profile?        @relation(fields: [profileId], references: [id], onDelete: SetNull)
   refunds          Refund[]
 
   @@index([accountId, createdAt])
@@ -447,6 +463,7 @@ model PaymentAttempt {
   @@index([purpose, targetId])
   @@index([appointmentId])
   @@index([status, createdAt])
+  @@index([status, outcome])
   @@map("payment_attempts")
 }
 

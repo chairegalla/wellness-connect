@@ -100,6 +100,7 @@ describePaymentGatewayContract('mock', () => {
   return {
     adapter,
     signWebhook: signMockWebhook,
+    paymentWebhook: (order) => adapter.simulatePayment(order.gatewayOrderId).rawBody,
     capturePayment: async (order) =>
       adapter.simulatePayment(order.gatewayOrderId).payment.gatewayPaymentId,
   };

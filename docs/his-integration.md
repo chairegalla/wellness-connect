@@ -53,6 +53,10 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 15. Can we ask for the next free slot of many doctors in one call? Without it, every doctor search needs one call per doctor.
 
 16. When a patient checks in at a branch, does the HIS record it straight away, and does it give a queue number? Does the branch record patients who did not come, and can our backend mark a missed video consultation?
+17. Can our backend record an online payment against a bill, with the gateway's payment ID as the key? If the answer gets lost on the way, can we safely send the same payment again? Does the HIS refuse a payment that is more than what is due?
+18. Does the HIS make a PDF receipt for such a payment?
+19. How should a consultation fee that was paid online be recorded? Today the backend only books the appointment, so the branch cannot see in the HIS that the fee is paid.
+20. Can we get a list of the payments on a bill, including those made at the counter? Until then the app shows their total, and lists only the payments made in the app.
 
 ## Doctor search
 
@@ -88,6 +92,32 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 - A cancellation refunds whatever was paid, in full. The refund is recorded before the HIS is asked to cancel, and a job sends it afterwards. If the HIS gives no answer, the job finds out later whether the appointment was cancelled, and sends or drops the refund.
 
 **Reminders.** Every account linked to the patient is reminded 24 hours and 2 hours before the start, in the inbox and by push. The reminders to come are in `appointment_reminders`, and a job sends the due ones every minute. It first checks the appointment in the HIS, so nobody is reminded of one that was cancelled. Only appointments booked in the app get reminders until task 6.6 reads the others from the HIS.
+
+## Payments
+
+Bills stay in the HIS and are read each time. The payments made in the app are in our `payment_attempts` table, one row per try, and the refunds in `refunds`. The code is in `backend/src/payments/`.
+
+1. `POST /v1/payments` with `purpose` (`BILL` or `APPOINTMENT`) and `targetId` (the bill, or the hold of a booking) creates an order at the gateway. The amount always comes from the server. A database rule allows one attempt in progress for the same thing.
+2. The app opens the gateway's checkout with that order.
+3. The gateway sends a webhook to `POST /v1/payments/webhook`. If its signature is right, a job asks the gateway which payments the order has. Nothing in the webhook itself is believed, so a repeated or unknown one is harmless. The same question is asked when the app reads the payment, and every minute for payments that no webhook has settled.
+4. Once the gateway says that the money was taken, the payment is `PAID`. A job then records it in the HIS, or books the held slot, and saves the `outcome`. While the HIS is down the job is repeated, and a sweep every minute starts it again if Redis has lost it.
+
+An attempt that nobody begins to pay ends after `PAYMENT_TIMEOUT_MINUTES` (30), or when the held slot is released. One that the bank is still working on never ends by itself.
+
+**Money we cannot use is refunded in full**, and the patient is told: the HIS refuses the payment, for example because the bill was paid at the counter; the slot was released, or the appointment cancelled, before the payment arrived; the same order or slot was paid twice; or the amount is not the one we asked for. A payment that had failed and is confirmed late still counts as paid. An hourly job looks for those for 3 days, and asks the gateway how the refunds are getting on.
+
+A refund that the gateway refuses is logged as an error, and the patient is asked to contact the branch. **Billing staff have to handle it.**
+
+Receipts for bills come from the HIS. For a consultation fee the backend makes the PDF itself.
+
+What a real adapter has to do:
+
+- **`BillingPort.postPayment`** must give the first receipt when the same payment is posted again. It may only answer `REJECTED`, `CONFLICT` or `NOT_FOUND` when the payment was certainly not recorded, because the patient then gets the money back. If there is any doubt, the answer is `UNAVAILABLE`.
+- **`PaymentGateway`** must take the money at once when the bank allows it (automatic capture), and must give the same order or refund when asked again with the same key. Razorpay orders have no such key, so the adapter has to look for an order with the same `receipt` first.
+- **`listOrderPayments`** must report a payment that the patient walked away from as `failed` in the end. As long as it says `created` or `authorized`, the bill cannot be paid again.
+- The checkout in the app must not retry by itself after a failure. The app asks for a new payment instead.
+
+With the mock gateway, `POST /v1/mock-checkout/:gatewayOrderId` with `{"result": "captured"}` stands in for the checkout. The result can also be `failed`, or `created` for a payment that is still on its way.
 
 ## Findings
 

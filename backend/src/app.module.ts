@@ -9,6 +9,7 @@ import { FamilyModule } from './family/family.module.js';
 import { HealthModule } from './health/health.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { CheckoutModule } from './payments/checkout.module.js';
 import { LoggingModule } from './logging/logging.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { ProfileModule } from './profile/profile.module.js';
@@ -32,6 +33,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     BranchesModule,
     DoctorsModule,
     AppointmentsModule,
+    CheckoutModule,
   ],
 })
 export class AppModule {}

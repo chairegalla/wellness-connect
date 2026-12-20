@@ -126,8 +126,11 @@ export class ChangeService {
   async settle(appointmentId: string): Promise<void> {
     const batch = BATCH_PREFIX + appointmentId;
     const appointment = await this.scheduling.getAppointment(appointmentId);
-    if (appointment?.status === 'cancelled') await this.refunds.send(batch);
-    else await this.refunds.discard(batch, [{ type: 'appointment', id: appointmentId }]);
+    const item = { type: 'appointment' as const, id: appointmentId };
+    if (appointment?.status !== 'cancelled') return this.refunds.discard(batch, [item]);
+    // Again, for a payment that arrived while the appointment was being cancelled.
+    await this.refunds.prepare(batch, item, REASON);
+    await this.refunds.send(batch);
   }
 
   /** Settles the refunds whose job was lost, or whose cancellation got no answer. */

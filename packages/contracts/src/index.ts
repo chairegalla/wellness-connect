@@ -6,6 +6,7 @@ export * from './auth';
 export * from './branches';
 export * from './doctors';
 export * from './appointments';
+export * from './payments';
 export * from './profile';
 export * from './privacy';
 export * from './family';

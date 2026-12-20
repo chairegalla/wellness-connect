@@ -3,6 +3,8 @@ import { PORT_REGISTRY } from './adapter-registry.js';
 import { selectAdapters, type Environment } from './adapter-selection.js';
 import { MockFileStorageAdapter } from './mock/mock-file-storage.adapter.js';
 import { MockFilesController } from './mock/mock-files.controller.js';
+import { MockCheckoutController } from './mock/mock-checkout.controller.js';
+import { MockPaymentGatewayAdapter } from './mock/mock-payment-gateway.adapter.js';
 import { tracePort } from '../telemetry/trace-port.js';
 
 /**
@@ -27,11 +29,13 @@ export class IntegrationsModule implements OnModuleInit {
       .map(({ port, adapterName }) => `${port}=${adapterName}`)
       .join(', ');
 
+    const isUsed = (mock: object) => selections.some(({ adapter }) => adapter === mock);
     return {
       module: IntegrationsModule,
-      controllers: selections.some(({ adapter }) => adapter === MockFileStorageAdapter)
-        ? [MockFilesController]
-        : [],
+      controllers: [
+        ...(isUsed(MockFileStorageAdapter) ? [MockFilesController] : []),
+        ...(isUsed(MockPaymentGatewayAdapter) ? [MockCheckoutController] : []),
+      ],
       providers: [...selections.map(({ adapter }) => adapter), ...ports],
       exports: ports.map((provider) => provider.provide),
     };
