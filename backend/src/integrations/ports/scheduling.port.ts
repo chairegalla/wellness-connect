@@ -116,6 +116,9 @@ export abstract class SchedulingPort {
 
   abstract cancelAppointment(appointmentId: string, reason: string): Promise<HisAppointment>;
 
+  /** Records that the patient did not attend. Doing it again changes nothing. */
+  abstract markNoShow(appointmentId: string): Promise<HisAppointment>;
+
   abstract getAppointment(appointmentId: string): Promise<HisAppointment | null>;
 
   abstract listAppointments(patientId: string): Promise<HisAppointment[]>;

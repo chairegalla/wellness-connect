@@ -139,6 +139,16 @@ export class MockSchedulingAdapter implements SchedulingPort {
     return cancelled;
   }
 
+  async markNoShow(appointmentId: string): Promise<HisAppointment> {
+    const appointment = this.requireAppointment(appointmentId);
+    if (appointment.status !== 'booked' && appointment.status !== 'no-show') {
+      throw new PortError('CONFLICT', `Appointment ${appointmentId} is ${appointment.status}`);
+    }
+    const missed: HisAppointment = { ...appointment, status: 'no-show' };
+    this.appointments.set(appointmentId, missed);
+    return missed;
+  }
+
   async getAppointment(appointmentId: string): Promise<HisAppointment | null> {
     return this.appointments.get(appointmentId) ?? null;
   }

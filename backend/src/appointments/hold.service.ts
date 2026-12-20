@@ -2,11 +2,13 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { AuditService } from '../audit/audit.service.js';
+import { startOfIndianDay, DAY_MS } from '../config/india-time.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { AppointmentHold } from '../generated/prisma/client.js';
+import type { AppointmentHold, Prisma } from '../generated/prisma/client.js';
 import { PortError } from '../integrations/ports/common.js';
 import { SchedulingPort, type HisAppointment } from '../integrations/ports/scheduling.port.js';
 import { RefundService } from '../payments/refund.service.js';
+import { NoShowService } from './no-show.service.js';
 import { ReminderService } from './reminder.service.js';
 
 export const HOLD_QUEUE = 'appointment-holds';
@@ -17,6 +19,8 @@ export interface NewHold {
   profileId: string;
   hisPatientId: string;
   slotId: string;
+  doctorId: string;
+  isVideo: boolean;
   startsAt: Date;
   branchId: string;
   /** Null when nothing has to be paid before the booking is confirmed. */
@@ -39,17 +43,29 @@ export class HoldService {
     private readonly scheduling: SchedulingPort,
     private readonly refunds: RefundService,
     private readonly reminders: ReminderService,
+    private readonly noShows: NoShowService,
   ) {}
 
-  /** Reserves the slot for 10 minutes. Returns null if someone else has it. */
-  async hold({ hisPatientId, ...details }: NewHold): Promise<AppointmentHold | null> {
+  /**
+   * Reserves the slot for 10 minutes. Returns null if someone else has it. If `check` throws, the
+   * slot is free again. No two checks for the same person run at the same time.
+   */
+  async hold(
+    { hisPatientId, ...details }: NewHold,
+    check: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<AppointmentHold | null> {
     const reserved = await this.scheduling.holdSlot(details.slotId, hisPatientId).catch(ifTaken);
     if (!reserved) return null;
     const expiresAt = new Date(Math.min(Date.parse(reserved.expiresAt), Date.now() + HOLD_MS));
     let hold: AppointmentHold;
     try {
-      hold = await this.prisma.appointmentHold.create({
-        data: { ...details, hisHoldId: reserved.holdId, expiresAt },
+      hold = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`
+          SELECT "id" FROM "profiles" WHERE "id" = ${details.profileId}::uuid FOR NO KEY UPDATE`;
+        await check(tx);
+        return tx.appointmentHold.create({
+          data: { ...details, hisHoldId: reserved.holdId, expiresAt },
+        });
       });
     } catch (error) {
       // Nothing would release it later, as there is no row.
@@ -84,6 +100,7 @@ export class HoldService {
       });
       if (count === 0) return;
       await this.reminders.plan(profileId, appointment, tx);
+      await this.noShows.plan(profileId, appointment, tx);
       await this.audit.record(
         {
           actor: { type: 'ACCOUNT', id: accountId },
@@ -121,6 +138,45 @@ export class HoldService {
     await this.refunds.prepare(batch, { type: 'appointment_hold', id: holdId }, reason);
     await this.refunds.send(batch);
     return 'refunded';
+  }
+
+  /**
+   * Lets the patient pay at the branch after all. A payment that arrives later all the same is
+   * saved on the appointment, like any other. Returns null if the slot is no longer held.
+   */
+  async payAtBranch({ id }: AppointmentHold): Promise<AppointmentHold | null> {
+    const { count } = await this.prisma.appointmentHold.updateMany({
+      where: { id, status: 'HELD', isVideo: false },
+      data: { prepayPaise: null },
+    });
+    return count === 0 ? null : this.prisma.appointmentHold.findUnique({ where: { id } });
+  }
+
+  /**
+   * Frees what this account holds with a doctor on a day, because the patient now wants another
+   * time. A slot whose payment has begun stays held.
+   */
+  async giveUpUnpaid(
+    { accountId, profileId, doctorId }: Pick<NewHold, 'accountId' | 'profileId' | 'doctorId'>,
+    startsAt: Date,
+  ): Promise<void> {
+    const day = startOfIndianDay(startsAt.getTime());
+    const holds = await this.prisma.appointmentHold.findMany({
+      where: {
+        accountId,
+        profileId,
+        doctorId,
+        status: 'HELD',
+        prepayPaise: { not: null },
+        startsAt: { gte: new Date(day), lt: new Date(day + DAY_MS) },
+      },
+    });
+    for (const hold of holds) {
+      const payments = await this.prisma.paymentAttempt.count({
+        where: { purpose: 'APPOINTMENT', targetId: hold.id, status: { in: ['PENDING', 'PAID'] } },
+      });
+      if (payments === 0) await this.free(hold);
+    }
   }
 
   /** Frees the slot of a hold whose time is up. */

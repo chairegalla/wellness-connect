@@ -10,6 +10,9 @@ import { ChangeProcessor } from './change.processor.js';
 import { CHANGE_QUEUE, ChangeService } from './change.service.js';
 import { HoldProcessor } from './hold.processor.js';
 import { HOLD_QUEUE, HoldService } from './hold.service.js';
+import { LimitService } from './limit.service.js';
+import { NoShowService } from './no-show.service.js';
+import { NoticeService } from './notice.service.js';
 import { ReminderService } from './reminder.service.js';
 import { SlotService } from './slot.service.js';
 
@@ -29,7 +32,10 @@ import { SlotService } from './slot.service.js';
     HoldProcessor,
     ChangeService,
     ChangeProcessor,
+    LimitService,
+    NoticeService,
     ReminderService,
+    NoShowService,
   ],
   exports: [HoldService],
 })
