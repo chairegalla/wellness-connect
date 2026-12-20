@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler } from 'react-native';
 import { EmergencyCallButton } from '@/components/EmergencyCallButton';
 import { Button } from '@/components/ui/Button';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { signOut } from '@/features/auth/authApi';
+import { useLeaveOnBack } from '@/lib/useLeaveOnBack';
 import { checkBiometrics } from './biometrics';
 import { useLockStore } from './lockStore';
 import { PinField } from './PinField';
@@ -27,14 +27,7 @@ export function LockScreen() {
     if (usesBiometrics) void askBiometrics();
   }, [usesBiometrics, askBiometrics]);
 
-  useEffect(() => {
-    // Otherwise the back button would act on the hidden screen behind this one.
-    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
-      BackHandler.exitApp();
-      return true;
-    });
-    return () => listener.remove();
-  }, []);
+  useLeaveOnBack();
 
   const triesLeft = pin.data ?? null;
   return (

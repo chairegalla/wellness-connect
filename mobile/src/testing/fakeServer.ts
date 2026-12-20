@@ -8,6 +8,13 @@ type Call = {
 };
 type Handler = Reply | ((call: Call) => Reply | Promise<Reply>);
 
+/** What the app asks for on its own everywhere. Only a test that sets such a route sees its calls. */
+const DEFAULTS: Record<string, Reply> = {
+  'GET /v1/app-config': 'offline',
+  'GET /v1/notifications': { body: { notifications: [], unreadCount: 0, nextBefore: null } },
+  'GET /v1/appointments': { body: { upcoming: [], past: [] } },
+};
+
 /**
  * Answers the app's requests in tests. Each route is written as `POST /v1/path`. A list of replies
  * is used in order and its last one repeats. A request to any other route fails the test.
@@ -29,10 +36,11 @@ export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
       authorization: headers.Authorization,
       profileId: headers['X-Profile-Id'],
     };
-    calls.push(call);
+    const isDefault = !(route in routes) && route in DEFAULTS;
+    if (!isDefault) calls.push(call);
     const count = served.get(route) ?? 0;
     served.set(route, count + 1);
-    const handlers = routes[route];
+    const handlers = routes[route] ?? DEFAULTS[route];
     const handler = Array.isArray(handlers)
       ? handlers[Math.min(count, handlers.length - 1)]
       : handlers;

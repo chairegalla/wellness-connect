@@ -10,6 +10,7 @@ import { DetailRow } from '@/components/ui/DetailRow';
 import { Notice } from '@/components/ui/Notice';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { useAppointments, useCancel } from '@/features/appointments/appointmentsApi';
+import { useFeature } from '@/features/app-config/appConfigStore';
 import {
   describePlace,
   describeState,
@@ -76,6 +77,8 @@ function Details({ appointment }: { appointment: Appointment }) {
   const now = new Date().getTime();
   const isOver = Date.parse(endsAt) <= now;
   const state = describeState(t, appointment, isOver);
+  const hasVideo = useFeature('telehealth');
+  const isWaiting = !isOver && (status === 'confirmed' || status === 'checked-in');
   const isCancelledByHospital = appointment.hospitalChange?.kind === 'cancelled';
   const needsOtherTimes = isCancelledByHospital && Date.parse(startsAt) > now;
   return (
@@ -101,6 +104,12 @@ function Details({ appointment }: { appointment: Appointment }) {
         ) : null}
         <DetailRow label={t('appointments.bookingId')} value={appointmentId} />
       </View>
+      {mode === 'video' && !hasVideo && isWaiting ? (
+        <>
+          <Notice tone="info" text={t('appointments.videoOff')} />
+          {branch ? <CallBranchButton phone={branch.phone} /> : null}
+        </>
+      ) : null}
       {status === 'confirmed' && !isOver ? <Changes appointment={appointment} /> : null}
       {needsOtherTimes ? <Alternatives appointment={appointment} /> : null}
       {doctor && (status === 'no-show' || status === 'cancelled') ? (

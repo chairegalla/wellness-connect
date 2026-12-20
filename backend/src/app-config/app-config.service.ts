@@ -70,6 +70,10 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
   if (endsAt && (!startsAt || endsAt <= startsAt)) {
     throw new Error('MAINTENANCE_ENDS_AT needs an earlier MAINTENANCE_STARTS_AT.');
   }
+  const emergencyPhone = text('EMERGENCY_PHONE') ?? '+919559551955';
+  if (!/^\+?\d{3,15}$/.test(emergencyPhone)) {
+    throw new Error('EMERGENCY_PHONE must have digits only, for example +919559551955.');
+  }
   const pilotBranchIds = list('PILOT_BRANCH_IDS');
   const name = text('GRIEVANCE_OFFICER_NAME');
   const email = text('GRIEVANCE_OFFICER_EMAIL');
@@ -81,7 +85,7 @@ export function readConfig(env: Record<string, string | undefined>): AppConfig {
       FEATURES.map((feature) => [feature, !turnedOff.includes(feature)]),
     ) as Record<Feature, boolean>,
     pilotBranchIds: pilotBranchIds.length > 0 ? pilotBranchIds : null,
-    emergencyPhone: text('EMERGENCY_PHONE') ?? '+919559551955',
+    emergencyPhone,
     grievanceOfficer: name && email ? { name, email, responseDays: 30 } : null,
   };
 }

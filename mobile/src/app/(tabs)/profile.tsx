@@ -98,6 +98,11 @@ function AccountLinks() {
       />
       <Button
         variant="secondary"
+        label={t('inbox.settings')}
+        onPress={() => router.push('/notification-settings')}
+      />
+      <Button
+        variant="secondary"
         label={t('profile.privacy')}
         onPress={() => router.push('/privacy')}
       />

@@ -1,0 +1,25 @@
+# From the home tab of a new patient: looks at the inbox and turns one kind of message off.
+appId: host.exp.exponent
+---
+- assertVisible: 'Emergency call'
+- assertVisible: 'Book a visit'
+- assertNotVisible: 'Next appointment'
+- takeScreenshot: home
+- tapOn: 'Notifications'
+- extendedWaitUntil:
+    visible: 'You have no notifications.'
+    timeout: 15000
+- takeScreenshot: inbox
+- scrollUntilVisible:
+    element: 'Notification settings'
+- tapOn: 'Notification settings'
+- extendedWaitUntil:
+    visible: 'Pharmacy orders'
+    timeout: 15000
+- tapOn: 'Pharmacy orders'
+- takeScreenshot: notification-settings
+- back
+- back
+- extendedWaitUntil:
+    visible: 'Quick actions'
+    timeout: 15000

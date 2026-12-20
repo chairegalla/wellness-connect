@@ -26,7 +26,7 @@ export const appConfigSchema = z.object({
   }),
   /** The branches of the pilot. Null when all of them take part. */
   pilotBranchIds: z.array(z.string()).nullable(),
-  emergencyPhone: z.string(),
+  emergencyPhone: z.string().regex(/^\+?\d{3,15}$/),
   /** Who handles complaints about personal data. Null until the hospital has named someone. */
   grievanceOfficer: z
     .object({ name: z.string(), email: z.string(), responseDays: z.number() })

@@ -85,8 +85,7 @@ async function createAccount() {
   await press('Create account');
 }
 
-const homeIsOpen = async () =>
-  expect(await screen.findByText(/Your next appointment/)).toBeOnTheScreen();
+const homeIsOpen = async () => expect(await screen.findByText(/^Quick actions$/)).toBeOnTheScreen();
 
 async function choosePin(pin = '2580') {
   await type('Choose a 4-digit PIN', pin);
@@ -356,10 +355,10 @@ describe('the app lock', () => {
     await beAwayFor(MINUTES_6);
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Emergency call' })).toBeOnTheScreen();
-    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    expect(screen.queryByText(/^Quick actions$/)).toBeNull();
     await type('4-digit PIN', '9999');
     expect(await screen.findByText(/4 tries left/)).toBeOnTheScreen();
-    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    expect(screen.queryByText(/^Quick actions$/)).toBeNull();
     await type('4-digit PIN', '2580');
     await homeIsOpen();
   });
@@ -367,7 +366,7 @@ describe('the app lock', () => {
   it('hides the app while it is in the background', async () => {
     await openWithPin();
     await act(() => useLockStore.getState().leave('background'));
-    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    expect(screen.queryByText(/^Quick actions$/)).toBeNull();
     await act(() => useLockStore.getState().comeBack());
     await homeIsOpen();
   });
@@ -386,7 +385,7 @@ describe('the app lock', () => {
 
     authenticateAsync.mockResolvedValue({ success: false });
     await beAwayFor(MINUTES_6);
-    expect(screen.queryByText(/Your next appointment/)).toBeNull();
+    expect(screen.queryByText(/^Quick actions$/)).toBeNull();
     await type('4-digit PIN', '2580');
     await homeIsOpen();
     expect(authenticateAsync).toHaveBeenCalledTimes(3);
@@ -399,7 +398,7 @@ describe('the app lock', () => {
     useLockStore.setState(useLockStore.getInitialState(), true);
     await openApp();
     expect(await screen.findByText('Welcome back')).toBeOnTheScreen();
-    expect(screen.queryByText(/Your next appointment/, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(/^Quick actions$/, { includeHiddenElements: true })).toBeNull();
     await type('4-digit PIN', '2580');
     await homeIsOpen();
   });
