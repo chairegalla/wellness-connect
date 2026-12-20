@@ -172,6 +172,9 @@ describe('paying a bill', () => {
     expect(has('Paid')).toBe(false);
     await see('Your payment has been received. Thank you.');
     await press('Open receipt');
+    // The tests run as on an iPhone, which opens it in the share sheet.
+    await see(/no longer protected by this app/);
+    await press('Open receipt');
     await waitFor(() => expect([...files.values()]).toEqual(['%PDF-receipt']));
   });
 
