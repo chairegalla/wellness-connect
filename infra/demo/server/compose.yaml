@@ -1,0 +1,100 @@
+# What runs on the demo server. /opt/wellness/.env holds REGISTRY, TAG, HOST and the passwords.
+name: wellness
+
+x-logs: &logs
+  driver: awslogs
+  options:
+    awslogs-region: ap-south-1
+    awslogs-group: /wellness-demo
+    tag: '{{.Name}}'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wellness
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: wellness
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wellness -d wellness']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logs
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logs
+
+  # Updates the tables and stops.
+  migrate:
+    image: ${REGISTRY}/wellness-demo-migrate:${TAG}
+    environment:
+      DATABASE_URL: postgresql://wellness:${DATABASE_PASSWORD}@postgres:5432/wellness
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logs
+
+  api:
+    image: ${REGISTRY}/wellness-demo-api:${TAG}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    environment:
+      PORT: '3000'
+      APP_ENV: ''
+      DATABASE_URL: postgresql://wellness:${DATABASE_PASSWORD}@postgres:5432/wellness
+      REDIS_URL: redis://redis:6379
+      OTP_SECRET: ${OTP_SECRET}
+      JWT_SECRET: ${JWT_SECRET}
+      POLICY_NUMBER_KEY: ${POLICY_NUMBER_KEY}
+      TRUSTED_PROXIES: '1'
+      MAIN_BRANCH_ID: BR-AMP
+      EMERGENCY_PHONE: '+919559551955'
+      DOCTOR_VISIT_URL: https://${HOST}/doctor-visit
+      # Made-up hospital. The codes appear in the log, because no SMS is sent.
+      OTP_MOCK_PRINT: 'true'
+      LOG_LEVEL: info
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/health || exit 1']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging: *logs
+
+  # Gets a certificate for HOST by itself, and passes everything on to the API.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${HOST} --to api:3000
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - api
+    logging: *logs
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
