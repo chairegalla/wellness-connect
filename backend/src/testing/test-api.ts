@@ -81,6 +81,7 @@ export class TestApi {
     await this.prisma.paymentAttempt.deleteMany();
     await this.prisma.dataRequest.deleteMany();
     await this.prisma.account.deleteMany();
+    await this.prisma.syncPosition.deleteMany();
     await this.prisma.profile.deleteMany();
     await this.app.get(RedisService).flushdb();
   }

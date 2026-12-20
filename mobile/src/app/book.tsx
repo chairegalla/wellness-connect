@@ -10,13 +10,20 @@ import { DetailRow, Heading } from '@/components/ui/DetailRow';
 import { Notice } from '@/components/ui/Notice';
 import { Body, Screen, Title } from '@/components/ui/Screen';
 import { useAppointments, useBook, useReschedule } from '@/features/appointments/appointmentsApi';
+import { isLimitReached, LimitReached } from '@/features/appointments/LimitReached';
 import { describePlace } from '@/features/appointments/describe';
 import { errorText } from '@/features/auth/errorText';
 import { useDoctor } from '@/features/doctors/doctorsApi';
 import { daysWithSlots, sessionsOn } from '@/features/doctors/slots';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { ApiError } from '@/lib/api';
-import { formatDateTime, formatSlotDay, formatSlotTime, formatTime } from '@/lib/dates';
+import {
+  formatDateTime,
+  formatSlotDay,
+  formatSlotTime,
+  formatTime,
+  hospitalDay,
+} from '@/lib/dates';
 import { formatRupees } from '@/lib/money';
 import { useSessionStore } from '@/store/session';
 
@@ -25,9 +32,11 @@ type Slot = DoctorProfile['slots'][number];
 /** Chooses a time with a doctor, for a new appointment or to move the one with `appointmentId`. */
 export default function BookScreen() {
   const { t } = useTranslation();
-  const { doctorId, appointmentId } = useLocalSearchParams<{
+  const { doctorId, appointmentId, slotId } = useLocalSearchParams<{
     doctorId: string;
     appointmentId?: string;
+    /** A time that is chosen already. */
+    slotId?: string;
   }>();
   const doctor = useDoctor(doctorId);
   const appointments = useAppointments();
@@ -38,7 +47,12 @@ export default function BookScreen() {
       <ProfileBanner />
       {doctor.data && !missing ? (
         // A new start for another doctor or appointment.
-        <SlotPicker key={`${doctorId} ${appointmentId}`} doctor={doctor.data} moving={moving} />
+        <SlotPicker
+          key={`${doctorId} ${appointmentId} ${slotId}`}
+          doctor={doctor.data}
+          moving={moving}
+          slotId={slotId}
+        />
       ) : (
         <Screen>
           {missing === appointments && appointments.data ? (
@@ -52,15 +66,21 @@ export default function BookScreen() {
   );
 }
 
-type PickerProps = { doctor: DoctorProfile; moving: Appointment | undefined };
+type PickerProps = {
+  doctor: DoctorProfile;
+  moving: Appointment | undefined;
+  slotId: string | undefined;
+};
 
-function SlotPicker({ doctor, moving }: PickerProps) {
+function SlotPicker({ doctor, moving, slotId: firstChoice }: PickerProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const book = useBook();
   const reschedule = useReschedule();
-  const [chosenDay, setChosenDay] = useState<string>();
-  const [chosen, setChosen] = useState<Slot>();
+  const [chosen, setChosen] = useState<Slot | undefined>(() =>
+    doctor.slots.find((slot) => slot.slotId === firstChoice),
+  );
+  const [chosenDay, setChosenDay] = useState(chosen && hospitalDay(chosen.startsAt));
 
   const { doctorId } = doctor;
   const { error, isPending, reset } = moving ? reschedule : book;
@@ -108,6 +128,21 @@ function SlotPicker({ doctor, moving }: PickerProps) {
       },
     );
   };
+
+  if (error instanceof ApiError && error.body && isLimitReached(error)) {
+    return (
+      <Screen>
+        <LimitReached
+          body={error.body}
+          moving={moving}
+          onBack={() => {
+            setChosen(undefined);
+            reset();
+          }}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen

@@ -12,6 +12,16 @@ export interface SmsTemplates {
    * Register in the app with this number to manage them yourself."
    */
   'manage-own-records': Record<string, never>;
+  /**
+   * "The hospital had to cancel the appointment with {doctor} on {time}. Anything you paid is
+   * refunded in full. Open the Wellness Hospitals app to see other times."
+   */
+  'appointment-cancelled': { doctor: string; time: string };
+  /**
+   * "The hospital moved the appointment with {doctor} to {time}. Open the Wellness Hospitals app to
+   * accept the new time, or to cancel with a full refund."
+   */
+  'appointment-moved': { doctor: string; time: string };
 }
 
 export type SmsMessage = {

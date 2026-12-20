@@ -4,19 +4,19 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { formatDateTime, formatSlotTime } from '@/lib/dates';
 import { colors } from '@/lib/theme';
-import { describePlace, doctorName } from './describe';
+import { describePlace, describeState, doctorName } from './describe';
 
 type Props = { appointment: Appointment; isPast?: boolean };
 
 export function AppointmentRow({ appointment, isPast }: Props) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { appointmentId, status, mode, startsAt, branch, doctor } = appointment;
+  const { appointmentId, mode, startsAt, branch, doctor, hospitalChange } = appointment;
   const name = doctorName(t, appointment);
   const time = isPast ? formatDateTime(startsAt) : formatSlotTime(t, startsAt);
   const place = describePlace(t, mode, branch);
-  // "Confirmed" would be wrong for a visit that is over but not closed at the hospital.
-  const state = isPast && status === 'confirmed' ? null : t(`appointments.statuses.${status}`);
+  const state = describeState(t, appointment, isPast ?? false);
+  const stateStyle = hospitalChange ? styles.alert : isPast ? styles.detail : styles.active;
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,9 +27,7 @@ export function AppointmentRow({ appointment, isPast }: Props) {
       <Text style={styles.time}>{time}</Text>
       <Text style={styles.name}>{doctor ? `${name} · ${doctor.specialty}` : name}</Text>
       <Text style={styles.detail}>{place}</Text>
-      {state ? (
-        <Text style={[styles.state, isPast ? styles.detail : styles.active]}>{state}</Text>
-      ) : null}
+      {state ? <Text style={[styles.state, stateStyle]}>{state}</Text> : null}
     </Pressable>
   );
 }
@@ -47,4 +45,5 @@ const styles = StyleSheet.create({
   detail: { fontSize: 14, lineHeight: 20, color: colors.muted },
   state: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   active: { color: colors.ok },
+  alert: { color: colors.danger },
 });

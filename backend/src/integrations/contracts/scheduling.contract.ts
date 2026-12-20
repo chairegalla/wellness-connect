@@ -179,6 +179,21 @@ export function describeSchedulingContract(
       expect((await freeSlots()).map((item) => item.slotId)).toContain(slot.slotId);
     });
 
+    it('lists what was booked or changed since a time, whoever the patient is', async () => {
+      const changedSince = async (time: number) =>
+        (await ctx.adapter.listChangedAppointments(new Date(time).toISOString())).map(
+          ({ appointmentId, status }) => [appointmentId, status],
+        );
+      const before = Date.now() - 1_000;
+      const { appointmentId } = await book(freeSlot(0));
+      await expect(changedSince(before)).resolves.toContainEqual([appointmentId, 'booked']);
+
+      await ctx.adapter.cancelAppointment(appointmentId, 'Patient request');
+
+      await expect(changedSince(before)).resolves.toContainEqual([appointmentId, 'cancelled']);
+      await expect(changedSince(Date.now() + 60_000)).resolves.toEqual([]);
+    });
+
     it('marks a booked appointment as no-show, also twice, but not a cancelled one', async () => {
       const { appointmentId } = await book(freeSlot(0));
 

@@ -7,6 +7,7 @@ import {
   type Doctor,
   type HisAppointment,
   type HisAppointmentStatus,
+  type HospitalChange,
 } from '../integrations/ports/scheduling.port.js';
 
 export type AppointmentStatus = 'confirmed' | 'checked-in' | 'completed' | 'cancelled' | 'no-show';
@@ -29,6 +30,11 @@ export interface AppointmentDetails extends Pick<
   branch: Pick<Branch, 'branchId' | 'name' | 'city' | 'address' | 'phone'> | null;
   /** What is being paid back for a cancelled appointment. Null when nothing is. */
   refund: RefundSummary | null;
+  /**
+   * Set when the hospital itself cancelled it, or moved it and the patient has not accepted the new
+   * time yet.
+   */
+  hospitalChange: Pick<HospitalChange, 'kind' | 'reason'> | null;
 }
 
 const STATUS: Record<HisAppointmentStatus, AppointmentStatus> = {
@@ -73,13 +79,27 @@ export class AppointmentListService {
     if (appointments.length === 0) return [];
     const doctorIds = [...new Set(appointments.map(({ doctorId }) => doctorId))];
     const cancelled = appointments.filter(({ status }) => status === 'cancelled');
-    const [branches, refunds, doctors] = await Promise.all([
+    const [branches, refunds, moves, doctors] = await Promise.all([
       this.scheduling.listBranches(),
       this.refundsOf(cancelled.map(({ appointmentId }) => appointmentId)),
+      this.unansweredMoves(appointments),
       Promise.all(doctorIds.map((id) => this.scheduling.getDoctor(id))),
     ]);
     return appointments.map(
-      ({ appointmentId, doctorId, branchId, mode, startsAt, endsAt, status, queueNumber }) => {
+      ({
+        appointmentId,
+        doctorId,
+        branchId,
+        mode,
+        startsAt,
+        endsAt,
+        status,
+        queueNumber,
+        hospitalChange,
+      }) => {
+        const isByHospital =
+          moves.has(appointmentId) ||
+          (status === 'cancelled' && hospitalChange?.kind === 'cancelled');
         const doctor = doctors.find((item) => item?.doctorId === doctorId);
         const branch = branches.find((item) => item.branchId === branchId);
         return {
@@ -100,9 +120,28 @@ export class AppointmentListService {
               }
             : null,
           refund: refunds.get(appointmentId) ?? null,
+          hospitalChange:
+            hospitalChange && isByHospital
+              ? { kind: hospitalChange.kind, reason: hospitalChange.reason }
+              : null,
         };
       },
     );
+  }
+
+  /** The appointments that the hospital moved and whose new time the patient has not accepted. */
+  async unansweredMoves(appointments: HisAppointment[]): Promise<Set<string>> {
+    const moves = appointments.flatMap(({ appointmentId, status, hospitalChange }) =>
+      status === 'booked' && hospitalChange?.kind === 'moved'
+        ? [{ appointmentId, changedAt: new Date(hospitalChange.changedAt) }]
+        : [],
+    );
+    if (moves.length === 0) return new Set();
+    const answered = await this.prisma.hospitalChange.findMany({
+      where: { OR: moves, answeredAt: { not: null } },
+    });
+    const done = new Set(answered.map(({ appointmentId }) => appointmentId));
+    return new Set(moves.map((move) => move.appointmentId).filter((id) => !done.has(id)));
   }
 
   private async refundsOf(appointmentIds: string[]): Promise<Map<string, RefundSummary>> {
