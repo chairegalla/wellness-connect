@@ -7,6 +7,10 @@ import { branchSchema } from './branches';
  * The documents are PDF files, not JSON: GET /v1/reports/:reportId/pdf,
  * /v1/prescriptions/:prescriptionId/pdf and /v1/visits/:visitId/discharge-summary.
  *
+ * GET /v1/visits/:visitId/claim-documents is one PDF for claiming the money of a visit back from an
+ * insurer: the bills, receipts, discharge summary, reports and prescriptions of those days. It
+ * leaves out sensitive reports, so tell the patient. Error: CLAIM_PACK_NOT_AVAILABLE (409).
+ *
  * Errors of every route with an ID: RECORD_NOT_FOUND (404). For documents also DOCUMENT_NOT_READY
  * (409), and REPORT_NOT_RELEASED (409) for a sensitive report that the doctor has not released.
  */
@@ -110,6 +114,11 @@ export const visitListSchema = z.array(visitSummarySchema);
 export const visitSchema = visitSummarySchema.extend({
   /** What the hospital wrote for the patient about it. */
   summary: z.string().nullable(),
+  /**
+   * Whether to offer the claim documents: the visit is over and paid, and no insurer covered any of
+   * it. Also false while the billing system cannot be reached.
+   */
+  hasClaimDocuments: z.boolean(),
 });
 
 export type ReportSummary = z.infer<typeof reportSummarySchema>;

@@ -171,7 +171,8 @@
     "ORDER_NOT_CHANGEABLE": "This order can no longer be changed.",
     "ORDER_NOT_PAYABLE": "This order can no longer be paid. Please order again.",
     "SUBSTITUTE_NOT_FOUND": "This offer is no longer there.",
-    "SUBSTITUTE_CLOSED": "This offer is no longer open. It was answered already, or the time is over."
+    "SUBSTITUTE_CLOSED": "This offer is no longer open. It was answered already, or the time is over.",
+    "CLAIM_PACK_NOT_AVAILABLE": "There are no claim documents for this visit. All of it has to be paid, and not by an insurer."
   },
   "lock": {
     "title": "Welcome back",
@@ -644,7 +645,11 @@
     "date": "Date",
     "doctor": "Doctor",
     "branch": "Branch",
-    "summary": "Summary"
+    "summary": "Summary",
+    "claimTitle": "Claim the money back",
+    "claimIntro": "Your insurer may pay back what you paid for this visit. This PDF has the bills, receipts, reports and prescriptions from the days of the visit, and the discharge summary after a hospital stay.",
+    "claimLeftOut": "Sensitive reports, such as an HIV test or a biopsy, are not in it. If your insurer asks for one, open it under Records.",
+    "openClaim": "Download claim documents"
   },
   "medicines": {
     "addFromPrescription": "Add to my medicines",

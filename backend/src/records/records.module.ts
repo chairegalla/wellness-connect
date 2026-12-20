@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
+import { ClaimPackService } from './claim-pack.service.js';
 import { PrescriptionsService } from './prescriptions.service.js';
 import { RecordAccessService } from './record-access.service.js';
 import { RecordsController } from './records.controller.js';
@@ -20,6 +21,7 @@ import { VisitsService } from './visits.service.js';
     ReportsService,
     PrescriptionsService,
     VisitsService,
+    ClaimPackService,
     ReportAnnouncementService,
     ReportProcessor,
   ],

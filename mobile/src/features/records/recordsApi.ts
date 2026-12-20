@@ -28,3 +28,4 @@ export const useVisits = () => useActiveProfileQuery('visits', VISITS, visitList
 export const useVisit = (id: string) =>
   useActiveProfileQuery(`visit ${id}`, one(VISITS, id), visitSchema);
 export const dischargeFile = (id: string) => `${one(VISITS, id)}/discharge-summary`;
+export const claimFile = (id: string) => `${one(VISITS, id)}/claim-documents`;
