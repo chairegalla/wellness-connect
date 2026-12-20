@@ -29,6 +29,8 @@ export function errorCode(error: unknown): string | undefined {
 type Options = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Sent instead of `body`, for requests with files. */
+  form?: FormData;
   /** The person the request is about. Needed by every endpoint about one person's data. */
   profileId?: string;
   timeoutMs?: number;
@@ -36,7 +38,7 @@ type Options = {
 
 // Messages name the path only: they may reach crash reports, so they never repeat any data.
 async function send(path: string, options: Options, accessToken?: string): Promise<Response> {
-  const { method = 'GET', body, profileId, timeoutMs = TIMEOUT_MS } = options;
+  const { method = 'GET', body, form, profileId, timeoutMs = TIMEOUT_MS } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -48,7 +50,8 @@ async function send(path: string, options: Options, accessToken?: string): Promi
         ...(profileId ? { 'X-Profile-Id': profileId } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // With a form, the phone sets the content type itself: it holds the border between the parts.
+      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal: controller.signal,
     });
   } catch {

@@ -20,6 +20,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const profile = useActiveProfile();
   const hasPayments = useFeature('payments');
+  const hasInsurance = useFeature('insurance');
   const leave = useMutation({ mutationFn: () => signOut() });
 
   return (
@@ -47,6 +48,13 @@ export default function ProfileScreen() {
           variant="secondary"
           label={t('bills.title')}
           onPress={() => router.push('/bills')}
+        />
+      ) : null}
+      {hasInsurance ? (
+        <Button
+          variant="secondary"
+          label={t('insurance.title')}
+          onPress={() => router.push('/insurance')}
         />
       ) : null}
       <AccountLinks />

@@ -23,7 +23,7 @@ const START_TIMEOUT_MS = 90_000;
 const flowName = process.argv[2] ?? 'registration';
 // A new patient every time, or one of the mock hospital. Nothing is sent to the number: the SMS
 // sender is a mock.
-const mobile = ['known-patient', 'large-text'].includes(flowName)
+const mobile = ['known-patient', 'large-text', 'insurance'].includes(flowName)
   ? '9000000001'
   : `9${String(randomInt(1e9)).padStart(9, '0')}`;
 
