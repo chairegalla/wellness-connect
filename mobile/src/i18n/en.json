@@ -108,6 +108,8 @@
     "OTP_EXPIRED": "This code has expired. Ask for a new one.",
     "OTP_LOCKED_one": "Too many incorrect codes. Try again in {{count}} minute.",
     "OTP_LOCKED_other": "Too many incorrect codes. Try again in {{count}} minutes.",
+    "OTP_LIMIT_REACHED_one": "Too many codes were requested. You can ask for a new one in {{count}} minute.",
+    "OTP_LIMIT_REACHED_other": "Too many codes were requested. You can ask for a new one in {{count}} minutes.",
     "OTP_NOT_SENT": "We could not send the code. Please try again.",
     "VERIFICATION_EXPIRED": "Too much time has passed since you verified your number. Please verify it again.",
     "CONSENT_REQUIRED": "The terms or the privacy policy have changed. Please read and accept the new versions.",

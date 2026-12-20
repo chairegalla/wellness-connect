@@ -3,7 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { GENDER, HospitalRecordService, needsReview } from '../auth/hospital-record.service.js';
 import { OtpService } from '../auth/otp.service.js';
-import type { RequestInfo } from '../auth/request-info.js';
+import type { RequestInfo, PhoneInfo } from '../auth/request-info.js';
 import { isAdult } from '../config/age.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -113,10 +113,10 @@ export class FamilyRequestService {
   }
 
   /** Sends a code to whoever has to approve next. */
-  async sendCode(accountId: string, id: string): Promise<void> {
+  async sendCode(accountId: string, id: string, phone: PhoneInfo): Promise<void> {
     const { approvals } = parse(await this.redis.get(keyOf(accountId, id)));
     const next = approvals[0];
-    if (next) await this.otp.request(next.mobile, PURPOSES[next.approver]);
+    if (next) await this.otp.request(next.mobile, PURPOSES[next.approver], phone);
   }
 
   /**

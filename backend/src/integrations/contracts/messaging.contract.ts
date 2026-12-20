@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { OtpSender } from '../ports/otp.port.js';
+import { otpText, type OtpSender } from '../ports/otp.port.js';
 import type { PushSender } from '../ports/push.port.js';
 import type { SmsSender } from '../ports/sms.port.js';
 import type { Setup } from './helpers.js';
@@ -22,6 +22,7 @@ export function describeOtpContract(label: string, setup: Setup<OtpContractSetup
         mobile: ctx.mobile,
         code: '482913',
         purpose: 'sign-in',
+        text: otpText('sign-in', '482913'),
       });
 
       expect(result.messageId).toBeTruthy();

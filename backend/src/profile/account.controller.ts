@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/commo
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
-import { FromRequest, type RequestInfo } from '../auth/request-info.js';
+import { FromPhone, FromRequest, type RequestInfo, type PhoneInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
 import { StepUp } from '../auth/step-up.guard.js';
 import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
@@ -26,8 +26,9 @@ export class AccountController {
   async requestCode(
     @CurrentUser() user: SignedIn,
     @Body(new ZodBodyPipe(newMobileSchema)) body: z.infer<typeof newMobileSchema>,
+    @FromPhone() phone: PhoneInfo,
   ): Promise<{ expiresInSeconds: number }> {
-    await this.mobileChange.requestCode(user.accountId, body.mobile);
+    await this.mobileChange.requestCode(user.accountId, body.mobile, phone);
     return { expiresInSeconds: CODE_TTL_SECONDS };
   }
 

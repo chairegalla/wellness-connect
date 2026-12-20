@@ -6,6 +6,7 @@ type Call = {
   authorization?: string;
   profileId?: string;
   stepUp?: string;
+  deviceId?: string;
 };
 type Handler = Reply | ((call: Call) => Reply | Promise<Reply>);
 
@@ -45,6 +46,7 @@ export function startFakeServer(routes: Record<string, Handler | Handler[]>) {
       authorization: headers.Authorization,
       profileId: headers['X-Profile-Id'],
       stepUp: headers['X-Step-Up'],
+      deviceId: headers['X-Device-Id'],
     };
     const isDefault = !(route in routes) && route in DEFAULTS;
     if (!isDefault) calls.push(call);

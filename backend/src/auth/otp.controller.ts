@@ -4,6 +4,7 @@ import { indianMobileSchema, otpCodeSchema } from '../config/mobile.schema.js';
 import { ZodBodyPipe } from '../config/zod-body.pipe.js';
 import { CODE_TTL_SECONDS, OtpService, VERIFICATION_TTL_SECONDS } from './otp.service.js';
 import { Public } from './public.decorator.js';
+import { FromPhone, type PhoneInfo } from './request-info.js';
 
 const requestSchema = z.object({
   mobile: indianMobileSchema,
@@ -22,8 +23,9 @@ export class OtpController {
   @HttpCode(HttpStatus.ACCEPTED)
   async request(
     @Body(new ZodBodyPipe(requestSchema)) body: z.infer<typeof requestSchema>,
+    @FromPhone() phone: PhoneInfo,
   ): Promise<{ expiresInSeconds: number }> {
-    await this.otp.request(body.mobile, body.purpose);
+    await this.otp.request(body.mobile, body.purpose, phone);
     return { expiresInSeconds: CODE_TTL_SECONDS };
   }
 

@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put } from '@
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import { CODE_TTL_SECONDS } from '../auth/otp.service.js';
-import { FromRequest, type RequestInfo } from '../auth/request-info.js';
+import { FromPhone, FromRequest, type RequestInfo, type PhoneInfo } from '../auth/request-info.js';
 import type { SignedIn } from '../auth/session.service.js';
 import { StepUp } from '../auth/step-up.guard.js';
 import { otpCodeSchema } from '../config/mobile.schema.js';
@@ -69,8 +69,9 @@ export class PrivacyController {
   async requestCode(
     @CurrentUser() user: SignedIn,
     @Param('id', uuidPipe) id: string,
+    @FromPhone() phone: PhoneInfo,
   ): Promise<{ expiresInSeconds: number }> {
-    await this.exports.requestCode(user.accountId, id);
+    await this.exports.requestCode(user.accountId, id, phone);
     return { expiresInSeconds: CODE_TTL_SECONDS };
   }
 
