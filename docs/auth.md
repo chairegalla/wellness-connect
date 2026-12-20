@@ -27,7 +27,17 @@ sequenceDiagram
   App->>App: the patient chooses a PIN
 ```
 
-- **Codes** work for 5 minutes. After 5 wrong codes the number is locked for 15 minutes, even if a new code is sent. Limits on how often a code can be requested are not built yet (task 15.5).
+- **Codes** work for 5 minutes. After 5 wrong codes the number is locked for 15 minutes, even if a new code is sent. The SMS says that hospital staff never ask for the code, and the phone's keyboard offers to fill it in.
+- **Limits on sending codes**, each for an hour and for all purposes together. Beyond them the answer is `OTP_LIMIT_REACHED`, with the time to wait.
+
+  | For one         | Limit                | Why this many                                                                                    |
+  | --------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+  | Mobile number   | 5 codes              | Set by the spec. A parent gets one code per child, so adding more than 4 right away has to wait. |
+  | Device          | 10 different numbers | Enough for a whole family. Anyone can make up a device ID, so this stops only simple abuse.      |
+  | Network address | 50 different numbers | Mobile networks and hospital Wi-Fi put many patients behind one address.                         |
+
+  Reaching one of the last two blocks the device or address for an hour, and is recorded as `otp.bulk_requests_blocked` in the audit log and as a "Security:" line in the server log. A code that could not be sent does not count. **Set `TRUSTED_PROXIES`** to the number of our own proxies before the backend, or the limit per address does nothing.
+
 - **The verification token** works once, within 15 minutes. If signing in or registering fails, it can be used again, so the patient needs no second SMS.
 - **Registering** records the accepted versions of the terms and the privacy policy. They are set by `POLICY_VERSIONS` in `backend/src/auth/account.service.ts`.
 - **Hospital records** are matched by mobile number and date of birth. One match is linked, and the app shows it to the patient. No match creates a new patient at the branch they chose, or at the main branch. Anything unclear stops with `RECORD_NEEDS_REVIEW`, because linking the wrong record would show someone else's data.

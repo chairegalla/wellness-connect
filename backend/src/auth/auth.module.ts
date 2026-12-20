@@ -11,6 +11,7 @@ import { DevicesController } from './devices.controller.js';
 import { DevicesService } from './devices.service.js';
 import { HospitalRecordService } from './hospital-record.service.js';
 import { OtpController } from './otp.controller.js';
+import { OtpLimiter } from './otp-limiter.js';
 import { OtpService } from './otp.service.js';
 import { SessionAlertProcessor } from './session-alert.processor.js';
 import { SESSION_ALERT_QUEUE, SessionAlertService } from './session-alert.service.js';
@@ -26,6 +27,7 @@ import { StepUpService } from './step-up.service.js';
   imports: [NotificationsModule, BullModule.registerQueue({ name: SESSION_ALERT_QUEUE })],
   controllers: [OtpController, AuthController, DevicesController, StepUpController],
   providers: [
+    OtpLimiter,
     OtpService,
     SessionService,
     SessionAlertService,

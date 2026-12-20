@@ -95,6 +95,14 @@ export class TestApi {
     await this.app.get(RedisService).flushdb();
   }
 
+  /** As if the hour is over in which a number gets only 5 codes. */
+  async forgetCodeLimits(): Promise<void> {
+    const redis = this.app.get(RedisService);
+    const prefix = redis.options.keyPrefix ?? '';
+    const keys = await redis.keys(`${prefix}otp:*:sent`);
+    for (const key of keys) await redis.del(key.slice(prefix.length));
+  }
+
   /** A request under `/v1`, signed in when an access token is given. */
   call(
     method: 'get' | 'post' | 'patch' | 'put' | 'delete',

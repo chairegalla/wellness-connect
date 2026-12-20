@@ -2,6 +2,7 @@ import { apiErrorSchema, sessionTokensSchema, type ApiErrorBody } from '@wellnes
 import type { z } from 'zod';
 import { useSessionStore } from '@/store/session';
 import { API_BASE_URL } from './config';
+import { getDeviceId } from './device';
 import { askToConfirm, currentPass } from './stepUp';
 
 const TIMEOUT_MS = 15_000;
@@ -43,6 +44,7 @@ type Options = {
 async function send(path: string, options: Options, accessToken?: string): Promise<Response> {
   const { method = 'GET', body, form, profileId, timeoutMs = TIMEOUT_MS } = options;
   const pass = accessToken && currentPass();
+  const deviceId = await getDeviceId();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -51,6 +53,8 @@ async function send(path: string, options: Options, accessToken?: string): Promi
       headers: {
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        // Limits how many codes one phone can ask for.
+        'X-Device-Id': deviceId,
         ...(profileId ? { 'X-Profile-Id': profileId } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(pass ? { 'X-Step-Up': pass } : {}),

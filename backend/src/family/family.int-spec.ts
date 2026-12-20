@@ -271,7 +271,11 @@ describe('family members', () => {
   });
 
   it('stops at 6 family members, also when two are added at the same moment', async () => {
-    for (let number = 0; number < 5; number += 1) await add(someone(number));
+    for (let number = 0; number < 5; number += 1) {
+      await api.forgetCodeLimits();
+      await add(someone(number));
+    }
+    await api.forgetCodeLimits();
     const requests: { id: string; code: string }[] = [];
     for (const number of [5, 6]) {
       const { id } = (await start(someone(number)).expect(201)).body;

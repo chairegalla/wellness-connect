@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { CODE_TTL_SECONDS, OtpService } from '../auth/otp.service.js';
-import type { RequestInfo } from '../auth/request-info.js';
+import type { RequestInfo, PhoneInfo } from '../auth/request-info.js';
 import { apiError } from '../config/api-error.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { consentDeadline } from './adulthood.js';
@@ -34,6 +34,7 @@ export class AdultConsentService {
     profileId: string,
     givenMobile: string | undefined,
     info: RequestInfo,
+    phone: PhoneInfo,
   ): Promise<{ mobile: string; expiresInSeconds: number; dueAt: string }> {
     const link = await this.waitingLink(accountId, profileId);
     const mobile = link.profile.mobile ?? givenMobile ?? link.memberMobile;
@@ -48,7 +49,7 @@ export class AdultConsentService {
         'Enter the number of this family member, not your own or that of another guardian.',
       );
     }
-    await this.otp.request(mobile, 'family-link');
+    await this.otp.request(mobile, 'family-link', phone);
     const dueAt = link.consentDueAt ?? consentDeadline(link.profile.dateOfBirth);
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.profileLink.updateMany({

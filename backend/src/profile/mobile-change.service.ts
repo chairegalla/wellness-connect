@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { OtpService } from '../auth/otp.service.js';
-import type { RequestInfo } from '../auth/request-info.js';
+import type { RequestInfo, PhoneInfo } from '../auth/request-info.js';
 import { apiError } from '../config/api-error.js';
 import { isUniqueViolation } from '../database/errors.js';
 import { PrismaService } from '../database/prisma.service.js';
@@ -16,12 +16,12 @@ export class MobileChangeService {
   ) {}
 
   /** Does not say whether the number has an account: only its owner learns that, after the code. */
-  async requestCode(accountId: string, mobile: string): Promise<void> {
+  async requestCode(accountId: string, mobile: string, phone: PhoneInfo): Promise<void> {
     const account = await this.prisma.account.findUniqueOrThrow({ where: { id: accountId } });
     if (account.mobile === mobile) {
       throw apiError(HttpStatus.BAD_REQUEST, 'SAME_MOBILE', 'This is already your mobile number.');
     }
-    await this.otp.request(mobile, 'mobile-change');
+    await this.otp.request(mobile, 'mobile-change', phone);
   }
 
   async change(accountId: string, mobile: string, code: string, info: RequestInfo): Promise<void> {

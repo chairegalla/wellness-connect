@@ -1,8 +1,9 @@
 import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { requireEnv } from '../config/env.js';
-import { OtpSender, type OtpPurpose } from '../integrations/ports/otp.port.js';
+import { OtpSender, otpText, type OtpPurpose } from '../integrations/ports/otp.port.js';
 import { RedisService } from '../redis/redis.service.js';
+import { OtpLimiter } from './otp-limiter.js';
 import {
   OtpExpiredException,
   OtpIncorrectException,
@@ -10,6 +11,7 @@ import {
   OtpNotSentException,
   VerificationExpiredException,
 } from './otp.errors.js';
+import type { PhoneInfo } from './request-info.js';
 
 const CODE_DIGITS = 6;
 export const CODE_TTL_SECONDS = 5 * 60;
@@ -66,13 +68,15 @@ export class OtpService {
   constructor(
     private readonly redis: RedisService,
     private readonly sender: OtpSender,
+    private readonly limiter: OtpLimiter,
   ) {}
 
   /** Sends a new code, which replaces any earlier one for the same number and purpose. */
-  async request(mobile: string, purpose: OtpPurpose): Promise<void> {
+  async request(mobile: string, purpose: OtpPurpose, phone: PhoneInfo): Promise<void> {
     const keys = this.keysFor(mobile, purpose);
     const lockedFor = await this.redis.ttl(keys.lock);
     if (lockedFor > 0) throw new OtpLockedException(lockedFor);
+    await this.limiter.take(mobile, phone);
 
     const code = randomInt(10 ** CODE_DIGITS)
       .toString()
@@ -84,9 +88,10 @@ export class OtpService {
       CODE_TTL_SECONDS,
     );
     try {
-      await this.sender.send({ mobile, code, purpose });
+      await this.sender.send({ mobile, code, purpose, text: otpText(purpose, code) });
     } catch (error) {
       this.logger.error({ err: error, purpose }, 'OTP not sent');
+      await this.limiter.giveBack(mobile);
       throw new OtpNotSentException();
     }
   }

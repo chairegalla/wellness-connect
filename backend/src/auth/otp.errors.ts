@@ -32,6 +32,20 @@ export class OtpLockedException extends HttpException {
   }
 }
 
+/** Says the same for a number, a device and an address, so that nobody learns how to get around it. */
+export class OtpLimitException extends HttpException {
+  constructor(retryAfterSeconds: number) {
+    super(
+      {
+        code: 'OTP_LIMIT_REACHED',
+        message: 'Too many codes were requested. Try again later.',
+        retryAfterSeconds,
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+}
+
 export class OtpNotSentException extends HttpException {
   constructor() {
     super(
