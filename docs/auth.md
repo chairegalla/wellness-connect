@@ -82,6 +82,8 @@ An account can have up to 6 family members besides the patient. The code is in `
 
 **Whose data a request is about.** Every route about one person's data needs an `X-Profile-Id` header. Mark such a route `@ProfileScoped()` and read the ID with `@CurrentProfile()`. The guard checks on each request that the account is linked to that profile right now. Anything else gets the same 403 `PROFILE_NOT_LINKED`, whether or not the profile exists, and is recorded in the audit log. Without the header the answer is 400: the API never guesses the person.
 
+**Records of someone else.** Look a record up together with the profile or account it has to belong to, and answer 404 with the same body when it is not there and when it is not theirs. `DeniedAccessInterceptor` then logs every such answer by itself, as `record.access_denied` in the audit log and as a "Security:" line in the server log. `record-access.int-spec.ts` asks for another patient's records on every route that has an ID, and fails for a new route until it is in its list.
+
 **Adding someone.** Knowing a person's name, birth date and number must not be enough to see their records. So a hospital record is only searched for by the account holder's own number, and by a number whose owner has entered a code:
 
 | Who is added                   | Who enters a code                                                                                                         |
