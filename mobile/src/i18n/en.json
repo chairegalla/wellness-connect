@@ -156,6 +156,7 @@
     "POLICY_ID_USED": "This did not work. Go back and add the policy again.",
     "CLAIM_CLOSED": "The insurer has decided in the meantime, so no more documents can be added.",
     "FILE_TOO_LARGE": "This file is too large. The most is 10 MB.",
+    "FILE_NOT_SAFE": "This file did not pass our safety check. Please choose a different file, or take a new photo.",
     "FILE_TYPE_NOT_ALLOWED": "This kind of file cannot be read. Use a JPEG or PNG photo, or a PDF.",
     "MEDICINE_NOT_FOUND": "This pharmacy no longer sells some of these medicines. Take them out, or choose another pharmacy.",
     "PRESCRIPTION_REQUIRED": "This order needs a prescription. Choose one, or add a photo of it.",

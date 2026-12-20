@@ -2,6 +2,7 @@ import {
   BadRequestException,
   HttpException,
   HttpStatus,
+  Inject,
   mixin,
   PayloadTooLargeException,
   type CallHandler,
@@ -11,21 +12,21 @@ import {
   type Type,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
+import { defer, from, switchMap } from 'rxjs';
 import { apiError } from '../config/api-error.js';
-import { fileTypeOf, type FileType } from './file-type.js';
+import { viewerOf } from '../records/record-access.service.js';
+import { UploadSafetyService, type Upload } from './upload-safety.service.js';
 
+export type { Upload } from './upload-safety.service.js';
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
-/** A file whose type was checked. Its original name is dropped: it can say something private. */
-export interface Upload extends FileType {
-  data: Uint8Array;
-}
-
 type ReceivedFiles = Record<string, { buffer: Buffer }[] | undefined>;
+type CheckedFiles = Partial<Record<string, Upload>>;
 
 /**
- * Reads a multipart form with at most one file in each of these fields. The files stay in memory.
- * Any other body is left alone. Use it together with `requiredFiles` or `optionalFiles`.
+ * Reads a multipart form with at most one file in each of these fields, and checks the files. They
+ * stay in memory until then, so a harmful one is never stored where others are. Any other body is
+ * left alone. Use it together with `requiredFiles` or `optionalFiles`, and `UploadsModule`.
  */
 export function UploadInterceptor(...fields: string[]): Type<NestInterceptor> {
   const limits = {
@@ -39,13 +40,30 @@ export function UploadInterceptor(...fields: string[]): Type<NestInterceptor> {
     { limits },
   );
   class UploadMixin extends Base {
+    @Inject(UploadSafetyService) private readonly safety!: UploadSafetyService;
+
     override async intercept(context: ExecutionContext, next: CallHandler) {
+      const checkFirst: CallHandler = {
+        handle: () => defer(() => from(this.check(context))).pipe(switchMap(() => next.handle())),
+      };
       try {
-        return await super.intercept(context, next);
+        return await super.intercept(context, checkFirst);
       } catch (error) {
         if (error instanceof PayloadTooLargeException) throw tooLarge();
         if (error instanceof HttpException) throw invalidRequest([]);
         throw error;
+      }
+    }
+
+    /** Replaces the files of the request with the checked ones. */
+    private async check(context: ExecutionContext): Promise<void> {
+      const request = context.switchToHttp().getRequest<{ files?: ReceivedFiles | CheckedFiles }>();
+      const received = (request.files ?? {}) as ReceivedFiles;
+      const files: CheckedFiles = {};
+      request.files = files;
+      for (const field of fields) {
+        const data = received[field]?.[0]?.buffer;
+        if (data) files[field] = await this.safety.check(field, data, viewerOf(context));
       }
     }
   }
@@ -55,11 +73,10 @@ export function UploadInterceptor(...fields: string[]): Type<NestInterceptor> {
 /** Use it as `@UploadedFiles(requiredFiles('front', 'back'))`. */
 export function requiredFiles<T extends string>(
   ...fields: T[]
-): PipeTransform<ReceivedFiles | undefined, Record<T, Upload>> {
+): PipeTransform<CheckedFiles | undefined, Record<T, Upload>> {
   return {
-    transform(received) {
-      const files = checked(fields, received);
-      const missing = fields.filter((field) => !files[field]);
+    transform(files) {
+      const missing = fields.filter((field) => !files?.[field]);
       if (missing.length > 0) throw invalidRequest(missing);
       return files as Record<T, Upload>;
     },
@@ -67,24 +84,9 @@ export function requiredFiles<T extends string>(
 }
 
 export function optionalFiles<T extends string>(
-  ...fields: T[]
-): PipeTransform<ReceivedFiles | undefined, Partial<Record<T, Upload>>> {
-  return { transform: (received) => checked(fields, received) };
-}
-
-function checked<T extends string>(
-  fields: T[],
-  received: ReceivedFiles | undefined,
-): Partial<Record<T, Upload>> {
-  const files: Partial<Record<T, Upload>> = {};
-  for (const field of fields) {
-    const data = received?.[field]?.[0]?.buffer;
-    if (!data) continue;
-    const type = fileTypeOf(data);
-    if (!type) throw wrongType(field);
-    files[field] = { ...type, data };
-  }
-  return files;
+  ..._fields: T[]
+): PipeTransform<CheckedFiles | undefined, Partial<Record<T, Upload>>> {
+  return { transform: (files) => (files ?? {}) as Partial<Record<T, Upload>> };
 }
 
 function tooLarge() {
@@ -92,15 +94,6 @@ function tooLarge() {
     HttpStatus.PAYLOAD_TOO_LARGE,
     'FILE_TOO_LARGE',
     'Choose a file of at most 10 MB.',
-  );
-}
-
-function wrongType(field: string) {
-  return apiError(
-    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-    'FILE_TYPE_NOT_ALLOWED',
-    'Choose a JPEG, PNG or PDF file.',
-    { fields: [field] },
   );
 }
 

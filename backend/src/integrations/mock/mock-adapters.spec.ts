@@ -8,6 +8,8 @@ import {
   describePushContract,
   describeSmsContract,
 } from '../contracts/messaging.contract.js';
+import { describeMalwareScannerContract } from '../contracts/malware-scanner.contract.js';
+import { MockMalwareScannerAdapter } from './mock-malware-scanner.adapter.js';
 import { describePaymentGatewayContract } from '../contracts/payment-gateway.contract.js';
 import { describePharmacyContract } from '../contracts/pharmacy.contract.js';
 import { describeRecordsContract } from '../contracts/records.contract.js';
@@ -334,3 +336,5 @@ describe('mock behaviour beyond the contracts', () => {
     expect((await second.getBill('BILL-8002'))!.paidPaise).toBe(0);
   });
 });
+
+describeMalwareScannerContract('mock', () => ({ adapter: new MockMalwareScannerAdapter() }));
