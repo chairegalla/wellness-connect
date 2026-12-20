@@ -194,6 +194,15 @@ export default function RootLayout() {
                   name="data-access"
                   options={{ headerShown: true, title: t('dataAccess.title') }}
                 />
+                <Stack.Screen name="cart" options={{ headerShown: true, title: t('cart.title') }} />
+                <Stack.Screen
+                  name="orders"
+                  options={{ headerShown: true, title: t('headers.orders') }}
+                />
+                <Stack.Screen
+                  name="order"
+                  options={{ headerShown: true, title: t('order.title') }}
+                />
                 <Stack.Screen
                   name="insurance"
                   options={{ headerShown: true, title: t('insurance.title') }}

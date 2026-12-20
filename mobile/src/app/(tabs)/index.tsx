@@ -15,6 +15,8 @@ import { NewReports } from '@/features/home/NewReports';
 import { useMedicines } from '@/features/medicines/medicinesApi';
 import { TodaysDoses } from '@/features/medicines/TodaysDoses';
 import { useBills, useDeposits } from '@/features/payments/paymentsApi';
+import { OrderRow } from '@/features/pharmacy/OrderRow';
+import { useOrders } from '@/features/pharmacy/pharmacyApi';
 import { formatRupees } from '@/lib/money';
 import { useRefetchOnFocus } from '@/lib/useRefetchOnFocus';
 
@@ -32,6 +34,7 @@ export default function HomeScreen() {
       <NextAppointment />
       {hasMedicines ? <MedicinesToday /> : null}
       {hasRecords ? <NewReports /> : null}
+      {hasPharmacy ? <OpenOrders /> : null}
       {hasPayments ? <AmountDue /> : null}
       <Heading>{t('home.quickActions')}</Heading>
       <Button label={t('home.book')} onPress={() => router.push('/find-doctor')} />
@@ -81,6 +84,22 @@ function MedicinesToday() {
   const medicines = useMedicines();
   useRefetchOnFocus(medicines.refetch);
   return medicines.data ? <TodaysDoses medicines={medicines.data} /> : null;
+}
+
+/** The pharmacy says so when they cannot be loaded. */
+function OpenOrders() {
+  const { t } = useTranslation();
+  const orders = useOrders();
+  useRefetchOnFocus(orders.refetch);
+  if (!orders.data?.open.length) return null;
+  return (
+    <View>
+      <Heading>{t('home.openOrders')}</Heading>
+      {orders.data.open.map((order) => (
+        <OrderRow key={order.orderId} order={order} />
+      ))}
+    </View>
+  );
 }
 
 /** All open bills and deposit requests together. Like everything here, only when there are any. */

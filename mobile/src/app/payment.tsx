@@ -102,6 +102,7 @@ function Result({ payment }: { payment: Payment }) {
   const router = useRouter();
   const profileId = useSessionStore((state) => state.activeProfileId)!;
   const { paymentId, status, outcome, refund, appointmentId, paidAt, branch, document } = payment;
+  const { purpose, targetId } = payment;
   const canGoBack = useCanGoBack();
   const isBad = status === 'failed' || refund?.status === 'failed';
   return (
@@ -126,6 +127,16 @@ function Result({ payment }: { payment: Payment }) {
           }}
         />
       ) : null}
+      {purpose === 'PHARMACY_ORDER' ? (
+        <Button
+          variant={status === 'failed' ? 'secondary' : 'primary'}
+          label={t('payments.viewOrder')}
+          onPress={() => {
+            if (router.canDismiss()) router.dismissAll();
+            router.push({ pathname: '/order', params: { id: targetId } });
+          }}
+        />
+      ) : null}
       {document ? (
         <DocumentButtons
           openLabel={t(`payments.documents.${document}`)}
@@ -140,10 +151,13 @@ function Result({ payment }: { payment: Payment }) {
   );
 }
 
-function explain(t: Translate, { status, failure, outcome, refund }: Payment): string {
+function explain(t: Translate, { status, failure, outcome, refund, amountPaise }: Payment): string {
   if (refund?.status === 'failed') return t('payments.explain.refundFailed');
   if (outcome === 'refunded') return t('payments.explain.refunded');
-  if (refund) return t('payments.explain.cancelled');
+  if (refund) {
+    const isPart = refund.amountPaise < amountPaise;
+    return t(isPart ? 'payments.explain.partRefunded' : 'payments.explain.cancelled');
+  }
   if (status === 'failed') return t(`payments.failures.${failure ?? 'declined'}`);
   if (status === 'processing') return t('payments.explain.processing');
   return t(`payments.explain.${outcome ?? 'pending'}`);

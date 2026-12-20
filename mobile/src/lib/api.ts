@@ -4,6 +4,8 @@ import { useSessionStore } from '@/store/session';
 import { API_BASE_URL } from './config';
 
 const TIMEOUT_MS = 15_000;
+/** For files, on a slow connection. */
+export const UPLOAD_TIMEOUT_MS = 90_000;
 
 export class ApiError extends Error {
   constructor(

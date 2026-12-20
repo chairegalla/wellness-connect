@@ -14,6 +14,9 @@ import { deleteAccount, useDeletionSummary } from '@/features/profile/profileApi
 import { formatDateTime, formatDayOf } from '@/lib/dates';
 import { colors } from '@/lib/theme';
 
+/** From then on, an order can no longer be cancelled. */
+const PACKED = ['packed', 'ready-for-pickup', 'out-for-delivery'];
+
 // Task 15.4 adds the fingerprint or PIN check that has to come before the deletion.
 export default function DeleteAccountScreen() {
   const { t } = useTranslation();
@@ -37,7 +40,7 @@ function Confirmation({ summary }: { summary: DeletionSummary }) {
   const [hasUnderstood, setHasUnderstood] = useState(false);
   const remove = useMutation({ mutationFn: deleteAccount });
   const { upcomingAppointments: appointments, openOrders: orders, familyProfiles } = summary;
-  const onTheWay = orders.filter(({ status }) => status === 'out-for-delivery');
+  const onTheWay = orders.filter(({ status }) => PACKED.includes(status));
   const cancelled = orders.filter((order) => !onTheWay.includes(order));
 
   const describeOrder = ({ orderId, placedAt }: (typeof orders)[number]) => ({

@@ -13,6 +13,7 @@ import { errorText } from '@/features/auth/errorText';
 import { ProfileBanner } from '@/features/family/ProfileBanner';
 import { AllergyWarning } from '@/features/medicines/AllergyWarning';
 import { useAddFromPrescription } from '@/features/medicines/medicinesApi';
+import { useOrderPrescription } from '@/features/pharmacy/pharmacyApi';
 import { placeAndDay } from '@/features/records/describe';
 import { prescriptionFile, usePrescription } from '@/features/records/recordsApi';
 import { ApiError } from '@/lib/api';
@@ -39,7 +40,6 @@ export default function PrescriptionScreen() {
 
 function Details({ prescription }: { prescription: Prescription }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const profileId = useSessionStore((state) => state.activeProfileId)!;
   const hasPharmacy = useFeature('pharmacy');
   const hasMedicines = useFeature('medications');
@@ -67,9 +67,7 @@ function Details({ prescription }: { prescription: Prescription }) {
           />
         ))}
       </View>
-      {canOrder && hasPharmacy ? (
-        <Button label={t('records.order')} onPress={() => router.navigate('/pharmacy')} />
-      ) : null}
+      {canOrder && hasPharmacy ? <OrderFromPharmacy prescriptionId={prescriptionId} /> : null}
       {hasMedicines ? <AddToMedicines prescriptionId={prescriptionId} /> : null}
       <DocumentButtons
         document={{
@@ -77,6 +75,23 @@ function Details({ prescription }: { prescription: Prescription }) {
           profileId,
           fileName: 'prescription.pdf',
         }}
+      />
+    </>
+  );
+}
+
+/** Puts all of its medicines in the cart, where the patient checks the packs. */
+function OrderFromPharmacy({ prescriptionId }: { prescriptionId: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { mutate, error, isPending } = useOrderPrescription(prescriptionId);
+  return (
+    <>
+      {error ? <Notice tone="danger" text={errorText(t, error)} /> : null}
+      <Button
+        label={t('records.order')}
+        onPress={() => mutate(undefined, { onSuccess: () => router.push('/cart') })}
+        busy={isPending}
       />
     </>
   );
