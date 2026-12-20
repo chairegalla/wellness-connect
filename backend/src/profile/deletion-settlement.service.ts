@@ -90,20 +90,26 @@ export class DeletionSettlementService {
     { id: profileId, hisPatientId }: { id: string; hisPatientId: string },
     requestedAt: Date,
   ): Promise<Item[]> {
-    const [appointments, orders] = await Promise.all([
+    const [appointments, orders, missed] = await Promise.all([
       this.scheduling.listAppointments(hisPatientId),
       this.prisma.pharmacyOrder.findMany({ where: { profileId } }),
+      this.prisma.videoVisit.findMany({ where: { profileId, doctorMissedAt: { not: null } } }),
     ]);
     return [
       ...appointments.map(({ appointmentId: id, status, startsAt }): Item => {
         // Counted from the request, so that a delay on our side costs the patient nothing.
         const notice = Date.parse(startsAt) - requestedAt.getTime();
-        const isOpen = status === 'booked' && notice > 0;
+        // The doctor did not come, and the patient has not chosen another time or a refund.
+        const isMissed = missed.some(
+          (visit) =>
+            visit.appointmentId === id && visit.startsAt.getTime() === Date.parse(startsAt),
+        );
+        const isOpen = status === 'booked' && (notice > 0 || isMissed);
         return {
           type: 'appointment',
           id,
           state: isOpen ? 'open' : status === 'cancelled' ? 'cancelled' : 'closed',
-          refundable: isInTimeToChange(startsAt, requestedAt.getTime()),
+          refundable: isMissed || isInTimeToChange(startsAt, requestedAt.getTime()),
           profileId,
           cancel: () => this.scheduling.cancelAppointment(id, REASON),
         };

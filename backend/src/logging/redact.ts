@@ -20,7 +20,7 @@ const SENSITIVE_KEYS = new Set([
   // Secrets
   ...['otp', 'pin', 'password', 'secret', 'apikey', 'signature', 'authorization', 'cookie'],
   ...['setcookie', 'token', 'tokenhash', 'accesstoken', 'refreshtoken', 'devicetoken'],
-  ...['verificationtoken'],
+  ...['verificationtoken', 'xdoctorkey', 'doctorkey', 'browserurl'],
   // Unfiltered request and webhook contents
   ...['body', 'rawbody', 'payload', 'headers', 'query'],
 ]);

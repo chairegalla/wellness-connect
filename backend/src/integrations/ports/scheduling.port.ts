@@ -121,12 +121,28 @@ export abstract class SchedulingPort {
    */
   abstract confirmHold(holdId: string): Promise<HisAppointment>;
 
+  /**
+   * Moves it to another slot. The slot may be of the other type, when a patient wants to come in
+   * person instead of a video consultation.
+   */
   abstract rescheduleAppointment(appointmentId: string, newSlotId: string): Promise<HisAppointment>;
 
   abstract cancelAppointment(appointmentId: string, reason: string): Promise<HisAppointment>;
 
   /** Records that the patient did not attend. Doing it again changes nothing. */
   abstract markNoShow(appointmentId: string): Promise<HisAppointment>;
+
+  /**
+   * Records that a video consultation has taken place. Doing it again changes nothing. Throws
+   * `CONFLICT` when it was cancelled or the patient did not attend.
+   */
+  abstract completeAppointment(appointmentId: string): Promise<HisAppointment>;
+
+  /**
+   * Shows the doctor of a video consultation the link that opens it, in place of an earlier one.
+   * Whoever has it can act as the doctor, so nobody else may see it.
+   */
+  abstract saveDoctorLink(appointmentId: string, url: string): Promise<void>;
 
   abstract getAppointment(appointmentId: string): Promise<HisAppointment | null>;
 

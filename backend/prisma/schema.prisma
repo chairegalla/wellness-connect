@@ -50,6 +50,7 @@ model Account {
   notificationPreferences NotificationPreference[]
   dataRequests            DataRequest[]
   problemReports          ProblemReport[]
+  joinedVideoVisits       VideoVisit[]
 
   @@index([mobile])
   @@map("accounts")
@@ -88,6 +89,7 @@ model Profile {
   appointmentHolds             AppointmentHold[]
   appointmentReminders         AppointmentReminder[]
   videoNoShowChecks            VideoNoShowCheck[]
+  videoVisits                  VideoVisit[]
   depositNotices               DepositNotice[]
   reportAnnouncements          ReportAnnouncement[]
   hospitalChanges              HospitalChange[]
@@ -174,7 +176,8 @@ model Consent {
   type         ConsentType
   textVersion  String        @map("text_version")
   relationship Relationship?
-  /// The HIS appointment ID for a telemedicine consent.
+  /// The HIS appointment ID for a telemedicine consent. A partial unique index keeps one for each
+  /// account and appointment.
   referenceId  String?       @map("reference_id")
   grantedAt    DateTime      @default(now()) @map("granted_at") @db.Timestamptz(3)
   withdrawnAt  DateTime?     @map("withdrawn_at") @db.Timestamptz(3)
@@ -402,6 +405,46 @@ model VideoNoShowCheck {
   @@index([profileId])
   @@index([dueAt])
   @@map("video_no_show_checks")
+}
+
+/// What our side knows about one video consultation. An appointment that moves gets a new row. The
+/// appointment itself, the notes and the prescription are only in the HIS.
+model VideoVisit {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  /// The HIS appointment, and the start time this row is about.
+  appointmentId       String    @map("appointment_id")
+  startsAt            DateTime  @map("starts_at") @db.Timestamptz(3)
+  profileId           String    @map("profile_id") @db.Uuid
+  /// SHA-256 of the key in the doctor's link, in hex. The key itself is never stored.
+  doctorKeyHash       String?   @map("doctor_key_hash") @db.Char(64)
+  /// When the hospital system got the link.
+  doctorLinkSentAt    DateTime? @map("doctor_link_sent_at") @db.Timestamptz(3)
+  /// The room at the video provider.
+  roomId              String?   @map("room_id")
+  /// When each of them was first in the room, as the provider says.
+  patientJoinedAt     DateTime? @map("patient_joined_at") @db.Timestamptz(3)
+  doctorJoinedAt      DateTime? @map("doctor_joined_at") @db.Timestamptz(3)
+  /// Who joined last for the patient, for the doctor to see.
+  joinedAccountId     String?   @map("joined_account_id") @db.Uuid
+  identityConfirmedAt DateTime? @map("identity_confirmed_at") @db.Timestamptz(3)
+  /// The doctor did not come. The patient can choose another time or a refund.
+  doctorMissedAt      DateTime? @map("doctor_missed_at") @db.Timestamptz(3)
+  outcomeSavedAt      DateTime? @map("outcome_saved_at") @db.Timestamptz(3)
+  /// What the outcome became in the HIS.
+  hisVisitId          String?   @map("his_visit_id")
+  prescriptionId      String?   @map("prescription_id")
+  /// Nothing is left for the jobs to do.
+  closedAt            DateTime? @map("closed_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile             Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  joinedAccount       Account?  @relation(fields: [joinedAccountId], references: [id], onDelete: SetNull)
+
+  @@unique([appointmentId, startsAt])
+  @@index([profileId])
+  @@index([joinedAccountId])
+  @@index([closedAt, startsAt])
+  @@map("video_visits")
 }
 
 enum HospitalChangeKind {

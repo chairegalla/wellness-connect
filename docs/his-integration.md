@@ -71,6 +71,10 @@ A name that is not in the registry stops the backend at startup, so a typo canno
 33. Does the pharmacy system give each medicine an ID that the prescriptions use too? Does it record the generic name, the form and the strength as separate fields, so that we can check that a substitute is the same?
 34. Can our backend send a paid order with our own ID, and safely send it again if the answer gets lost? Can we ask for all orders that changed since a given time?
 35. Can the pharmacist reject single items of an order, offer a substitute and wait for the patient's answer? Does the pharmacy system refuse to cancel an order once it is packed, and does it make a pickup code?
+36. Where can a doctor see the link that opens a video consultation, so that nobody else sees it? Can our backend replace the link when the appointment moves?
+37. Can our backend add the notes and the e-prescription of a video consultation to the patient's record, and mark the appointment as completed? If the answer gets lost on the way, can we safely send the same ones again? What does a legally valid e-prescription need, such as the doctor's registration number and signature, and who adds it?
+38. Can an appointment change from a video consultation to a visit in person and keep its ID? Can the HIS leave an appointment open that the doctor missed, until the patient has chosen another time or a refund?
+39. Do doctors get video consultations from the hospital's website in another way today? A patient who uses the app can join those in the app too.
 
 ## Doctor search
 
@@ -98,7 +102,7 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 
 `GET /v1/appointments` reads the list from the HIS each time, so a check-in, the queue number and a no-show recorded by the branch show up without any copy on our side.
 
-**No-show.** The branch records a missed visit in the HIS. For a video consultation the backend does it: a check is planned in `video_no_show_checks` for 30 minutes after the start, when patients can no longer join. If the patient has not joined by then, a job marks the appointment in the HIS and tells every linked account. The fee is kept in both cases.
+**No-show.** The branch records a missed visit in the HIS. For a video consultation the backend does it: a check is planned in `video_no_show_checks` for 30 minutes after the start, when patients can no longer join. If the patient has not joined by then, but the doctor has, a job marks the appointment in the HIS and tells every linked account. The fee is kept in both cases. See "Video consultations" for a doctor who does not join.
 
 **Changes.** `POST /v1/appointments/:id/reschedule` and `.../cancel` work until 2 hours before the start. After that the answer is 409 `TOO_LATE_TO_CHANGE`, with the branch's phone number.
 
@@ -114,6 +118,36 @@ The HIS alone decides who gets a slot. Our `appointment_holds` table only record
 - If the hospital moves one, the patient is asked to accept the new time (`POST /v1/appointments/:id/accept`). Until then they can cancel it with a full refund, also within the 2 hours before the start.
 
 The adapter must say who made a change: `hospitalChange` is only for changes by the hospital, with a coded reason, never free text, which could hold health information. The two SMS texts have to be registered with the operator before launch.
+
+## Video consultations
+
+The code is in `backend/src/video/`. Each video appointment has a row in `video_visits`, and gets a new one when it moves. The appointment, the notes and the prescription are only in the HIS.
+
+| Minutes from the start | What happens                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------- |
+| -10                    | The patient and the doctor can join. The first of them creates the room.              |
+| +15                    | A doctor who is not in the room has missed the consultation.                          |
+| +30                    | Nobody can join any more. A patient who was not there is marked as no-show.           |
+| +90                    | The room ends by itself, and the appointment is completed.                            |
+| +24 hours              | The link of the doctor stops working, so the notes have to be written down before it. |
+
+**Who was there** is asked from the video provider every minute (`VideoProvider.getAttendance`). Having asked for a token does not count.
+
+**Consent.** `POST /v1/video-visits/:id/consent` saves the version of the text, the time, the account and its relationship to the patient in `consents`. Every account that joins needs its own, for each consultation. A new text gets a new `TELEMEDICINE_CONSENT_VERSION`. Someone who does not agree can still change to a visit in person (`POST /v1/appointments/:id/in-person`), also within the 2 hours before the start. That visit is paid at the branch, and the video fee is refunded in full.
+
+**A doctor who does not join.** The linked accounts are told, and choose: another time without a new payment, a visit in person, or a full refund. The appointment stays `booked` in the HIS until then. There is no deadline.
+
+**The doctor** has no account. A job sends the HIS a link for each video consultation (`SchedulingPort.saveDoctorLink`): `<DOCTOR_VISIT_URL>#<visit>.<key>`. Whoever has the link is the doctor, so only the assigned doctor may see it. We store a hash of the key only. The page behind the link is not part of the backend and **still has to be built**. It calls `/v1/doctor-visits`, with the key in the `X-Doctor-Key` header, to show who the patient is, open the call, confirm the identity and save the notes with the e-prescription. If it is served from another address than the API, the API has to allow that address (CORS). Without a confirmed identity an e-prescription is refused, also by a rule in the database.
+
+**Trying it locally.** With `DOCTOR_LINK_MOCK_PRINT=true` the backend prints the link for the doctor. The mock video provider has no call: whoever gets a token counts as being in the room.
+
+What a real adapter has to do:
+
+- **`createRoom`** must turn recording off and say in `isRecorded` what the provider has really set. If that is true, nobody gets a token. The same `consultationId` must give the same room.
+- **`createJoinToken`** must make a token for this one room that nobody can enter with after `expiresAt`. It must not end a call that is going on.
+- **`getAttendance`** must still answer after the room has ended.
+- **`saveDoctorLink`** replaces the earlier link of the same appointment.
+- **`saveConsultation`** and **`completeAppointment`** must do nothing when they are sent again. The notes are a text for the patient.
 
 ## Payments
 

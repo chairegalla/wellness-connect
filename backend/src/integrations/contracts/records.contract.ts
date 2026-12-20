@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { RecordsPort } from '../ports/records.port.js';
+import type { NewConsultation, RecordsPort, Visit } from '../ports/records.port.js';
 import { expectIsoDateTime, expectPortError, type Setup } from './helpers.js';
 
 export interface RecordsContractSetup {
@@ -72,6 +73,48 @@ export function describeRecordsContract(label: string, setup: Setup<RecordsContr
         expect(pdf.contentType).toBe('application/pdf');
         expect(new TextDecoder().decode(pdf.data.slice(0, 5))).toBe('%PDF-');
       }
+    });
+
+    it('adds a video consultation to the records once, with its prescription', async () => {
+      const { adapter, patientId } = ctx;
+      const [{ doctorId, branchId }] = (await adapter.listVisits(patientId)) as [Visit];
+      const consultation: NewConsultation = {
+        reference: randomUUID(),
+        appointmentId: 'AP-CONTRACT',
+        patientId,
+        doctorId,
+        branchId,
+        startedAt: '2026-12-01T12:30:00.000Z',
+        endedAt: '2026-12-01T12:45:00.000Z',
+        summary: 'Rest for two days.',
+        medicines: [
+          {
+            medicineName: 'Paracetamol 650 mg',
+            ingredients: ['Paracetamol'],
+            dose: '1 tablet',
+            frequency: 'When needed',
+            timing: [],
+            refillable: false,
+          },
+        ],
+      };
+
+      const saved = await adapter.saveConsultation(consultation);
+
+      await expect(adapter.saveConsultation(consultation)).resolves.toEqual(saved);
+      await expect(adapter.getVisit(saved.visitId)).resolves.toMatchObject({
+        patientId,
+        type: 'teleconsultation',
+        summary: 'Rest for two days.',
+      });
+      const prescription = await adapter.getPrescription(saved.prescriptionId!);
+      expect(prescription).toMatchObject({ patientId, items: [consultation.medicines[0]] });
+      const ids = (await adapter.listVisits(patientId)).map(({ visitId }) => visitId);
+      expect(ids.filter((id) => id === saved.visitId)).toHaveLength(1);
+      const without = { ...consultation, reference: randomUUID(), medicines: [] };
+      await expect(adapter.saveConsultation(without)).resolves.toMatchObject({
+        prescriptionId: null,
+      });
     });
 
     it('reports NOT_FOUND for a PDF that does not exist', async () => {

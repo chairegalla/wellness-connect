@@ -51,8 +51,8 @@ export class AccountErasureService {
       }
       const uploads = await tx.prescriptionUpload.findMany({ where: { profile: unused } });
       for (const { fileKey } of uploads) await this.storage.delete(fileKey);
-      // Deletes their medicines, dose logs, insurance policies, pharmacy orders, consents and
-      // notifications too.
+      // Deletes their medicines, dose logs, insurance policies, pharmacy orders, video
+      // visits, consents and notifications too.
       const profiles = await tx.profile.deleteMany({ where: unused });
 
       const ofAccount = { where: { accountId } };
@@ -66,6 +66,10 @@ export class AccountErasureService {
       await tx.problemReport.deleteMany(ofAccount);
       // A profile that stays has a name, so the payments may not lead to it.
       await tx.paymentAttempt.updateMany({ ...ofAccount, data: { profileId: null } });
+      await tx.videoVisit.updateMany({
+        where: { joinedAccountId: accountId },
+        data: { joinedAccountId: null },
+      });
       await tx.account.update({
         where: { id: accountId },
         data: { status: 'ERASED', erasedAt: now, mobile: null, language: 'en' },

@@ -26,6 +26,8 @@ export class MockSchedulingAdapter implements SchedulingPort {
   /** The booking that each confirmed hold became. */
   protected readonly confirmed = new Map<string, string>();
   protected readonly appointments: Map<string, HisAppointment>;
+  /** The last link to the video consultation that each appointment got. */
+  protected readonly doctorLinks = new Map<string, string>();
   /** When each appointment was booked or last changed. */
   protected readonly changedAt = new Map<string, number>();
 
@@ -151,6 +153,23 @@ export class MockSchedulingAdapter implements SchedulingPort {
     const missed: HisAppointment = { ...appointment, status: 'no-show' };
     this.save(missed);
     return missed;
+  }
+
+  async completeAppointment(appointmentId: string): Promise<HisAppointment> {
+    const appointment = this.requireAppointment(appointmentId);
+    if (appointment.status === 'cancelled' || appointment.status === 'no-show') {
+      throw new PortError('CONFLICT', `Appointment ${appointmentId} is ${appointment.status}`);
+    }
+    return this.save({ ...appointment, status: 'completed' });
+  }
+
+  async saveDoctorLink(appointmentId: string, url: string): Promise<void> {
+    this.requireAppointment(appointmentId);
+    this.doctorLinks.set(appointmentId, url);
+    // Written straight to the terminal, to try the doctor's side of a made-up appointment.
+    if (process.env.DOCTOR_LINK_MOCK_PRINT === 'true') {
+      process.stdout.write(`[mock hospital] Doctor's link for ${appointmentId}: ${url}\n`);
+    }
   }
 
   async getAppointment(appointmentId: string): Promise<HisAppointment | null> {

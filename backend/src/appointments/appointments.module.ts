@@ -17,6 +17,7 @@ import { NoShowService } from './no-show.service.js';
 import { NoticeService } from './notice.service.js';
 import { ReminderService } from './reminder.service.js';
 import { SlotService } from './slot.service.js';
+import { VideoAttendanceService } from './video-attendance.service.js';
 
 @Module({
   imports: [
@@ -38,9 +39,10 @@ import { SlotService } from './slot.service.js';
     NoticeService,
     ReminderService,
     NoShowService,
+    VideoAttendanceService,
     HospitalChangeService,
     AlternativeService,
   ],
-  exports: [HoldService],
+  exports: [HoldService, ChangeService, NoShowService, NoticeService, VideoAttendanceService],
 })
 export class AppointmentsModule {}

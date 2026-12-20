@@ -44,6 +44,7 @@ export class TestApi {
     vi.stubEnv('JWT_SECRET', JWT_SECRET);
     vi.stubEnv('POLICY_NUMBER_KEY', Buffer.alloc(32, 7).toString('base64'));
     vi.stubEnv('MAIN_BRANCH_ID', 'BR-AMP');
+    vi.stubEnv('DOCTOR_VISIT_URL', 'https://doctor.example/visit');
     execFileSync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy'], { stdio: 'pipe' });
 
     const builder = Test.createTestingModule({

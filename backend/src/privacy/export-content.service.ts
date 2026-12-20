@@ -40,6 +40,7 @@ export class ExportContentService {
                 insurancePolicies: { orderBy: { createdAt: 'asc' } },
                 pharmacyOrders: { include: WITH_ITEMS, orderBy: { createdAt: 'asc' } },
                 prescriptionUploads: { orderBy: { createdAt: 'asc' } },
+                videoVisits: { orderBy: { startsAt: 'asc' } },
               },
             },
           },
@@ -72,12 +73,24 @@ export class ExportContentService {
     ];
     for (const person of people) {
       const { fullName, medications, insurancePolicies } = person;
-      const { pharmacyOrders, prescriptionUploads } = person;
+      const { pharmacyOrders, prescriptionUploads, videoVisits } = person;
       sections.push(
         { title: `${fullName}: details`, rows: [detailsRow(person)] },
         {
           title: `${fullName}: appointments`,
           rows: await this.appointmentRows(person.hisPatientId, branches),
+        },
+        {
+          title: `${fullName}: video consultations`,
+          rows: videoVisits.map((visit) => ({
+            'Booking ID': visit.appointmentId,
+            Time: visit.startsAt.toISOString(),
+            'Patient joined': visit.patientJoinedAt?.toISOString() ?? null,
+            'Doctor joined': visit.doctorJoinedAt?.toISOString() ?? null,
+            'Identity confirmed': visit.identityConfirmedAt?.toISOString() ?? null,
+            'Missed by the doctor': visit.doctorMissedAt ? 'Yes' : 'No',
+            'Notes saved': visit.outcomeSavedAt?.toISOString() ?? null,
+          })),
         },
         {
           title: `${fullName}: medicines`,

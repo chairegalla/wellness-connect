@@ -128,7 +128,10 @@ describePaymentGatewayContract('mock', () => {
   };
 });
 
-describeVideoContract('mock', () => ({ adapter: new MockVideoAdapter() }));
+describeVideoContract('mock', () => {
+  const adapter = new MockVideoAdapter();
+  return { adapter, enter: async (roomId, role) => adapter.simulateJoin(roomId, role) };
+});
 
 describeOtpContract('mock', () => ({ adapter: new MockOtpAdapter(), mobile: lakshmi.mobile }));
 
