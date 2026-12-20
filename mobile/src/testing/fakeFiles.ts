@@ -37,6 +37,9 @@ export class File {
   delete() {
     files.delete(this.uri);
   }
+  async bytes() {
+    return new TextEncoder().encode(files.get(this.uri));
+  }
   async write(bytes: Uint8Array) {
     files.set(this.uri, new TextDecoder().decode(bytes));
   }

@@ -11,7 +11,6 @@ jest.mock('expo-local-authentication', () => jest.requireActual('@/testing/fakeB
 jest.mock('expo-file-system', () => jest.requireActual('@/testing/fakeFiles'));
 
 const mockPhone = { camera: true, taken: 0 };
-const PHOTOS = 'file:///cache/ImagePicker';
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: async () => ({ granted: mockPhone.camera }),
   launchCameraAsync: async () => ({ assets: null }),
@@ -85,7 +84,7 @@ const POLICIES = 'GET /v1/insurance/policies';
 const CLAIMS = 'GET /v1/insurance/claims';
 const CLAIM = 'GET /v1/insurance/claims/CL-8812';
 
-type Sent = { uri: string; type: string; name: string };
+type Sent = { type: string; name: string; bytes: () => Promise<Uint8Array> };
 let forms: Record<string, string | Sent>[] = [];
 let server: ReturnType<typeof startFakeServer>;
 
@@ -223,8 +222,8 @@ describe('a policy', () => {
       holderName: 'Ravi Kumar',
       validFrom: '2026-04-01',
       validTo: '2099-03-31',
-      front: { uri: expect.stringContaining(PHOTOS), type: 'image/jpeg', name: 'front.jpg' },
-      back: { uri: expect.stringContaining(PHOTOS), type: 'image/jpeg', name: 'back.jpg' },
+      front: { type: 'image/jpeg', name: 'front.jpg', bytes: expect.any(Function) },
+      back: { type: 'image/jpeg', name: 'back.jpg', bytes: expect.any(Function) },
     });
     expect(files.size).toBe(0);
   });
@@ -277,7 +276,7 @@ describe('a claim', () => {
       {
         id: expect.any(String),
         documentType: 'Consultation papers',
-        file: { uri: expect.any(String), type: 'application/pdf', name: 'file.pdf' },
+        file: { type: 'application/pdf', name: 'file.pdf', bytes: expect.any(Function) },
       },
     ]);
     expect(files.size).toBe(0);

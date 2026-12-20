@@ -49,8 +49,9 @@ async function pickPdf(): Promise<PickedFile | null> {
 /** Adds a file to a form. Its own name can say something private, so it is not sent. */
 export function appendFile(form: FormData, field: string, { uri, type }: PickedFile): void {
   const name = `${field}.${type === PDF ? 'pdf' : type === 'image/png' ? 'png' : 'jpg'}`;
-  // React Native reads the file itself, which the types for browsers do not know about.
-  form.append(field, { uri, type, name } as unknown as Blob);
+  // Expo's `fetch` does not take React Native's `{ uri, type, name }`: it asks for the bytes.
+  const bytes = () => new File(uri).bytes();
+  form.append(field, { name, type, bytes } as unknown as Blob);
 }
 
 /** Once it has been sent, or is no longer needed, no copy stays on the phone. */
