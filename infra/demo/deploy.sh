@@ -13,7 +13,10 @@ url=$(out api_url)
 tag=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain)" ] || tag="$tag-$(date +%Y%m%d%H%M%S)"
 
-aws ecr get-login-password --region "$region" | docker login -u AWS --password-stdin "$registry"
+# The login to ECR lasts 12 hours. Docker gets it from the environment, not with docker login: it
+# would save it in the password store of Windows, which refuses something that long.
+auth=$(printf 'AWS:%s' "$(aws ecr get-login-password --region "$region")" | base64 | tr -d '\n')
+export DOCKER_AUTH_CONFIG="{\"auths\":{\"$registry\":{\"auth\":\"$auth\"}}}"
 for target in api migrate; do
   image="$registry/wellness-demo-$target:$tag"
   docker build --platform linux/amd64 -f backend/Dockerfile --target "$target" -t "$image" .
