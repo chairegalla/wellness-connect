@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 out() { terraform -chdir=infra/demo output -raw "$1"; }
+region=$(out region)
 registry=$(out registry)
 instance=$(out instance_id)
 url=$(out api_url)
@@ -12,7 +13,7 @@ url=$(out api_url)
 tag=$(git rev-parse --short HEAD)
 [ -z "$(git status --porcelain)" ] || tag="$tag-$(date +%Y%m%d%H%M%S)"
 
-aws ecr get-login-password --region ap-south-1 | docker login -u AWS --password-stdin "$registry"
+aws ecr get-login-password --region "$region" | docker login -u AWS --password-stdin "$registry"
 for target in api migrate; do
   image="$registry/wellness-demo-$target:$tag"
   docker build --platform linux/amd64 -f backend/Dockerfile --target "$target" -t "$image" .
@@ -21,24 +22,24 @@ done
 
 echo "Waiting until the server is ready..."
 for _ in $(seq 60); do
-  state=$(aws ssm describe-instance-information --region ap-south-1 \
+  state=$(aws ssm describe-instance-information --region "$region" \
     --filters "Key=InstanceIds,Values=$instance" --query 'InstanceInformationList[0].PingStatus' --output text)
   [ "$state" = Online ] && break
   sleep 10
 done
 [ "$state" = Online ] || { echo "The server does not answer Session Manager." >&2; exit 1; }
 
-command=$(aws ssm send-command --region ap-south-1 --instance-ids "$instance" \
+command=$(aws ssm send-command --region "$region" --instance-ids "$instance" \
   --document-name AWS-RunShellScript --comment "Start $tag" \
   --parameters "commands=[\"cloud-init status --wait > /dev/null\",\"/opt/wellness/update $tag\"]" \
   --timeout-seconds 900 --query Command.CommandId --output text)
 echo "Starting $tag on the server..."
 while :; do
-  status=$(aws ssm get-command-invocation --region ap-south-1 --command-id "$command" \
+  status=$(aws ssm get-command-invocation --region "$region" --command-id "$command" \
     --instance-id "$instance" --query Status --output text 2>/dev/null || echo Pending)
   case $status in Pending | InProgress | Delayed) sleep 10 ;; *) break ;; esac
 done
-aws ssm get-command-invocation --region ap-south-1 --command-id "$command" --instance-id "$instance" \
+aws ssm get-command-invocation --region "$region" --command-id "$command" --instance-id "$instance" \
   --query '[StandardOutputContent,StandardErrorContent]' --output text | tail -20
 [ "$status" = Success ] || { echo "Failed: $status" >&2; exit 1; }
 

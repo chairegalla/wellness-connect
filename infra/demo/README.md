@@ -1,6 +1,6 @@
 # A demo on one server
 
-For trying the app on a free AWS account: the backend, PostgreSQL and Redis on one small server in Mumbai, with its own `https://` address. **Made-up data only.** It has no spare server, no backups and no firewall in front, and the sign-in codes are in its log. The setup for real patients is in [`infra/app`](../README.md).
+For trying the app on a free AWS account: the backend, PostgreSQL and Redis on one small server in Mumbai (or the one region a new account allows), with its own `https://` address. **Made-up data only.** It has no spare server, no backups and no firewall in front, and the sign-in codes are in its log. The setup for real patients is in [`infra/app`](../README.md).
 
 It costs about $25 a month (the server, its disk and its address), which the credits of a new account pay. `terraform destroy` removes all of it.
 
@@ -19,6 +19,7 @@ In Git Bash, from the root of the repository:
 cd infra/demo
 terraform init
 terraform apply -var account_id=123456789012   # your account; read the plan before you agree
+# A new account (a "project") may only allow one region, such as us-east-2: add -var region=us-east-2
 cd ../..
 infra/demo/deploy.sh
 ```
@@ -33,7 +34,7 @@ Terraform keeps its state in `infra/demo/terraform.tfstate`, which git ignores. 
 - **Sign-in codes:** no SMS is sent. In the AWS console: CloudWatch → Log groups → `/wellness-demo`, or
 
   ```sh
-  aws logs tail /wellness-demo --region ap-south-1 --since 10m --filter-pattern '"mock SMS"'
+  aws logs tail /wellness-demo --region <region> --since 10m --filter-pattern '"mock SMS"'
   ```
 
 - **A shell on the server:** EC2 → the server `wellness-demo` → Connect → Session Manager. Everything is in `/opt/wellness`: `sudo docker compose -f /opt/wellness/compose.yaml ps`.
@@ -41,4 +42,4 @@ Terraform keeps its state in `infra/demo/terraform.tfstate`, which git ignores. 
 ## Stop it
 
 - **For a while:** stop the server in the EC2 console. The disk and the address still cost a little; the data stays.
-- **For good:** `terraform destroy -var account_id=123456789012` in `infra/demo`. The database is deleted with it.
+- **For good:** `terraform destroy` with the same `-var` values in `infra/demo`. The database is deleted with it.

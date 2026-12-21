@@ -4,7 +4,7 @@ name: wellness
 x-logs: &logs
   driver: awslogs
   options:
-    awslogs-region: ap-south-1
+    awslogs-region: ${REGION}
     awslogs-group: /wellness-demo
     tag: '{{.Name}}'
 
