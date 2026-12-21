@@ -17,6 +17,12 @@ variable "account_id" {
   type        = string
 }
 
+variable "region" {
+  description = "Mumbai, or the region that a new AWS account (a project) is tied to, such as us-east-2."
+  type        = string
+  default     = "ap-south-1"
+}
+
 variable "instance_type" {
   description = "On the free plan of new accounts: t3.micro, t3.small and some more. t3.micro is too small."
   type        = string
@@ -24,7 +30,7 @@ variable "instance_type" {
 }
 
 provider "aws" {
-  region              = "ap-south-1"
+  region              = var.region
   allowed_account_ids = [var.account_id]
   default_tags {
     tags = { Project = "wellness-connect", Environment = "demo", ManagedBy = "terraform" }
@@ -33,7 +39,7 @@ provider "aws" {
 
 locals {
   name     = "wellness-demo"
-  registry = "${var.account_id}.dkr.ecr.ap-south-1.amazonaws.com"
+  registry = "${var.account_id}.dkr.ecr.${var.region}.amazonaws.com"
   # A name for the address of the server, without a domain of our own.
   host = "${replace(aws_eip.demo.public_ip, ".", "-")}.sslip.io"
 }
@@ -160,6 +166,7 @@ resource "aws_instance" "demo" {
     compose  = file("${path.module}/server/compose.yaml")
     update   = file("${path.module}/server/update.sh")
     registry = local.registry
+    region   = var.region
     host     = local.host
   })
   user_data_replace_on_change = true
@@ -181,6 +188,10 @@ output "api_url" {
 
 output "instance_id" {
   value = aws_instance.demo.id
+}
+
+output "region" {
+  value = var.region
 }
 
 output "registry" {

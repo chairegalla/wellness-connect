@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs once, when the demo server is first started. Terraform fills in the values of compose,
-# update, registry and host.
+# update, registry, region and host.
 set -euo pipefail
 
 dnf install -y docker
@@ -32,6 +32,7 @@ chmod 700 update
 if [ ! -f .env ]; then
   umask 077
   cat > .env <<ENV
+REGION=${region}
 REGISTRY=${registry}
 HOST=${host}
 TAG=none
