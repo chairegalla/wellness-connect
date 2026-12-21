@@ -29,6 +29,8 @@ If the app cannot reach the API on the emulator, run `adb reverse tcp:3000 tcp:3
 
 **Signing in, sessions, the app lock and account changes** are explained in [docs/auth.md](docs/auth.md).
 
+**How the parts fit together** is drawn in [docs/architecture.md](docs/architecture.md).
+
 **The cloud setup** (Terraform for AWS in Mumbai) is explained in [infra/README.md](infra/README.md).
 
 **Builds for testers and the app stores** are explained in [docs/app-builds.md](docs/app-builds.md).

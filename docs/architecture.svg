@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#1a1817" viewBox="0 -4 1200 764" role="img" aria-label="Patient app and doctor's browser reach a load balancer on AWS in Mumbai; the API and worker on ECS Fargate use PostgreSQL, Redis, S3 and Secrets Manager, call partners through a NAT gateway, and will reach the hospital system over a site-to-site VPN that is not set up yet." font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="currentColor">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2185b"/></marker>
+</defs>
+<rect x="0" y="-4" width="1200" height="764" fill="#ffffff"/>
+<g fill="none" stroke="currentColor" stroke-width="1.3">
+<rect x="240" y="30" width="660" height="640" rx="12" stroke-opacity=".55"/>
+<rect x="440" y="80" width="190" height="440" rx="8" stroke-opacity=".55"/>
+<rect x="690" y="80" width="190" height="470" rx="8" stroke-opacity=".55"/>
+<rect x="930" y="190" width="255" height="330" rx="8" stroke-opacity=".55"/>
+<rect x="20" y="110" width="180" height="70" rx="8"/>
+<rect x="20" y="250" width="180" height="70" rx="8"/>
+<rect x="20" y="30" width="180" height="56" rx="8"/>
+<rect x="265" y="80" width="150" height="50" rx="8"/>
+<rect x="265" y="160" width="150" height="50" rx="8"/>
+<rect x="265" y="240" width="150" height="60" rx="8"/>
+<rect x="265" y="560" width="150" height="60" rx="8"/>
+<rect x="455" y="120" width="160" height="80" rx="8"/>
+<rect x="455" y="240" width="160" height="70" rx="8"/>
+<rect x="455" y="350" width="160" height="56" rx="8"/>
+<rect x="455" y="560" width="160" height="56" rx="8"/>
+<rect x="705" y="115" width="160" height="58" rx="8"/>
+<rect x="705" y="187" width="160" height="58" rx="8"/>
+<rect x="705" y="259" width="160" height="58" rx="8"/>
+<rect x="705" y="331" width="160" height="58" rx="8"/>
+<rect x="705" y="403" width="160" height="58" rx="8"/>
+<rect x="705" y="475" width="160" height="58" rx="8"/>
+<rect x="945" y="225" width="225" height="56" rx="8"/>
+<rect x="945" y="300" width="225" height="56" rx="8"/>
+<rect x="945" y="375" width="225" height="56" rx="8"/>
+<rect x="945" y="450" width="225" height="56" rx="8"/>
+<rect x="940" y="50" width="245" height="80" rx="8" stroke="#c2185b" stroke-width="2"/>
+<rect x="240" y="695" width="660" height="50" rx="8" stroke-dasharray="6 5"/>
+</g>
+<g fill="#1a1817" font-weight="800" font-size="14">
+<text x="256" y="54">AWS · Mumbai (ap-south-1) · one VPC across 2 availability zones</text>
+<text x="452" y="102">ECS on Fargate</text>
+<text x="702" y="102">Data and keys</text>
+<text x="942" y="212">Partners, to be contracted</text>
+</g>
+<g text-anchor="middle" fill="#1a1817">
+<text x="110" y="140" font-weight="600">Patient app</text><text x="110" y="160">iOS · Android (Expo)</text>
+<text x="110" y="280" font-weight="600">Doctor's browser</text><text x="110" y="300">video visit web page</text>
+<text x="110" y="54" font-weight="600">Sentry</text><text x="110" y="73">crashes, health data removed</text>
+<text x="340" y="110" font-weight="600">Route 53 · name</text>
+<text x="340" y="190" font-weight="600">WAF · rate limits</text>
+<text x="340" y="265" font-weight="600">Load balancer</text><text x="340" y="285">HTTPS, TLS 1.2+</text>
+<text x="340" y="585" font-weight="600">CloudWatch</text><text x="340" y="605">logs · alarms → email</text>
+<text x="535" y="150" font-weight="600">API service</text><text x="535" y="170">NestJS · port 3000</text><text x="535" y="188">ClamAV scans uploads</text>
+<text x="535" y="268" font-weight="600">Worker service</text><text x="535" y="288">BullMQ jobs</text>
+<text x="535" y="374" font-weight="600">Migrate task</text><text x="535" y="393">before each version</text>
+<text x="535" y="584" font-weight="600">NAT gateway</text><text x="535" y="603">outbound only</text>
+<text x="785" y="139" font-weight="600">PostgreSQL (RDS)</text><text x="785" y="158">Multi-AZ in production</text>
+<text x="785" y="211" font-weight="600">Redis (ElastiCache)</text><text x="785" y="230">codes, limits, queues</text>
+<text x="785" y="283" font-weight="600">S3 files</text><text x="785" y="302">reports, uploads, exports</text>
+<text x="785" y="355" font-weight="600">S3 audit archive</text><text x="785" y="374">Object Lock, 3 years</text>
+<text x="785" y="427" font-weight="600">Secrets Manager</text><text x="785" y="446">keys and passwords</text>
+<text x="785" y="499" font-weight="600">KMS</text><text x="785" y="518">encrypts all of the above</text>
+<text x="1062" y="80" font-weight="600">Hospital system (HIS)</text><text x="1062" y="100">patients, slots, reports,</text><text x="1062" y="118">bills, pharmacy, insurance</text>
+<text x="1057" y="249" font-weight="600">Payments · Razorpay</text><text x="1057" y="268">UPI, cards, refunds</text>
+<text x="1057" y="324" font-weight="600">Video · Daily</text><text x="1057" y="343">rooms and tokens</text>
+<text x="1057" y="399" font-weight="600">SMS</text><text x="1057" y="418">sign-in codes</text>
+<text x="1057" y="474" font-weight="600">Push · Expo</text><text x="1057" y="493">to FCM and APNs</text>
+<text x="570" y="725">Hyderabad (ap-south-2): copies of database backups and files, production only</text>
+</g>
+<g fill="none" stroke="currentColor" stroke-width="1.6">
+<path d="M200,145 C235,145 235,262 263,262" marker-end="url(#a)"/>
+<path d="M200,285 C230,285 235,280 263,280" marker-end="url(#a)"/>
+<path d="M110,110 V88" marker-end="url(#a)"/>
+<path d="M340,130 V158" stroke-opacity=".6"/>
+<path d="M340,210 V238" stroke-opacity=".6"/>
+<path d="M415,262 C435,262 430,160 453,160" marker-end="url(#a)"/>
+<path d="M630,300 H688" marker-end="url(#a)"/>
+<path d="M535,520 V558" marker-end="url(#a)"/>
+<path d="M615,588 H915 V340 H928" marker-end="url(#a)"/>
+<path d="M440,500 C420,520 400,530 380,558" marker-end="url(#a)" stroke-opacity=".7"/>
+<path d="M930,505 H912 V662 H252 V285 H263" marker-end="url(#a)" stroke-dasharray="2 4"/>
+<path d="M785,550 V693" marker-end="url(#a)" stroke-dasharray="6 5"/>
+</g>
+<path d="M615,140 H660 V16 H1062 V48" fill="none" stroke="#c2185b" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ap)"/>
+<g font-size="12" fill="#1a1817">
+<text x="204" y="137">HTTPS</text>
+<text x="420" y="140">HTTP</text>
+<text x="634" y="292">read / write</text>
+<text x="545" y="545">calls out</text>
+<text x="760" y="580">HTTPS to partners</text>
+<text x="600" y="655">webhooks: payment and video results</text>
+<text x="118" y="102">crashes</text>
+<text x="300" y="530">logs, metrics</text>
+<text x="680" y="12" fill="#c2185b" font-weight="600">site-to-site VPN · not set up yet</text>
+</g>
+</svg>
