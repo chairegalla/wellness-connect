@@ -28,6 +28,10 @@
   },
   "overrides": {
     "react": "19.3.0",
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "parse5": "^8.1.1",
+    "prisma": {
+      "mysql2": "3.27.0"
+    }
   }
 }
